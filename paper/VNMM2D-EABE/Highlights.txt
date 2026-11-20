@@ -1,6 +1,6 @@
 Highlights:
-- Complete P1 basis overcomes curl stagnation of L1 VNMM.
-- Dimensionless matrix A prevents support dilation as h -> 0.
-- Local equivalence to Whitney 1-forms proved on conforming simplices.
-- Dynamic meshless supports induce global non-conformity in H(curl).
-- Div-curl regularization shifts spurious modes outside the operational spectrum.
+- Complete P1 vector basis eliminates O(1) curl aliasing of L1 VNMM on point clouds.
+- Dimensionless A_hat qualification with K_max=24 stabilizes 20-seed & graded clouds.
+- Broken-space jump (O(h^2)) and IPDG penalty trade-off quantified vs div-curl.
+- Div-curl penalty s_div >= 1.5*lambda_max/mu_1 transfers across curved PEC cavities.
+- Runtime, memory & accuracy Pareto vs Edge FEM positions VNMM for mesh-free tasks.
