@@ -165,7 +165,7 @@ def main():
             "max_kc_err_pct": max_err_kc,
             "max_phys_rdiv_pct": max_phys_rdiv,
             "min_mac_first10": min_mac_10,
-            "cond_K": float(np.linalg.cond(Kc_red + s * Kd_red)) if s > 0 else float("inf"),
+            "cond_K": float(np.linalg.cond(Kc_red + s * Kd_red)),
             "first10_phys_lambdas": first10_phys_vals.tolist(),
             "first10_phys_rdiv_pct": r_divs[phys_indices].tolist(),
             "first10_phys_hf_slopes": hf_slopes,

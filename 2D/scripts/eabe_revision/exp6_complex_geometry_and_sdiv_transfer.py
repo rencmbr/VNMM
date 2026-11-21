@@ -366,6 +366,26 @@ def main():
     for r in circ_conv_jit:
         print(f"[Circ Jit20] Nr={r['nr']:2d} DoFs={r['dofs']:4d} | err_kc={r['mean_kc_err_mean']:5.2f}+/-{r['mean_kc_err_std']:4.2f}% | max_spur={r['max_spur_in_10']}")
 
+    # High-margin spurious-free circular runs (s_div=12.0 for Nr=12; s_div=10.0 for Nr=15,18) across 5 seeds
+    circ_clean_specs = [(12, 12.0), (15, 10.0), (18, 10.0)]
+    circ_conv_reg_clean = []
+    circ_conv_jit_clean = []
+    for nr, s_cl in circ_clean_specs:
+        r_reg = solve_circular_cavity(R=R, Nr=nr, interior_type="alternating", jitter_frac=0.0, s_div=s_cl, compute_pec_trace=False)
+        circ_conv_reg_clean.append({"s_div": s_cl, **r_reg})
+        per_seed_cl = [solve_circular_cavity(R=R, Nr=nr, interior_type="random", jitter_frac=0.20, seed=s, s_div=s_cl, compute_pec_trace=False) for s in [0, 1, 2, 3, 4]]
+        row_jit_cl = {
+            "nr": nr, "h_r": float(R / nr), "dofs": per_seed_cl[0]["dofs"], "s_div": s_cl,
+            "mean_kc_err_mean": float(np.mean([x["mean_kc_err_pct"] for x in per_seed_cl])),
+            "mean_kc_err_std": float(np.std([x["mean_kc_err_pct"] for x in per_seed_cl], ddof=1)),
+            "max_spur_in_10": int(np.max([x["spur_in_10"] for x in per_seed_cl])),
+            "min_mac_worst": float(np.min([x["min_mac"] for x in per_seed_cl])),
+            "min_mac_mean": float(np.mean([x["min_mac"] for x in per_seed_cl])),
+        }
+        circ_conv_jit_clean.append(row_jit_cl)
+        print(f"[Circ Clean s={s_cl:4.1f}] Nr={nr:2d} | Reg: {r_reg['mean_kc_err_pct']:5.2f}% (sp={r_reg['spur_in_10']}, MAC={r_reg['min_mac']:.3f}) | "
+              f"Jit20 5-seed: {row_jit_cl['mean_kc_err_mean']:5.2f}+/-{row_jit_cl['mean_kc_err_std']:4.2f}% (max_sp={row_jit_cl['max_spur_in_10']}, worst_MAC={row_jit_cl['min_mac_worst']:.3f})")
+
     rect_rate_reg = fit_ols_log_rate([r["h_nom"] for r in rect_conv_reg], [r["mean_kc_err_pct"] for r in rect_conv_reg])
     rect_rate_jit = fit_ols_log_rate([r["h_nom"] for r in rect_conv_jit], [r["mean_kc_err_mean"] for r in rect_conv_jit])
     circ_rate_reg = fit_ols_log_rate([r["h_r"] for r in circ_conv_reg], [r["mean_kc_err_pct"] for r in circ_conv_reg])
@@ -388,6 +408,8 @@ def main():
             "s_div_sweep": circ_sdiv_sweep,
             "conv_regular": circ_conv_reg,
             "conv_jitter20_5seed": circ_conv_jit,
+            "conv_regular_clean": circ_conv_reg_clean,
+            "conv_jitter20_5seed_clean": circ_conv_jit_clean,
             "rate_regular": circ_rate_reg,
             "rate_jitter20": circ_rate_jit,
         },

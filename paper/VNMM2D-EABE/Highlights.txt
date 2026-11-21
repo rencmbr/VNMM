@@ -1,6 +1,6 @@
 Highlights:
 - Complete P1 vector basis eliminates O(1) curl aliasing of L1 VNMM on point clouds.
 - Dimensionless A_hat qualification with K_max=24 stabilizes 20-seed & graded clouds.
-- Broken-space jump (O(h^2)) and IPDG penalty trade-off quantified vs div-curl.
+- Broken-space jump (O(h^2)) and tangential-jump penalty compared vs div-curl.
 - Div-curl penalty s_div >= 1.5*lambda_max/mu_1 transfers across curved PEC cavities.
 - Runtime, memory & accuracy Pareto vs Edge FEM positions VNMM for mesh-free tasks.

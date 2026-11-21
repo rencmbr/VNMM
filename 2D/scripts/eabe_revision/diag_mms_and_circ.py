@@ -165,6 +165,13 @@ def main():
             print(f"  N={r['nx']:2d} | L2={r['err_L2_pct']:6.3f}% | Hcurl={r['err_curl_pct']:6.3f}% | "
                   f"loc_curl={r['local_interp_curl_pct']:6.3f}% | (Ih-Eh)_curl={r['galerkin_minus_interp_curl_pct']:6.3f}%")
 
+    for g_name, g_val in [("jit25_overint_gammaJ0", 0.0), ("jit25_overint_gammaJ5", 5.0)]:
+        rows_j = [solve_mms_variant(N, jitter_frac=0.25, seed=42, ncx=2 * (N - 1), p_dir=2, gamma_J=g_val) for N in [9, 13, 17, 21, 25, 29]]
+        mms_diag[g_name] = rows_j
+        print(f"\n[{g_name}]")
+        for r in rows_j:
+            print(f"  N={r['nx']:2d} | L2={r['err_L2_pct']:6.3f}% | Hcurl={r['err_curl_pct']:6.3f}%")
+
     # Circular detailed spectrum at Nr=12 for s_div=6, 8, 10, 12
     print("\n--- Circular Nr=12 Detailed Eigenvalues (modes 1..14) ---")
     R = 1.0
