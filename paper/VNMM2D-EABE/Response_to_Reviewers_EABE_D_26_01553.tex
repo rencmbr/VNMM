@@ -7,15 +7,13 @@
 \usepackage{amsmath,amssymb}
 \usepackage{booktabs}
 \usepackage{tabularx}
-\usepackage{longtable}
 \usepackage{xcolor}
 \usepackage{microtype}
 \usepackage[colorlinks=true,linkcolor=navy,urlcolor=navy,citecolor=navy]{hyperref}
 
 \definecolor{navy}{RGB}{18,58,110}
-\definecolor{slate}{RGB}{70,85,105}
+\definecolor{slate}{RGB}{55,70,90}
 \definecolor{revbg}{RGB}{244,246,250}
-\definecolor{revframe}{RGB}{100,120,150}
 \definecolor{ansbg}{RGB}{246,251,247}
 \definecolor{ansframe}{RGB}{45,115,75}
 
@@ -23,17 +21,20 @@
 \newcommand{\te}[1]{\mathrm{TE}_{#1}}
 \newcommand{\tez}{\mathrm{TE}_z}
 
-% Simple dependency-free reviewer comment and author action blocks
 \newenvironment{reviewercomment}[1]{%
-  \par\vspace{0.8em}%
+  \par\nopagebreak\vspace{0.35em}%
   \noindent\colorbox{revbg}{%
     \parbox{\dimexpr\linewidth-2\fboxsep\relax}{%
-      \textbf{\color{navy}#1}\par\vspace{0.35em}\small\color{slate}%
-}{%
+      \textbf{\color{navy}#1}%
     }%
-  }%
+  }\par\nopagebreak\vspace{0.35em}%
+  \begin{list}{}{\leftmargin=0.5em\rightmargin=0.3em\topsep=0pt\partopsep=0pt}%
+  \item\relax\small\color{slate}\itshape%
+}{%
+  \end{list}%
   \par\vspace{0.45em}%
 }
+\newcommand{\commentsec}[1]{\par\vspace{0.55em}\filbreak\subsection*{#1}\nopagebreak}
 
 \newcommand{\actionbox}[1]{%
   \par\vspace{0.35em}%
@@ -59,19 +60,19 @@
 \end{center}
 \noindent\rule{\linewidth}{1.2pt}
 
-\vspace{0.4em}
+\vspace{0.3em}
 \section*{Dear Editor and Reviewers}
 
-We express our sincere gratitude to the Editor and the two anonymous Reviewers for their thorough, constructive, and insightful evaluation of manuscript \texttt{EABE-D-26-01553}. The technical depth and clarity of the comments prompted us to conduct seven systematic new numerical campaigns (\textit{Exp.\ 1--7}), strengthen the continuous and discrete variational foundations, calibrate every methodological claim to match observed empirical behavior, and condense the prose substantially while preserving complete proofs.
+We thank the Editor and both Reviewers for their thorough, constructive, and insightful evaluation of manuscript \texttt{EABE-D-26-01553}. Every comment raised by Reviewer~1 (General Comments, Major Problems~1--8, and Minor Problems~1--5) and Reviewer~2 (General Assessment and Comments~1--2) has been addressed through theoretical refinements, seven new reproducible numerical campaigns (\textit{Exp.\ 1--7}), strict claim calibration, and substantial prose condensation.
 
-Across the revised manuscript (\texttt{stable-vnmm2d.tex}), we have completed all requested revisions:
+Overview of the key revisions in \texttt{stable-vnmm2d.tex}:
 \begin{itemize}
-    \item \textbf{Variational \& Mathematical Rigor:} Formulated the regularized div-curl problem in $X_N(\Omega) \triangleq H_0(\mathbf{curl};\Omega)\cap H(\mathrm{div};\Omega)$, derived its natural homogeneous boundary condition $\nabla\cdot\vec{E}|_{\partial\Omega}=0$, defined the stencil-transition skeleton $\mathcal{E}_h$ and broken operators $\nabla_h\times,\nabla_h\cdot$, separated pointwise PEC collocation from the continuous inter-node PEC trace $\hat{\mathbf{n}}\times\vec{E}^h$, formalized $R_{\mathrm{div}} + \mathrm{MAC}$ mode branch tracking and exact Hellmann--Feynman derivative $d\lambda_j/ds_{\mathrm{div}}$, and introduced bounded support expansion ($K_{\max}=24$) in Algorithm~1.
-    \item \textbf{Seven New Numerical Studies:} (1) quadrature convergence and rank diagnostics on regular and jittered clouds with diagnosis of odd-rule centerline ties; (2) explicit quantification of tangential jumps $J_t, \eta_{\mathrm{DG}}$ and continuous PEC trace $\varepsilon_{\mathrm{PEC}}$, plus a direct comparative study against an IPDG tangential-jump penalty $\gamma_J\mathbf{K}_{\mathrm{jump}}$; (3) MMS extended to $N=45$ ($N_{\mathrm{DoF}}=1{,}849$) with over-integrated quadratures, OLS slopes with $R^2$ and $95\%$ confidence intervals, and 5-seed random clouds diagnosing non-conforming curl saturation; (4) $s_{\mathrm{div}}$-branch tracking; (5) 20-seed interpolation, 10-seed jittered cavity runs ($s_{\mathrm{div}}=6.0$ vs.\ $8.0$), and 7 graded/anisotropic clouds up to $3.46\times$ / $3{:}1$; (6) non-square ($2{:}1$ rectangle) and curved circular PEC cavities validating \emph{a priori} $s_{\mathrm{div}}$ transferability; and (7) accuracy--runtime--memory--sparsity benchmarking against Whitney Edge FEM.
-    \item \textbf{Condensation \& Literature Integration:} Condensed prose from $21{,}138$ to $14{,}606$ words ($-30.9\%$; $47$ compiled pages including all new studies and both self-contained appendices), unified notation across the entire manuscript, and integrated all three Li et al.\ meshless citations recommended by Reviewer~2.
+    \item \textbf{Variational \& Mathematical Rigor:} Defined the continuous regularized space $X_N(\Omega) \triangleq H_0(\mathbf{curl};\Omega) \cap H(\mathrm{div};\Omega)$ (Eq.~(19)) under convex polygonal or $C^2$-smooth hypotheses, derived the homogeneous natural boundary condition $\nabla\cdot\vec{E}|_{\partial\Omega}=0$ (Eq.~(21)), contrasted $X_N(\Omega)$ with the broken non-conforming discrete space $V_h \not\subset X_N(\Omega)$ over transition skeleton $\mathcal{E}_h$ (Eqs.~(22)--(24)), distinguished pointwise PEC collocation from continuous inter-node tangential trace $\hat{\mathbf{n}}\times\vec{E}^h=\mathbf{0}$ (Eqs.~(5)--(6)), formalized $R_{\mathrm{div}}+\mathrm{MAC}$ branch tracking and Hellmann--Feynman derivative $d\lambda_j/ds_{\mathrm{div}}$ (Eqs.~(29)--(30)), and bounded Algorithm~1 expansion at $K_{\max}=24$ (p.~12).
+    \item \textbf{Seven New Numerical Studies:} (1) fixed-grid quadrature convergence and kernel rank criteria vs.\ over-integrated references; (2) quantification of interface jumps ($J_t, \eta_{\mathrm{DG}}$) and continuous PEC trace ($\varepsilon_{\mathrm{PEC}}$) alongside comparative IPDG tangential-jump stabilization ($\gamma_J\mathbf{K}_{\mathrm{jump}}$); (3) extended MMS up to $N=45$ ($N_{\mathrm{DoF}}=1{,}849$) with over-integration, OLS statistics ($R^2$, 95\% CIs), and 5-seed random clouds; (4) branch tracking over $s_{\mathrm{div}}\in[0,50]$; (5) 20-seed interpolation, 10-seed cavity sweeps ($s_{\mathrm{div}}=6.0$ vs.\ $8.0$), and 7 graded/anisotropic clouds up to $3.46\times$ / $3{:}1$; (6) non-square ($2{:}1$ rectangle) and curved unit circular PEC cavities testing \emph{a priori} $s_{\mathrm{div}}$ transferability; and (7) end-to-end runtime, memory, sparsity, and accuracy Pareto comparison against Whitney Edge FEM.
+    \item \textbf{Condensation, Notation, \& Literature:} Condensed the manuscript from $21{,}138$ to $14{,}606$ words ($-30.9\%$) and from $72$ to $47$ compiled pages ($-34.7\%$) while keeping Appendices~A--B self-contained, unified symbols throughout, and incorporated all three Li et al.\ works recommended by Reviewer~2.
 \end{itemize}
 
-Below, each reviewer point is quoted or summarized verbatim, followed by our detailed response and exact locations (sections, tables, figures, and page numbers) in the revised manuscript.
+Below, each reviewer comment is reproduced verbatim from the review attachments alongside our point-by-point response and exact locations (sections, equations, tables, figures, and pages) in the revised 47-page manuscript.
 
 \vspace{0.25em}
 \noindent\rule{\linewidth}{0.6pt}
@@ -80,217 +81,305 @@ Below, each reviewer point is quoted or summarized verbatim, followed by our det
 \section{Response to Reviewer 1}
 % =========================================================
 
-\subsection*{General Comments --- Tone and Scope Calibration}
+\commentsec{General Comments}
 
-\begin{reviewercomment}{Reviewer 1 --- General Assessment}
-The manuscript proposes an interesting stabilization strategy for the Vector Nodal Meshless Method (VNMM), combining local completeness ($\mathcal{P}^1$), scale-invariant support qualification ($\widehat{\mathbf{A}}$), and div-curl regularization. While the methodological direction is promising, several over-strong claims must be calibrated (e.g., ``unconditional convergence'', ``rigorous mathematical proof'' of heuristic aliasing, ``spurious-free'', and ``physical modes unperturbed''), and deeper variational/numerical evidence is needed across quadrature sensitivity, broken-space interface jumps, extended MMS, mode tracking, multi-seed/graded clouds, non-square/curved geometries, and runtime/cost relative to Edge FEM.
+\begin{reviewercomment}{Reviewer 1 --- General Comments (verbatim)}
+This work focuses on the local derivative stagnation of the Vector Nodal Meshless Method (VNMM) on unconstrained two-dimensional point clouds, the degradation of the support matrix, and the pseudo-modal contamination in the Maxwell curl-curl eigenvalue problem. A stabilization framework composed of a complete linear vector polynomial space, dimensionless support domain screening and divergence regularization was proposed. The author has made a relatively systematic diagnosis of the failure mechanism of VNMM, and the local interpolation results also have certain persuasiveness. However, there are still key gaps in the global theory of the paper. The convergence order of the $H(\mathbf{curl})$ semi-norm in the global MMS test is only $0.75$. The PEC condition is also mainly imposed through the degrees of freedom of the boundary nodes, and it has not yet been proved that the continuous tangential traces between nodes satisfy the boundary conditions. Therefore, the current results are sufficient to support ``obtaining empirical spectral stabilization in the tested cases'', but not enough to support ``establishing a unified and stable $H(\mathbf{curl})$ meshless discretization method for any point cloud''.
+
+In a word, the present manuscript has certain publication potential. But, some substantial improvements are needed, for example the transferability of penalty parameters, verification of random point cloud statistics, and comparison with existing high-order EMM/VNMM methods. It is suggested that the article be re-evaluated after a major revision.
 \end{reviewercomment}
 
 \textbf{Author Response:}
-We fully agree with Reviewer~1's assessment and appreciate this guidance. We systematically audited the entire manuscript (Title, Abstract, Introduction, Sections~2--6, Conclusions, and Highlights) to replace over-broad phrasing with precise, verifiable statements:
-\begin{itemize}
-    \item \emph{``Unconditional convergence''} $\to$ replaced with ``systematic numerical convergence on tested regular lattices'' alongside transparent documentation of the pre-asymptotic $H(\mathbf{curl})$ saturation ($p=0.53$ full-range, $0.24$ fine-tail) observed in the disordered non-conforming MMS runs (contrasted against $p=1.02$ for local $\mathcal{P}^1$ interpolation).
-    \item \emph{``Heuristic vs.\ Theorem''} $\to$ clearly distinguished Theorem~1 (formal constructive proof in Appendix~A) from Heuristic~1 (order-of-magnitude scaling argument supported by Remark~1 and Appendix~B).
-    \item \emph{``Eliminates spurious modes'' / ``physical modes unaffected''} $\to$ qualified rigorously as \emph{shifting} irrotational modes out of the operational 10-mode band ($\lambda_{\mathrm{spur},1} > \lambda_{10}^{\mathrm{num}}$), with explicit Hellmann--Feynman perturbation $d\lambda_j/ds_{\mathrm{div}} \ge 0$ (Eq.~(30), Table~8).
-    \item \emph{``Tested stochastic realization''} $\to$ upgraded to 20-seed interpolation and 10-seed cavity ensembles, identifying why $s_{\mathrm{div}}=8.0$ (and the practical safety rule $s_{\mathrm{div}} \ge 1.5\,\lambda_{\max}/\mu_1$) is required for $100\%$ spurious-free spectra under disorder.
-\end{itemize}
-
-\actionbox{Calibrated Abstract (p.~1), Section~1.2 (pp.~4--5), Section~4.4 (pp.~15--16), Section~5.8 (pp.~36--37), Section~6.1 (pp.~37--38), and \texttt{Highlights.txt}.}
-
-% ---------------------------------------------------------
-\subsection*{Major Comment 1 --- Background Quadrature Convergence, Nullity Criteria, and Centerline Ties}
-
-\begin{reviewercomment}{Reviewer 1 --- Major Comment 1}
-Table~8 suggests that changing the background quadrature ($10 \times 10, 2 \times 2$ vs.\ $40 \times 40, 4 \times 4$) substantially alters the eigenvalue error ($1.09\%$ to $2.94\%$) and matrix entries. Clarify what rank criterion defines $\dim\ker(\mathbf{K}_{\mathrm{curl}})$, provide convergence of discrete operators $(\mathbf{K}, \mathbf{M})$ and eigenvalues against a fine over-integrated reference on both regular and jittered clouds, and explain why $(20\times 20, 3\times 3)$ differs from $(20\times 20, 4\times 4)$ and $(40\times 40, 4\times 4)$.
-\end{reviewercomment}
-
-\textbf{Author Response:}
-We performed a complete quadrature convergence study (\textit{Exp.\ 1}) on the $21 \times 21$ base cavity ($N_{\mathrm{DoF}}=361$, $s_{\mathrm{div}}=6.0$, unified $\widehat{\mathrm{Tol}}=0.80$) using dense over-integrated references: $(80 \times 80, 4 \times 4)$ ($N_g = 102{,}400$) for the regular lattice and $(60 \times 60, 4 \times 4)$ ($N_g = 57{,}600$) for the $25\%$-jittered cloud. Key findings incorporated in the revised text include:
+We sincerely thank Reviewer~1 for this balanced, penetrating assessment. Every overarching concern raised in the General Comments has been directly addressed in the revised manuscript:
 \begin{enumerate}
-    \item \textbf{Explicit Rank Criteria:} We evaluate $\mathbf{K}_{\mathrm{curl,red}}$ nullity $\nu_{\mathrm{null}}$ using two independent thresholds: (i) singular-value rank ($\sigma_i > 10^{-10}\sigma_{\max}$) and (ii) generalized eigenvalue rank ($\lambda_i(\mathbf{K}_{\mathrm{curl,red}}, \mathbf{M}_{\mathrm{red}}) > 10^{-6}$). Both metrics yield identical nullities across all tested quadratures.
-    \item \textbf{Convergence of Operators and Spectrum:} On the regular grid (Table~10, Fig.~9a), refining quadrature from $(10\times 10, 2\times 2)$ to $(60\times 60, 4\times 4)$ drives relative Frobenius matrix errors smoothly down from $\|\Delta\mathbf{K}\|_F/\|\mathbf{K}_{\mathrm{ref}}\|_F = 0.483 \to 0.010$ and $\|\Delta\mathbf{M}\|_F/\|\mathbf{M}_{\mathrm{ref}}\|_F = 0.734 \to 0.006$, while mean eigenvalue difference vs.\ reference drops from $6.23\%$ to $0.13\%$. On the $25\%$-jittered cloud, $\nu_{\mathrm{null}} = 0$ across all rules, and mean eigenvalue difference drops monotonically from $23.85\%$ ($(10,2)$) $\to 3.54\%$ ($(20,2)$) $\to 0.98\%$ ($(20,3)$) $\to 0.63\%$ ($(20,4)$) $\to 0.15\%$ ($(40,4)$).
-    \item \textbf{Diagnosis of Under-Integration vs.\ Odd-Rule Centerline Ties:} At $(10\times 10, 2\times 2)$, a 140-dimensional kernel defect softens the spectrum downward, spuriously canceling positive spatial discretization error ($1.39\%$ apparent vs.\ $2.76\%$ converged analytical error) while failing catastrophically on jittered clouds ($23.85\%$ vs.\ ref). Equally important, on aligned structured grids ($N_{cx}=20$), odd Gauss rules ($3\times 3, 5\times 5$) place central Gauss points directly on grid midlines where equidistant neighbor ties cause deterministic tie-breaking bias ($3.96\%$ / $2.35\%$ vs.\ ref at $(20,3)$ and $3.56\%$ / $1.56\%$ at $(20,5)$). Switching to even or off-lattice rules ($(20,4)$: $0.36\%$; $(30,3)$: $0.41\%$; $(40,3)$: $0.20\%$) removes centerline ties completely, whereas on irregular clouds baseline $(20,3)$ already lies within $0.98\%$ of the continuum integral.
+    \item \textbf{Calibration of Claims:} We replaced over-broad phrasing across the Abstract (p.~1), Section~1.2 (pp.~4--5), Section~5.8 (pp.~36--37), Section~6.1 (pp.~37--38), and \texttt{Highlights.txt} so that conclusions explicitly match what is demonstrated---empirical stabilization and systematic convergence across tested regular, multi-seed stochastic, graded/anisotropic, non-square, and curved configurations---rather than claiming uniform global stability across arbitrary point clouds without open mathematical bounds.
+    \item \textbf{Diagnosis of Global MMS $H(\mathbf{curl})$ Slope ($0.75$):} In Major Problem~(7) below (and Section~5.4.2, pp.~23--25), we extend MMS to $N=45$, remove regular-grid parity sawtooth aliasing via over-integration ($p_{L^2}=1.94$, $p_{\mathrm{curl}}=0.75$ on $9\text{--}45$ and $0.93$ on $9\text{--}29$), and compare 5-seed random clouds ($p_{\mathrm{curl}}=0.53$) against the intact first-order local nodal interpolant ($\mathcal{O}(h^{1.02})$), proving transparently that global sub-unitary $H(\mathbf{curl})$ decay stems from broken non-conforming jumps across $\mathcal{E}_h$.
+    \item \textbf{Pointwise PEC Collocation vs.\ Continuous Inter-Node Boundary Trace:} In Section~2.1.1 (p.~6), we explicitly distinguish nodal collocation $e_k=0$ (Eq.~(5)) from the continuous trace $\hat{\mathbf{n}}\times\vec{E}^h=\mathbf{0}$ everywhere on $\Gamma_{\mathrm{PEC}}$ (Eq.~(6)), and quantify $\varepsilon_{\mathrm{PEC}} \triangleq \|\hat{\mathbf{n}}\times\vec{E}^h\|_{L^2(\Gamma_{\mathrm{PEC}})}/\|\vec{E}^h\|_{L^2(\Omega)}$ between boundary nodes on straight MMS walls ($1.74\%\to 0.13\%$, $p=2.07$; Fig.~9b), perturbed cavities ($\le 0.41\%$), and curved circular walls ($0.177\%\to 0.011\%$; Fig.~11c, Table~14).
+    \item \textbf{Transferability, Random Statistics, \& Method Differentiation:} We validated the \emph{a priori} $s_{\mathrm{div}}$ criterion on $2{:}1$ rectangular and circular PEC cavities (Major~8, Section~5.7.1), executed 20-seed interpolation and 10-seed cavity statistics plus graded/anisotropic clouds (Major~8 / Minor~1, Table~13), and sharpened the comparison against EMM, prior VNMM, MLS, and DG/HDG (Major~5, Table~1).
 \end{enumerate}
 
-\actionbox{Rewrote Section~5.5.4 (pp.~29--30), updated Table~10 (p.~29), and added Fig.~9a (p.~31).}
+\actionbox{Calibrated Abstract (p.~1), Section~1.2 (pp.~4--5), Section~2.1.1 (p.~6), Section~5.8 (pp.~36--37), Section~6.1 (pp.~37--38), and \texttt{Highlights.txt}; detailed technical evidence below.}
 
 % ---------------------------------------------------------
-\subsection*{Major Comment 2 --- Broken Space Formalism, Interface Jumps, and Comparative IPDG Penalty}
+\commentsec{Major Problem (1) --- Continuous Hilbert Space, Well-Posedness, Boundary Conditions, and Broken Space}
 
-\begin{reviewercomment}{Reviewer 1 --- Major Comment 2}
-Because stencils shift dynamically across Gauss points, $V_h \not\subset H(\mathbf{curl};\Omega)$ admits tangential jumps $\jump{\hat{\mathbf{n}}\times\vec{E}^h}$ across transition boundaries. Yet the weak form omits interface jump terms, evaluating piecewise curl/divergence pointwise. Formalize the broken space and transition skeleton, quantify tangential jump amplitudes and their convergence, and either justify omitting IPDG penalty terms or evaluate an explicit jump-stabilized comparative experiment.
+\begin{reviewercomment}{Reviewer 1 --- Major Problem (1) (verbatim)}
+(1) The trial/test space in Eq.~(50) is defined through $H(\mathbf{curl})$ regularity and the PEC tangential boundary condition, whereas Eq.~(55) also contains an $L^2$ divergence term. Membership in $H(\mathbf{curl})$ does not, in general, imply that the divergence is square-integrable. Please specify a suitable continuous space (such as an appropriate subspace of $H_0(\mathbf{curl}) \cap H(\mathrm{div})$), state the assumptions under which the regularized bilinear form is well defined, and distinguish this setting from the broken, nonconforming space used by the numerical implementation. The boundary conditions and consistency implications of the added divergence term should also be stated explicitly.
 \end{reviewercomment}
 
 \textbf{Author Response:}
-Thank you for this critical variational point. We addressed it both theoretically (Section~4.3) and experimentally (\textit{Exp.\ 3}, Section~5.5.5):
+We fully agree and rewrote Sections~4.2 and 4.3 (pp.~13--15) to make this mathematical structure explicit:
 \begin{enumerate}
-    \item \textbf{Broken Space and Skeleton Formalism (Section~4.3):} Partitioning $\Omega$ into maximal open subregions $\{\Omega_m\}$ of constant stencil $\mathcal{I}(\mathbf{x})$ defines the stencil-transition skeleton $\mathcal{E}_h \triangleq \bigcup_{m\neq n}(\partial\Omega_m\cap\partial\Omega_n)\cap\Omega$ and broken operators $(\nabla_h\times\vec{E}^h)|_{\Omega_m}$ and $(\nabla_h\cdot\vec{E}^h)|_{\Omega_m}$ (Eqs.~(22)--(24)). We define the relative jump norm $J_t(\vec{E}^h) = \|\jump{\hat{\mathbf{n}}\times\vec{E}^h}\|_{L^2(\mathcal{E}_h)} / \|\vec{E}^h\|_{L^2(\Omega)}$, DG-scaled ratio $\eta_{\mathrm{DG}}$, and IPDG tangential-jump matrix $K_{\mathrm{jump},ij} = \sum_{e\subset\mathcal{E}_h} h_{\mathrm{nom}}^{-1}\int_e \jump{\hat{\mathbf{n}}_e\times\vec{N}_i}\jump{\hat{\mathbf{n}}_e\times\vec{N}_j}\,ds$ (Eqs.~(25)--(27)).
-    \item \textbf{Natural Jump Decay (Part~A, Fig.~9b):} Across $N=9\text{--}29$, transition-segment fraction drops from $14.2\% \to 5.0\%$ (regular $\mathcal{P}^1$) and $10.3\% \to 3.7\%$ ($25\%$-jittered $\mathcal{P}^1$), vs.\ rising $37.1\% \to 45.7\%$ under $\mathcal{L}^1$. In MMS, $J_t$ decays quadratically from $15.31\% \to 1.18\%$ ($p=2.03, R^2=0.9995$ regular; $14.52\% \to 2.29\%$ jittered), and $\eta_{\mathrm{DG}}$ decays at $p=1.50$ ($0.166 \to 0.025$), whereas $\mathcal{L}^1$ lingers at $28.58\% \to 11.39\%$. Cavity mode jumps ($\te{11}, \te{22}$) similarly decay ($4.93\% \to 1.04\%$ and $16.95\% \to 2.65\%$ regular; $3.49\% \to 0.61\%$ and $7.84\% \to 1.61\%$ jittered).
-    \item \textbf{Comparative IPDG Stabilization Study (Part~B, Table~11):}
-    Testing $\mathbf{K}_{\mathrm{stab}} = \mathbf{K}_{\mathrm{curl}} + s_{\mathrm{div}}\mathbf{K}_{\mathrm{div}} + \gamma_J\mathbf{K}_{\mathrm{jump}}$ at $21\times 21$ reveals two decisive conclusions:
-    (a)~When $s_{\mathrm{div}} = 0.0$, increasing $\gamma_J \in \{0, 1, 5, 20\}$ still leaves all 10 lowest modes spurious while inflating $\mathrm{cond}_2(\mathbf{K}_{\mathrm{red}})$ up to $3.48\times 10^6$ (regular) and $3.49\times 10^5$ (jittered) --- proving IPDG jump penalties \emph{cannot} replace volumetric div-curl regularization;
-    (b)~When $s_{\mathrm{div}} = 6.0$, increasing $\gamma_J$ from $0$ to $5.0$ reduces $\te{10}$ jump $J_t$ ($0.806\% \to 0.449\%$ regular; $0.548\% \to 0.507\%$ jittered) at the expense of a $2.3\times\text{--}3.3\times$ assembly runtime penalty ($0.25\text{s} \to 0.64\text{s}$ regular $21\times 21$; $0.32\text{s} \to 1.07\text{s}$ jittered $21\times 21$; $0.72\text{s} \to 1.69\text{s}$ regular $36\times 36$; $0.93\text{s} \to 2.86\text{s}$ jittered $36\times 36$) with nearly identical eigenvalue accuracy ($3.96\% \to 4.07\%$ regular; $5.36\% \to 5.42\%$ jittered). This provides an explicit, quantitative justification for omitting $\gamma_J\mathbf{K}_{\mathrm{jump}}$ in baseline smooth-cavity solves while keeping Eq.~(27) ready when strict trace continuity is required.
+    \item \textbf{Continuous Regularized Space and Assumptions (Section~4.2, p.~13):} We note explicitly that $H_0(\mathbf{curl};\Omega)$ alone does not guarantee $\nabla\cdot\vec{E}\in L^2(\Omega)$, and pose the continuous regularized formulation on the proper intersection Hilbert space (replacing original Eqs.~(50)--(55) with revised Eqs.~(19)--(20)):
+    \[
+        X_N(\Omega) \triangleq H_0(\mathbf{curl};\Omega) \cap H(\mathrm{div};\Omega), \qquad \|\vec{E}\|_{X_N}^2 = \|\vec{E}\|_{L^2}^2 + \|\nabla\times\vec{E}\|_{L^2}^2 + \|\nabla\cdot\vec{E}\|_{L^2}^2.
+    \]
+    Assuming $\Omega$ is simply connected and either convex polygonal or $C^2$-smooth, Gaffney's inequality yields continuous embedding $X_N(\Omega)\hookrightarrow [H^1(\Omega)]^2$ and compact embedding in $[L^2(\Omega)]^2$, ensuring the regularized bilinear form $a_s(\vec{W},\vec{E})$ is symmetric, continuous, and coercive on $X_N(\Omega)$ for any $s_{\mathrm{div}} > 0$ (Refs.~[32], [3]). We also state explicitly that domains with re-entrant non-convex corners fall outside $H^1$ regularity and require Costabel--Dauge weighted divergence penalties (Ref.~[33]).
+    \item \textbf{Natural Boundary Condition and Consistency Implications (Eq.~(21), p.~13):} Integrating $a_s(\vec{W},\vec{E})$ by parts shows that because $\hat{\mathbf{n}}\times\vec{W}=\mathbf{0}$ is essential on $\partial\Omega$ while $\hat{\mathbf{n}}\cdot\vec{W}$ is free, the added term $-s_{\mathrm{div}}\int_{\partial\Omega}(\nabla\cdot\vec{E})(\hat{\mathbf{n}}\cdot\vec{W})\,ds$ imposes the homogeneous natural boundary condition $\nabla\cdot\vec{E} = 0$ on $\partial\Omega$. Because every physical Maxwell eigenmode satisfies $\nabla\cdot\vec{E}\equiv 0$ in $\Omega$ and on $\partial\Omega$, physical eigenpairs $(\lambda,\vec{E})$ remain exact solutions of the continuous regularized problem without consistency perturbation, whereas unregularized gradient modes $\vec{E}=\nabla\phi$ ($\phi\in H_0^1(\Omega)$) satisfy $-s_{\mathrm{div}}\nabla^2\phi=\lambda\phi$ and shift strictly onto $\lambda = s_{\mathrm{div}}\mu$.
+    \item \textbf{Distinction from the Discrete Broken Space (Section~4.3, p.~14):} Dynamically switching stencils $\mathcal{I}(\mathbf{x})$ prevent $V_h$ from conforming to $X_N(\Omega)$, placing the discrete trial space strictly outside the continuous setting ($V_h \not\subset X_N(\Omega) \subset H_0(\mathbf{curl};\Omega)$, Eq.~(22)). We partition $\Omega$ into constant-stencil subregions $\{\Omega_m\}$ separated by transition skeleton $\mathcal{E}_h$ (Eq.~(23)) and clarify that discrete matrices (Eq.~(24)) evaluate broken (fragment) operators $(\nabla_h\times\vec{E}^h)|_{\Omega_m}$ and $(\nabla_h\cdot\vec{E}^h)|_{\Omega_m}$ pointwise without distributional Dirac interface layers.
 \end{enumerate}
 
-\actionbox{Added Section~4.3 (pp.~14--15), new Section~5.5.5 (pp.~30--31), Fig.~9b (p.~31), and Table~11 (p.~31).}
+\actionbox{Rewrote Section~4.2 (Eqs.~(19)--(21), pp.~13--14) and Section~4.3 (Eqs.~(22)--(24), pp.~14--15) with Refs.~[3, 32, 33].}
 
 % ---------------------------------------------------------
-\subsection*{Major Comment 3 --- Extended MMS ($N=9$ to $45$), Over-Integration, and Non-Conforming Curl Behavior}
+\commentsec{Major Problem (2) --- Tangential-Jump Quantification and Comparison with IPDG Jump Stabilization}
 
-\begin{reviewercomment}{Reviewer 1 --- Major Comment 3}
-The MMS study stopped at $N=29$ ($h=0.1122$) with sawtooth oscillation at $N=25$, omitted random clouds and regression diagnostics ($R^2$, 95\% CIs), and yielded $p=0.75$ in $H(\mathbf{curl})$. Extend MMS to finer meshes, test over-integration vs.\ non-conformity, evaluate perturbed/random clouds, and diagnose honestly why global $H(\mathbf{curl})$ converges sub-unitarily.
+\begin{reviewercomment}{Reviewer 1 --- Major Problem (2) (verbatim)}
+(2) The authors correctly acknowledge that changing pointwise support stencils generates tangential discontinuities and that the assembled space is not globally $H(\mathbf{curl})$-conforming. The volume divergence penalty does not directly control these interface jumps; therefore, spectral improvement in the reported cases is not equivalent to a general stability guarantee. Please quantify a suitable tangential-jump measure across stencil-transition interfaces and examine its behavior under refinement and point-cloud perturbations. A comparison with explicit jump stabilization, or an error/stability argument explaining why the uncontrolled jumps become negligible, would significantly strengthen the main claim.
 \end{reviewercomment}
 
 \textbf{Author Response:}
-We extended the MMS campaign (\textit{Exp.\ 2} + over-integrated diagnostics) through $N \in \{9, 13, 17, 21, 25, 29, 37, 45\}$ ($N_{\mathrm{total}} = 81$ to $2{,}025$, $N_{\mathrm{DoF}} = 49$ to $1{,}849$) under the unified $\widehat{\mathrm{Tol}}=0.80$ pipeline, reporting full OLS rates, $R^2$, and $95\%$ CIs across $N=9\text{--}45$, $9\text{--}29$, and $25\text{--}45$ (Fig.~6, Table~7):
-\begin{itemize}
-    \item \textbf{Parity Quadrature Sawtooth Diagnosed and Eliminated:} Under matched $(N-1)^2\times 3^2$ quadrature, even cell counts divisible by 4 ($N=25, 37$) trigger director-symmetry centerline aliasing, creating sawtooth spikes in $\varepsilon_{\mathrm{curl}}$ ($17.47\%, 14.36\%$) that pull full-range rates down to $p_{L^2}=1.46$ ($R^2=0.890$, CI $[0.95, 1.98]$) and $p_{\mathrm{curl}}=0.52$ ($R^2=0.676$). Refining background integration to $(2(N-1))^2\times 4^2$ suppresses these parity spikes and recovers near-quadratic $L^2$ convergence ($p=1.94, R^2=0.971$, CI $[1.61, 2.28]$; $0.24\%$ at $N=45$) and improved curl convergence ($p=0.75, R^2=0.911$, CI $[0.52, 0.98]$; $0.93$ on $9\text{--}29$, $0.52$ on $25\text{--}45$).
-    \item \textbf{Disordered Clouds vs.\ Local $\mathcal{P}^1$ Completeness:} Across 5 independent $25\%$-jittered seeds with random directors (over-integrated $(2(N-1))^2\times 2^2$), the \emph{local} nodal $\mathcal{P}^1$ interpolant of $\vec{E}^*$ retains exact first-order $H(\mathbf{curl})$ convergence $\varepsilon_{\mathrm{curl}}^{\mathrm{loc}} \sim \mathcal{O}(h^{1.02})$ ($R^2=0.9998$, CI $[1.01, 1.04]$, $30.35\% \to 5.32\%$). In contrast, the global Ritz--Galerkin solution exhibits pre-asymptotic fine-mesh saturation ($N=25\text{--}45$: $p_{L^2}=0.51$, $p_{\mathrm{curl}}=0.24$, full-range $p_{\mathrm{curl}}=0.53$, $R^2=0.904$, CI $[0.36, 0.71]$). Comparing local $p=1.02$ directly against global $p=0.53$ confirms transparently that fine-cloud $H(\mathbf{curl})$ saturation arises from Variational Crime (unpenalized tangential jumps across $\mathcal{E}_h$ under broken-operator integration), not local basis deficiency --- while incomplete $\mathcal{L}^1$ stagnates completely ($27.36\% \to 23.88\%$ $L^2$, $53.51\% \to 58.63\%$ curl).
-\end{itemize}
-
-\actionbox{Overhauled Section~5.4.2 (pp.~23--25), added Fig.~6 (p.~24), and replaced Table~7 (p.~25).}
-
-% ---------------------------------------------------------
-\subsection*{Major Comment 4 --- Div-Curl Regularization Theory, Branch Tracking, and Operational Band}
-
-\begin{reviewercomment}{Reviewer 1 --- Major Comment 4}
-Clarify the continuous functional space and natural boundary condition of the div-curl weak form (noting non-convex corners). Justify mode classification when $s_{\mathrm{div}}$ varies, report $\mathrm{MAC}$ / $R_{\mathrm{div}}$ branch tracking, quantify physical mode perturbation $d\lambda_j/ds_{\mathrm{div}}$, and reconcile the 10-mode operational band ($\lambda_{\mathrm{exact}} \le 9$ vs.\ $\lambda_{10}^{\mathrm{num}} > 10.0$).
-\end{reviewercomment}
-
-\textbf{Author Response:}
-Every theoretical and numerical aspect of this comment has been strengthened:
-\begin{itemize}
-    \item \textbf{Hilbert Space \& Natural BC (Section~4.2):} The continuous form is posed on $X_N(\Omega) \triangleq H_0(\mathbf{curl};\Omega)\cap H(\mathrm{div};\Omega)$ (Eq.~(19)). Under convex polygonal or $C^2$-smooth assumptions, Gaffney's inequality yields $X_N(\Omega)\hookrightarrow [H^1(\Omega)]^2$; we explicitly cite Costabel--Dauge weighted divergence penalties (Ref.\,[14], \emph{Numer.\ Math.}\ 2002) for non-convex re-entrant corners outside $H^1$. Integration by parts (Eq.~(21)) confirms homogeneous natural boundary condition $\nabla\cdot\vec{E}|_{\partial\Omega}=0$, consistent with solenoidal physical eigenmodes ($\nabla\cdot\vec{E}\equiv 0$) while shifting gradient modes $\vec{E}=\nabla\phi$ strictly onto $\lambda = s_{\mathrm{div}}\mu$.
-    \item \textbf{Automated Mode Tracking ($R_{\mathrm{div}} + \mathrm{MAC}$) and Sensitivity (Sections~4.4 \& 5.5.2--5.5.3):} Every eigenpair is scored by both $R_{\mathrm{div}} > 50\%$ (Eq.~(29)) and $L^2(\Omega)$ subspace $\mathrm{MAC}_{j,g}$ across degenerate eigenspaces. Physical eigenvalue sensitivity to $s_{\mathrm{div}}$ is no longer described as ``unperturbed'', but quantified via the exact Hellmann--Feynman derivative $d\lambda_j/ds_{\mathrm{div}} = \lambda_j R_{\mathrm{div}}/(1 + s_{\mathrm{div}} R_{\mathrm{div}})$ (Eq.~(30)), ranging from $0.0021$ ($\te{10}$) to $0.1351$ ($\te{22}$) in Table~8 ($\mathrm{MAC}\ge 0.9854$, $R_{\mathrm{div}}\le 1.62\%$). Fig.~8 and Table~9 track all branches over $s_{\mathrm{div}}\in[0,50]$, confirming $\lambda_{\mathrm{spur},1}/s_{\mathrm{div}} \in [1.97, 2.00]$ up to $s_{\mathrm{div}}=12$, localized crossing dips ($\mathrm{MAC}_{\min}=0.858$ at $s_{\mathrm{div}}=4.5$), and stiffening drift at $s_{\mathrm{div}}\ge 20$.
-    \item \textbf{Operational Band Reconciliation:} Because coarse stiffening lifts the 10th mode ($\te{03}$) to $\lambda_{10}^{\mathrm{num}} = 10.32 \le 10.5$, spectral clearance is defined uniformly as zero spurious states among the first 10 modes and below $\lambda = 10.5$ ($\lambda_{\mathrm{spur},1} > \lambda_{10}^{\mathrm{num}} \implies s_{\mathrm{div}} > 10.32/2.0 = 5.16$, safely cleared at $s_{\mathrm{div}}=6.0$ with $\lambda_{\mathrm{spur},1}=11.84$). We also note explicitly that the unified $\widehat{\mathbf{A}}$ pipeline gives $3.96\%$ base mean $k_c$ error vs.\ $4.01\%$ in the earlier dimensional determinant pass.
-\end{itemize}
-
-\actionbox{Revised Sections~4.2 \& 4.4 (pp.~13--16), Sections~5.5.1--5.5.3 (pp.~26--28), Tables~8--9, and added Fig.~8 (p.~28).}
-
-% ---------------------------------------------------------
-\subsection*{Major Comment 5 --- Literature Differentiation and Accuracy--Cost Benchmarking vs.\ Edge FEM}
-
-\begin{reviewercomment}{Reviewer 1 --- Major Comment 5}
-Clearly differentiate the proposed stabilized VNMM $\mathcal{P}^1$ from prior VNMM, EMM, MLS, and DG/HDG literature, and expand the Edge FEM comparison in Section~5.6 beyond $k_c$ error vs.\ $N_{\mathrm{DoF}}$ to report assembly time, eigensolve time, total runtime, matrix sparsity ($\mathrm{nnz/row}$), and peak memory.
-\end{reviewercomment}
-
-\textbf{Author Response:}
-We updated Section~1.1 and Table~1 (p.~4) to contrast all six CEM discretization families across mesh/edge requirements, DoF definitions, $H(\mathbf{curl})$ trace conformity, spurious control mechanisms, and point-cloud curl convergence rates, and conducted a dedicated timed/memory-profiled benchmark against Whitney Edge FEM (\textit{Exp.\ 7}, Fig.~10, Table~12):
-\begin{itemize}
-    \item Across six matched DoF levels ($N_{\mathrm{DoF}} = 176\text{--}2{,}296$ EFEM vs.\ $169\text{--}2{,}209$ VNMM), VNMM achieves steeper pre-asymptotic slope ($\mathcal{O}(h_{\mathrm{DoF}}^{2.69})$ vs.\ $\mathcal{O}(h_{\mathrm{DoF}}^{1.93})$), yet Edge FEM remains $4.2\times$ more accurate at $N_{\mathrm{DoF}}\approx 2{,}200$ ($0.068\%$ vs.\ $0.285\%$).
-    \item \textbf{Resource Trade-Off (Table~12, Fig.~10b):} Because VNMM evaluates $N_g \approx 10 N_{\mathrm{DoF}}$ Gauss points with $k$-d tree $\widehat{\mathbf{A}}$ screening and produces $4.1\times$ denser matrices ($20.2$ vs.\ $4.9$ $\mathrm{nnz/row}$), Edge FEM is $9.8\times$ faster in total runtime ($0.684\text{s}$ vs.\ $6.714\text{s}$ regular / $9.538\text{s}$ jittered) and consumes $12.5\times$ less peak memory ($2.74\text{ MB}$ vs.\ $34.18\text{ MB}$). Profiling shows $98.8\%$ of VNMM runtime ($6.635\text{s}$ assembly vs.\ $0.048\text{s}$ setup and $0.032\text{s}$ eigensolve) lies in Python-level Gauss assembly. We explicitly position VNMM for connectivity-free/evolving geometries rather than static structured grids where Edge FEM dominates.
-\end{itemize}
-
-\actionbox{Updated Section~1.1 \& Table~1 (pp.~2--4) and overhauled Section~5.6, Fig.~10, and Table~12 (pp.~32--33).}
-
-% ---------------------------------------------------------
-\subsection*{Major Comment 6 --- Pointwise PEC Collocation vs.\ Continuous Boundary Trace}
-
-\begin{reviewercomment}{Reviewer 1 --- Major Comment 6}
-On non-conforming meshless clouds, collocating $e_k = 0$ at discrete boundary nodes does not enforce $\hat{\mathbf{n}} \times \vec{E}^h = \mathbf{0}$ identically everywhere along $\partial\Omega$, particularly along curved walls. Quantify this continuous inter-node PEC trace residual explicitly on straight and curved boundaries.
-\end{reviewercomment}
-
-\textbf{Author Response:}
-Section~2.1.1 (p.~6) now draws a sharp mathematical distinction between nodal collocation (Eq.~(5)) and the continuous boundary trace $\hat{\mathbf{n}}\times\vec{E}^h = \mathbf{0}$ everywhere on $\Gamma_{\mathrm{PEC}}$ (Eq.~(6)), noting that inter-node evaluation draws from interior nodes with $e_i \neq 0$ so Eq.~(6) holds asymptotically rather than pointwise everywhere. We then quantify $\varepsilon_{\mathrm{PEC}} \triangleq \|\hat{\mathbf{n}}\times\vec{E}^h\|_{L^2(\Gamma_{\mathrm{PEC}})} / \|\vec{E}^h\|_{L^2(\Omega)}$ explicitly in both \textit{Exp.\ 3} and \textit{Exp.\ 6}:
-\begin{itemize}
-    \item \textbf{Straight Boundaries ($\Omega=[0,\pi]^2$, Section~5.5.5, Fig.~9b):} In MMS with non-zero interior field, $\varepsilon_{\mathrm{PEC}}$ converges quadratically ($p=2.07$, $R^2=0.9997$), dropping from $1.74\% \to 0.13\%$ (regular) and $2.01\% \to 0.14\%$ ($25\%$-jittered), vs.\ $12.74\% \to 3.69\%$ under $\mathcal{L}^1$. For cavity modes, $\varepsilon_{\mathrm{PEC}} < 0.0001\%$ on regular walls and $\le 0.41\%$ across all jittered $\te{11}$ refinements.
-    \item \textbf{Curved Boundaries (Unit Circular Disk, Section~5.7.1, Fig.~11c, Table~14):} For the curved Bessel $\te{11}$ mode, $\varepsilon_{\mathrm{PEC}}$ decays smoothly from $0.177\%$ ($N_r=6$) down to $0.011\%$ ($N_r=18$) on regular rings, and from $0.290\% \to 0.028\%$ on $20\%$-jittered circular clouds.
-\end{itemize}
-
-\actionbox{Added Section~2.1.1 subsection on nodal vs.\ continuous trace (p.~6) and quantified $\varepsilon_{\mathrm{PEC}}$ in Section~5.5.5 (p.~30, Fig.~9b) and Section~5.7.1 (pp.~35--36, Fig.~11c, Table~14).}
-
-% ---------------------------------------------------------
-\subsection*{Major Comment 7 --- Multi-Seed Ensembles, Graded Clouds, Anisotropy, and Bounded Expansion}
-
-\begin{reviewercomment}{Reviewer 1 --- Major Comment 7}
-Sections~5.3 and 5.7 rely on a single stochastic cloud realization and quasi-uniform spacing. Report multi-seed ensemble statistics, evaluate strongly graded and anisotropic point clouds with local vs.\ global scaling, and establish fallback/termination guarantees for Algorithm~1.
-\end{reviewercomment}
-
-\textbf{Author Response:}
-We introduced bounded progressive neighbor expansion ($K_{\mathrm{initial}}=12$, $\Delta K=4$, hard cap $K_{\max}=24$) with deterministic best-sextet fallback in Algorithm~1 (p.~12), and executed a comprehensive multi-seed and graded/anisotropic campaign (\textit{Exp.\ 5}, Table~13, Fig.~11a):
-\begin{itemize}
-    \item \textbf{20-Seed Interpolation (Section~5.3):} Across 20 independent $25\%$-jittered seeds ($N=29$ and $49$), zero search fallbacks occur; raising $\widehat{\mathrm{Tol}}$ from $0.05$ to $0.80$ cuts worst-case $\kappa_2(\widehat{\mathbf{A}})$ from $373.4 \to 80.5$ ($N=29$) and $394.3 \to 85.9$ ($N=49$) while shrinking 20-seed curl variance by $>10\times$ ($2.53\times 10^{-1}\pm 2.57\times 10^{-2} \to 8.37\times 10^{-2}\pm 1.97\times 10^{-3}$ at $N=29$; $1.49\times 10^{-1}\pm 1.17\times 10^{-2} \to 4.80\times 10^{-2}\pm 9.92\times 10^{-4}$ at $N=49$).
-    \item \textbf{10-Seed Cavity Ensembles ($s_{\mathrm{div}}=6.0$ vs.\ $8.0$, Table~13 Panel~A):} Crucially, multi-seed testing revealed a genuine physical sensitivity hidden by single-seed tests: at $s_{\mathrm{div}}=6.0$, disorder depresses discrete $\mu_{1,h} < \mu_1 = 2.0$, allowing one spurious intruder below $10.5$ in $70\text{--}100\%$ of seeds and bending fine mean error up ($1.44\% \to 1.67\%$ at $N_v=49$). Increasing to $s_{\mathrm{div}}=8.0$ (matching the practical safety rule $s_{\mathrm{div}} \ge 1.5\,\lambda_{\max}/\mu_1 = 7.74$) achieves \textbf{$100\%$ spurious-free spectra across all 10 seeds} for $N_v \ge 29$ ($90\%$ at $N_v=22$) with monotonic convergence to $1.16\pm 0.03\%$ ($p = 2.38\pm 0.07$, range $[2.28, 2.49]$) and zero fallbacks.
-    \item \textbf{Graded and Anisotropic Clouds (Table~13 Panel~B):} Across $\beta=1.5$ ($2.22\times$ ratio), $\beta=2.0$ ($3.46\times$ ratio), fine $35\times 35$ graded, and $2{:}1$ / $3{:}1$ anisotropic clouds, $K_{\max}=24$ prevents combinatorial hangs and delivers zero fallbacks ($0$ across all 7 cases). Local normalization $h_{\mathrm{local}}$ (Eq.~(14)) halves worst-case $\kappa_2(\widehat{\mathbf{A}})$ vs.\ fixed $h_{\mathrm{nom}}$ ($217.1$ vs.\ $409.2$) on $\beta=1.5$ graded clouds and yields $2.93\%$ ($35\times 35$ graded) and $5.46\%$ ($3{:}1$ anisotropic) mean $k_c$ error with $0$ spurious modes at $s_{\mathrm{div}}=8.0$.
-\end{itemize}
-
-\actionbox{Added $K_{\max}=24$ fallback to Algorithm~1 (p.~12), 20-seed stats in Section~5.3 (p.~19), and 10-seed + 7 graded/anisotropic clouds in Section~5.7, Fig.~11a, and Table~13 (pp.~33--35).}
-
-% ---------------------------------------------------------
-\subsection*{Major Comment 8 --- Non-Square and Curved Geometries: \textit{A Priori} $s_{\mathrm{div}}$ Transferability}
-
-\begin{reviewercomment}{Reviewer 1 --- Major Comment 8}
-All numerical experiments are confined to the canonical square $[0,\pi]^2$. Demonstrate applicability on non-square and curved geometries, and verify whether the \emph{a priori} $s_{\mathrm{div}}$ rule ($\lambda_{\max}/\mu_1$) transfers quantitatively.
-\end{reviewercomment}
-
-\textbf{Author Response:}
-Following Option~A, we added a dedicated subsection (\textit{Exp.\ 6}, Section~5.7.1, Fig.~11b--c, Table~14) covering two non-square/curved cavities with independent $\mu_1$ and $\lambda_{10}$:
+Thank you for this vital suggestion. We performed both quantitative jump tracking and an explicit IPDG jump-stabilization comparison (\textit{Exp.\ 3}, Section~4.3 \& Section~5.5.5):
 \begin{enumerate}
-    \item \textbf{Rectangular $2{:}1$ Cavity ($\Omega = [0,\pi]\times[0,\pi/2]$):} Here $\mu_1 = 5.0$, $\lambda_{10}=17.0$, and $s_{\mathrm{crit}} = \lambda_{10}/\mu_1 = 3.40$. Sweeping $s_{\mathrm{div}}$ on $33\times 17$ confirms clean clearance for all $s_{\mathrm{div}} \ge 4.0$ ($\lambda_{\mathrm{spur},1}=19.60, \mathrm{MAC}_{\min}=0.9724$). At $s_{\mathrm{div}}=6.0$, errors decay from $15.33\% \to 0.54\%$ (regular, $p=2.94, R^2=0.991$, 0 spurious) and $23.61\pm 3.32\% \to 1.55\pm 0.03\%$ (5-seed $25\%$ jitter, $p=2.46, R^2=0.999$, $0$ spurious for $N_x\ge 41$).
-    \item \textbf{Curved Unit Circular Disk ($R=1.0$, Exact Bessel Roots $J_m'(k_c R)=0$):} Here $\mu_1 \approx 5.783$, $\lambda_{10} \approx 28.42$, and $s_{\mathrm{crit}} \approx 4.91$. At $s_{\mathrm{div}}=6.0$ ($1.22\times s_{\mathrm{crit}}$), cutoff errors converge cleanly ($27.97\% \to 2.49\%$ regular, $p=2.20$; $30.04\pm 4.22\% \to 2.11\pm 0.04\%$ 5-seed $20\%$ jitter, $p=2.38$), and curved $\te{11}$ PEC trace error decays from $0.177\% \to 0.011\%$, yet one spurious intruder remains because curved non-conforming boundaries depress discrete $\mu_{1,h} < \mu_1$. Raising $s_{\mathrm{div}}$ exposes an avoided-crossing hybridization at $s_{\mathrm{div}}=10.0$ on coarse $N_r=12$ ($\mathrm{MAC}_{\min}=0.213$, cleared at $s_{\mathrm{div}}=12.0$ with $\lambda_{\mathrm{spur},1}=48.44$), while on finer disks ($N_r=15,18$) $s_{\mathrm{div}}=10.0$ ($\approx 2.0\times s_{\mathrm{crit}}$) eliminates all spurious modes ($4.43\%$ reg / $3.83\%$ jit, $\mathrm{MAC}_{\min}\ge 0.923$).
+    \item \textbf{Interface Jump Metrics (Section~4.3, Eqs.~(25)--(26), pp.~14--15):} Across transition skeleton $\mathcal{E}_h$, we define tangential and normal jumps $\jump{\hat{\mathbf{n}}_e\times\vec{E}^h}_e$ and $\jump{\hat{\mathbf{n}}_e\cdot\vec{E}^h}_e$, measured globally by $J_t(\vec{E}^h) \triangleq \|\jump{\hat{\mathbf{n}}\times\vec{E}^h}\|_{L^2(\mathcal{E}_h)}/\|\vec{E}^h\|_{L^2(\Omega)}$ and DG-scaled curl-normalized ratio $\eta_{\mathrm{DG}}(\vec{E}^h) \triangleq (h_{\mathrm{nom}}^{-1}\|\jump{\hat{\mathbf{n}}\times\vec{E}^h}\|_{L^2(\mathcal{E}_h)}^2)^{1/2}/\|\nabla_h\times\vec{E}^h\|_{L^2(\Omega)}$.
+    \item \textbf{Behavior Under Refinement and Cloud Perturbation (Section~5.5.5, Fig.~9b, pp.~30--31):} Across $N=9\text{--}29$, the fraction of sub-edges undergoing a stencil transition drops from $14.2\% \to 5.0\%$ (regular $\mathcal{P}^1$) and $10.3\% \to 3.7\%$ ($25\%$-jittered $\mathcal{P}^1$), vs.\ increasing $37.1\% \to 45.7\%$ under $\mathcal{L}^1$. Because adjacent $\mathcal{P}^1$ stencils match smooth fields to $\mathcal{O}(h^2)$, MMS tangential jumps decay quadratically: $J_t$ falls from $15.31\% \to 1.18\%$ regular ($p=2.03$, $R^2=0.9995$) and $14.52\% \to 2.29\%$ jittered ($p=1.71$), while $\eta_{\mathrm{DG}}$ decays at $p=1.50$ ($0.166 \to 0.025$) and $\mathcal{L}^1$ lags at $28.58\% \to 11.39\%$. Cavity jumps similarly decay for $\te{11}$ ($4.93\%\to 1.04\%$ reg, $3.49\%\to 0.61\%$ jit) and $\te{22}$ ($16.95\%\to 2.65\%$ reg, $7.84\%\to 1.61\%$ jit).
+    \item \textbf{Comparative IPDG Jump Stabilization $\mathbf{K}_{\mathrm{stab}} = \mathbf{K}_{\mathrm{curl}} + s_{\mathrm{div}}\mathbf{K}_{\mathrm{div}} + \gamma_J\mathbf{K}_{\mathrm{jump}}$ (Eq.~(27), Table~11, pp.~30--31):} Evaluating $\gamma_J \in [0, 20]$ at $21\times 21$ ($361$ free DoFs) establishes two findings:
+    \begin{itemize}
+        \item \emph{Cannot replace $s_{\mathrm{div}}\mathbf{K}_{\mathrm{div}}$:} With $s_{\mathrm{div}}=0.0$, sweeping $\gamma_J \in \{0, 1, 5, 20\}$ still leaves all 10 lowest modes spurious (\texttt{Spur.\ (10) = 10}) while inflating $\mathrm{cond}_2(\mathbf{K}_{\mathrm{red}})$ up to $3.48\times 10^6$ (regular) and $3.49\times 10^5$ (jittered).
+        \item \emph{Cost vs.\ accuracy trade-off at $s_{\mathrm{div}}=6.0$:} Increasing $\gamma_J$ from $0$ to $5.0$ reduces $\te{10}$ jump $J_t$ ($0.806\% \to 0.449\%$ regular; $0.548\% \to 0.507\%$ jittered) with negligible change in $k_c$ error ($3.96\% \to 4.07\%$ regular; $5.36\% \to 5.42\%$ jittered), but imposes a $2.3\times\text{--}3.3\times$ assembly runtime overhead ($0.246\text{s} \to 0.644\text{s}$ reg $21\times 21$; $0.323\text{s} \to 1.068\text{s}$ jit $21\times 21$; $0.720\text{s} \to 1.692\text{s}$ reg $36\times 36$; $0.927\text{s} \to 2.862\text{s}$ jit $36\times 36$). This quantitatively justifies omitting $\gamma_J\mathbf{K}_{\mathrm{jump}}$ in baseline smooth homogeneous cavities while documenting Eq.~(27) for stricter trace-continuity demands.
+    \end{itemize}
 \end{enumerate}
-Synthesizing all geometries yields the practical engineering calibration guideline $s_{\mathrm{div}} \ge 1.5\,\lambda_{\max}/\mu_1$ ($\approx 2.0\,\lambda_{\max}/\mu_1$ on curved boundaries).
 
-\actionbox{Added Section~5.7.1 (pp.~35--36), Fig.~11b--c (p.~34), and Table~14 (p.~36).}
+\actionbox{Added Section~4.3 Eqs.~(25)--(27) (pp.~14--15), Section~5.5.5 (pp.~30--31), Fig.~9b (p.~31), and Table~11 (p.~31).}
 
 % ---------------------------------------------------------
-\subsection*{Minor Comments 1--5}
+\commentsec{Major Problem (3) --- Independent Quadrature Convergence, Matrix Differences, and Rank Criteria}
 
-\begin{reviewercomment}{Reviewer 1 --- Minor Comments 1--5}
-\textbf{m1:} Unify notation across text/tables/appendices ($N_{\mathrm{total}}, N_{\mathrm{supp}}, N_{\mathrm{eval}}, N_{\mathrm{DoF}}, \hat{\mathbf{n}}, \mathbf{M}, \te{mn}, \tez$).
-\textbf{m2:} Clarify $\binom{11}{5}=462$ vs.\ $\binom{12}{6}=924$ combination counts in Section~3 and formalize Algorithm~1.
-\textbf{m3:} Clean typographical formatting (non-LaTeX markers, line-wrapping equations, complete bibliography metadata).
-\textbf{m4:} Calibrate abstract/conclusions/highlights consistently with quantitative caveats.
-\textbf{m5:} Ensure every figure caption and table aligns accurately with reported data.
+\begin{reviewercomment}{Reviewer 1 --- Major Problem (3) (verbatim)}
+(3) The nominal ``resolution-matched'' quadrature ($20 \times 20$ cells, $3 \times 3$ Gauss points) is used as the baseline, yet Table~10 shows appreciable changes in the mean wavenumber error under alternative integration choices (e.g., $2.82\%$ for $20 \times 20$ with $4 \times 4$ points and $2.94\%$ for $40 \times 40$ with $4 \times 4$ points). This does not establish that quadrature error is negligible, especially because the integrands change across moving support boundaries. Please perform an independent quadrature-convergence study at fixed nodal discretization, reporting convergence of representative physical eigenvalues and matrix differences. The criterion used to determine the numerical rank/nullity of $\mathbf{K}_{\mathrm{curl}}$ should also be specified.
 \end{reviewercomment}
 
-\textbf{Author Response:} All five minor points are fully resolved:
-(\textbf{m1}) Unified macros \texttt{\textbackslash te}, \texttt{\textbackslash tez}, \texttt{\textbackslash jump}, outward normal $\hat{\mathbf{n}}$, mass matrix $\mathbf{M}$, evaluation count $N_{\mathrm{eval}}$, total nodes $N_{\mathrm{total}}$, stencil size $N_{\mathrm{supp}}=6$, and active DoFs $N_{\mathrm{DoF}}$ across the entire manuscript including Appendices~A--B;
-(\textbf{m2}) Explained explicitly in Section~3.2.1 (p.~11) that fixing the nearest neighbor ($a=1$) tests $\binom{11}{5}=462$ sextets, while the progressive outer anchor loop ($a=1,\dots,K_{\mathrm{curr}}-5$) spans at most $\binom{12}{6}=924$ sextets, codified step-by-step in Algorithm~1 (p.~12);
-(\textbf{m3}) Wrapped wide equations across multi-line \texttt{split} blocks with zero undefined references, zero BibTeX warnings, and zero equation margin overflows;
-(\textbf{m4--m5}) Audited every table, figure panel, caption, and summary claim directly against our reproducible JSON datasets and rendered PDF pages.
+\textbf{Author Response:}
+We carried out an independent quadrature-convergence study at fixed $21 \times 21$ nodal discretization ($N_{\mathrm{DoF}}=361$, $s_{\mathrm{div}}=6.0$, unified $\widehat{\mathrm{Tol}}=0.80$; \textit{Exp.\ 1}) across both regular lattices (reference: $80 \times 80$ cells, $4 \times 4$ Gauss points, $N_g = 102{,}400$) and $25\%$-jittered clouds (reference: $60 \times 60$ cells, $4 \times 4$ Gauss points, $N_g = 57{,}600$):
+\begin{enumerate}
+    \item \textbf{Explicit Rank / Nullity Criteria (Section~5.5.4, p.~29):} Nullity $\nu_{\mathrm{null}}$ of $\mathbf{K}_{\mathrm{curl,red}}$ is computed via two independent thresholds: (i) singular-value rank ($\sigma_i > 10^{-10}\sigma_{\max}$) and (ii) generalized eigenvalue rank ($\lambda_i(\mathbf{K}_{\mathrm{curl,red}},\mathbf{M}_{\mathrm{red}}) > 10^{-6}$). Both definitions yield identical nullities $\nu_{\mathrm{null}}$ across every quadrature rule tested.
+    \item \textbf{Convergence of Operators and Eigenvalues (Table~10, Fig.~9a, pp.~29--31):} On the regular lattice, refining quadrature from $(10\times 10, 2\times 2)$ to $(60\times 60, 4\times 4)$ reduces $\|\Delta\mathbf{K}\|_F/\|\mathbf{K}_{\mathrm{ref}}\|_F$ monotonically from $0.483 \to 0.010$, $\|\Delta\mathbf{M}\|_F/\|\mathbf{M}_{\mathrm{ref}}\|_F$ from $0.734 \to 0.006$, and mean $|\Delta\lambda|$ vs.\ reference from $6.23\% \to 0.13\%$. On the $25\%$-jittered cloud, $\nu_{\mathrm{null}}=0$ at every quadrature level, and mean $|\Delta\lambda|$ vs.\ reference decays smoothly: $23.85\%$ ($(10,2)$) $\to 3.54\%$ ($(20,2)$) $\to 0.98\%$ ($(20,3)$) $\to 0.63\%$ ($(20,4)$) $\to 0.15\%$ ($(40,4)$).
+    \item \textbf{Why $(20\times 20, 3\times 3)$ Differs from $(20\times 20, 4\times 4)$ and $(40\times 40, 4\times 4)$:} On the regular grid aligned with $N_{cx}=20$, odd-order Gauss rules ($3\times 3, 5\times 5$) place center Gauss weights directly on nodal grid midlines, triggering deterministic equidistant-neighbor tie breaking ($3.96\%$ analytical error / $2.35\%$ vs.\ ref at $(20,3)$; $3.56\%$ / $1.56\%$ at $(20,5)$). Even or off-lattice quadratures ($(20,4)$: $2.74\%$ / $0.36\%$ vs.\ ref; $(30,3)$: $2.61\%$ / $0.41\%$; $(40,4)$: $2.89\%$ / $0.25\%$) avoid centerline ties completely, whereas on irregular clouds symmetry ties do not exist and baseline $(20,3)$ already agrees within $0.98\%$ of the continuum $(60,4)$ limit. Conversely, coarse $(10,2)$ hides a $\nu_{\mathrm{null}}=140$ rank defect behind downward softening ($1.39\%$ apparent vs.\ $2.76\%$ converged regular, and $23.85\%$ error on jittered clouds).
+\end{enumerate}
 
-\actionbox{Symbol audit + equation wrapping across pp.~1--47; Algorithm~1 added on p.~12.}
+\actionbox{Rewrote Section~5.5.4 (originally Table~10, pp.~29--30), updated Table~10 (p.~29), and added Fig.~9a (p.~31).}
+
+% ---------------------------------------------------------
+\commentsec{Major Problem (4) --- Branch Displacement, Mode Labeling ($R_{\mathrm{div}}+\mathrm{MAC}$), Spectral Drift, and Band Reconciliation}
+
+\begin{reviewercomment}{Reviewer 1 --- Major Problem (4) (verbatim)}
+(4) The evidence supports displacement of spurious eigenvalue branches beyond a selected frequency band, rather than restoration of a discrete exact sequence or elimination of spurious modes. Table~9 also demonstrates a nontrivial accuracy trade-off: the mean cutoff-wavenumber error increases from $2.03\%$ at $s_{\mathrm{div}} = 4$ to $4.01\%$ at $s_{\mathrm{div}} = 6$, although the latter clears the selected band. Please explain the mode-labeling and spurious-mode-counting criteria, track representative physical and spurious eigen-branches with $s_{\mathrm{div}}$, and replace claims that physical resonances are ``unperturbed'' with quantitatively qualified statements. Also reconcile the operational band $\lambda \le 10$ with the last two numerical modes in Table~8, whose eigenvalues exceed $10$.
+\end{reviewercomment}
+
+\textbf{Author Response:}
+Every single element requested in Major Problem~(4) has been incorporated rigorously:
+\begin{enumerate}
+    \item \textbf{Mode-Labeling and Spurious-Mode-Counting Criteria (Section~4.4, pp.~15--16):} Discrete eigenpairs $(\lambda_j, \mathbf{e}_j)$ ($\lambda_j > 10^{-4}$) are classified via two quantitative metrics: (i) the divergence-to-curl quotient $R_{\mathrm{div}}(\mathbf{e}_j) = \mathbf{e}_j^T\mathbf{K}_{\mathrm{div,red}}\mathbf{e}_j / \mathbf{e}_j^T\mathbf{K}_{\mathrm{curl,red}}\mathbf{e}_j$ (Eq.~(29)), labeling modes with $R_{\mathrm{div}} > 50\%$ as spurious gradient states (empirically $>100\%$ vs.\ $\le 1.62\%$ for physical modes at $s_{\mathrm{div}}=6.0$), and (ii) the $L^2(\Omega)$ subspace Modal Assurance Criterion $\mathrm{MAC}_{j,g} = \|\mathbf{Q}_g^T\vec{E}_j^h\|_{L^2}^2/\|\vec{E}_j^h\|_{L^2}^2 \in [0,1]$ against analytical degenerate eigenspaces.
+    \item \textbf{Branch Tracking Across $s_{\mathrm{div}}\in[0,50]$ (Fig.~8, Table~9, pp.~27--28):} Tracking all physical and spurious branches confirms that volumetric regularization \emph{displaces} irrotational branches linearly along $\lambda_{\mathrm{spur},1} \approx 2.0\,s_{\mathrm{div}}$ ($\lambda_{\mathrm{spur},1}/s_{\mathrm{div}}\in[1.97, 2.00]$ up to $s_{\mathrm{div}}=12$), revealing temporary avoided-crossing dips when a gradient branch crosses a physical degeneracy (e.g., $\mathrm{MAC}_{\min}=0.840$ at $s_{\mathrm{div}}=1.0$ and $0.858$ at $s_{\mathrm{div}}=4.5$) before clearing the band completely at $s_{\mathrm{div}} \ge 5.5$.
+    \item \textbf{Quantified Perturbation of Physical Modes via Hellmann--Feynman Derivative (Eq.~(30), Table~8):} We removed every claim that physical modes are ``unperturbed'' and derived the exact derivative $d\lambda_j/ds_{\mathrm{div}} = \lambda_j R_{\mathrm{div}}(\mathbf{e}_j)/(1 + s_{\mathrm{div}}R_{\mathrm{div}}(\mathbf{e}_j)) \ge 0$, tabulating mode-by-mode drift across Table~8 ($0.0021$ for $\te{10}$ up to $0.1351$ for $\te{22}$, explaining why mean $k_c$ error grows from $2.98\%$ at $s_{\mathrm{div}}=4$ to $3.96\%$ at $s_{\mathrm{div}}=6$ and $18.06\%$ at $s_{\mathrm{div}}=50$). (We also explicitly note that unified $\widehat{\mathbf{A}}$ selection yields $3.96\%$ mean $k_c$ error vs.\ $4.01\%$ under the prior dimensional screen.)
+    \item \textbf{Operational Band Reconciliation (Section~4.4, p.~16):} We clarify that the target set comprises the first 10 analytical physical modes ($\lambda_{\mathrm{exact}}\in[1,9]$); because coarse stiffening raises the 10th physical eigenvalue to $\lambda_{10}^{\mathrm{num}} = 10.32 \le 10.5$, the operational spectral clearance condition is $\lambda_{\mathrm{spur},1} > \lambda_{10}^{\mathrm{num}}$ (equivalently zero spurious states with $R_{\mathrm{div}}>50\%$ among the first 10 computed modes and $\le 10.5$), satisfied at $s_{\mathrm{div}}=6.0$ where $\lambda_{\mathrm{spur},1}=11.84$.
+\end{enumerate}
+
+\actionbox{Revised Section~4.4 Eqs.~(28)--(30) (pp.~15--16), Sections~5.5.1--5.5.3 (pp.~26--28), updated Tables~8--9 (originally Tables~8--9), and added Fig.~8 (p.~28).}
+
+% ---------------------------------------------------------
+\commentsec{Major Problem (5) --- Clear Differentiation from Existing Meshless EMM, VNMM, and Higher-Order $H(\mathbf{curl})$ Methods}
+
+\begin{reviewercomment}{Reviewer 1 --- Major Problem (5) (verbatim)}
+(5) It is necessary to more clearly distinguish the essential differences between this article and the existing meshless methods such as EMM, VNMM, and higher-order $H(\mathbf{curl})$. (For example, the previous Refs.~[21--28], [38--41]).
+\end{reviewercomment}
+
+\textbf{Author Response:}
+We expanded Section~1.1 (pp.~2--4) and overhauled Table~1 (Section~1.1, p.~4) to delineate the exact structural, approximation-space, trace-conformity, and spurious-control differences among all competing paradigms:
+\begin{itemize}
+    \item \textbf{Edge FEM (Whitney) [3, 7, 8]:} conforming mesh, edge circulations $\int_{e_k}\vec{E}\cdot d\boldsymbol{\ell}$, native tangential conformity, exact discrete de Rham sequence.
+    \item \textbf{Higher-Order / Edge Meshless Methods (EMM) [24--26]} (corresponding to previous Refs.~[21--23]): require connected edge segments and moment integrals along edges, achieving conditional conformity/enrichment on edge clouds rather than purely nodal clouds.
+    \item \textbf{Weighted Nodal / MLS Meshless Methods [12, 17, 33]:} split scalar $(E_x, E_y)$ components with $C^0$/weighted penalty formulations instead of single-DoF directional projection $e_k = \vec{E}(P_k)\cdot\vec{t}_k$.
+    \item \textbf{Maxwell DG / HDG [34--36]} (corresponding to previous Refs.~[38--40]): element-local vector polynomials on polytopal meshes relying on explicit IPDG/numerical flux stabilization across element faces.
+    \item \textbf{Prior VNMM ($\mathcal{L}^1$) [27--31]} (corresponding to previous Refs.~[24--28]): requires conforming Delaunay/dual triangulations for structured cancellation; suffers $\mathcal{O}(1)$ curl stagnation on arbitrary point clouds.
+    \item \textbf{Stabilized VNMM ($\mathcal{P}^1$) (this work):} purely nodal point clouds + background quadrature, complete $\mathcal{P}_1\times\mathcal{P}_1$ basis removing curl aliasing, scale-invariant $\widehat{\mathbf{A}}$ qualification ($K_{\max}=24$), broken trace ($\mathcal{E}_h$, $J_t\to 0$ on tested clouds), and $s_{\mathrm{div}}\mathbf{K}_{\mathrm{div}}$ spurious branch displacement.
+\end{itemize}
+*(Note: Due to inserting the three Li et al.\ references [20--22] requested by Reviewer~2 and bibliographic ordering in Section~1.1, previous Refs.~[21--28] and [38--41] map to Refs.~[24--31] and [34--37] in the revised bibliography.)*
+
+\actionbox{Expanded Section~1.1 (pp.~2--4) and updated Table~1 (p.~4).}
+
+% ---------------------------------------------------------
+\commentsec{Major Problem (6) --- Formal Definition of Transition Interfaces, Fragment Derivative, Tangential Jump, and Mesh-Refinement Scaling}
+
+\begin{reviewercomment}{Reviewer 1 --- Major Problem (6) (verbatim)}
+(6) The global discrete space is non-conformal, and the current weak form is not yet sufficient to support the conclusion of unified stability or spectral correctness. It is suggested that the author clearly define the set of interface transitions in the support domain, the fragment derivative, and the tangential jump, and at least explain the variation of the jump amount with the refinement of the mesh.
+\end{reviewercomment}
+
+\textbf{Author Response:}
+This comment connects directly with Major~1 and Major~2 and has been formalized in Section~4.3 (pp.~14--15) and quantified in Section~5.5.5 (pp.~30--31):
+\begin{enumerate}
+    \item \textbf{Formal Definitions (Section~4.3):} Let $\Omega$ be partitioned into maximal connected open subregions $\{\Omega_m\}$ on which stencil $\mathcal{I}(\mathbf{x})$ is invariant. We define the \textbf{stencil-transition skeleton} $\mathcal{E}_h \triangleq \bigcup_{m\neq n}(\partial\Omega_m\cap\partial\Omega_n)\cap\Omega$ (Eq.~(23)), the \textbf{broken (fragment) operators} $(\nabla_h\times\vec{E}^h)|_{\Omega_m} \triangleq \nabla\times(\vec{E}^h|_{\Omega_m})$ and $(\nabla_h\cdot\vec{E}^h)|_{\Omega_m} \triangleq \nabla\cdot(\vec{E}^h|_{\Omega_m})$ (Eq.~(24)), the \textbf{tangential and normal jumps} $\jump{\hat{\mathbf{n}}_e\times\vec{E}^h}_e \triangleq \hat{\mathbf{n}}_e\times(\vec{E}^h_+ - \vec{E}^h_-)$ across oriented segments $e\subset\mathcal{E}_h$ (Eq.~(25)), and global relative jump measures $J_t, \eta_{\mathrm{DG}}$ (Eq.~(26)).
+    \item \textbf{Mechanism and Variation Under Mesh Refinement (Section~4.3 \& Section~5.5.5, Fig.~9b):} On each adjacent pair $\Omega_\pm$, local $\mathcal{P}^1$ interpolation matches smooth target fields to $\mathcal{O}(h^2)$ pointwise, bounding pointwise interface trace discrepancy to $\mathcal{O}(h^2)$ as $h\to 0$. Empirically, under refinement ($N=9\to 29$), the transition-segment fraction contracts from $14.2\% \to 5.0\%$ (regular) and $10.3\% \to 3.7\%$ (jittered), driving MMS $J_t$ down from $15.31\% \to 1.18\%$ ($p=2.03$, $R^2=0.9995$) and DG ratio $\eta_{\mathrm{DG}}$ from $0.166 \to 0.025$ ($p=1.50$). In contrast, $\mathcal{L}^1$ fails linear completeness, raising transition fractions ($37.1\% \to 45.7\%$) and degrading jump decay ($28.58\% \to 11.39\%$, $p=0.73$).
+    \item \textbf{Calibrated Conclusions:} We also explicitly removed claims of ``unified theoretical stability across all point clouds'' in the Abstract, Section~5.8, and Section~6.1, framing these results accurately as empirical convergence and jump decay across the tested configurations.
+\end{enumerate}
+
+\actionbox{Added Eqs.~(23)--(26) in Section~4.3 (pp.~14--15), refinement jump curves in Section~5.5.5 / Fig.~9b (pp.~30--31), and calibrated Section~5.8 / Section~6.1.}
+
+% ---------------------------------------------------------
+\commentsec{Major Problem (7) --- Distinguishing Local vs.\ Global MMS $H(\mathbf{curl})$, Finer Grids, Regression Stats, and Random-Cloud MMS}
+
+\begin{reviewercomment}{Reviewer 1 --- Major Problem (7) (verbatim)}
+(7) The $H(\mathbf{curl})$ convergence order of the global MMS is relatively low, and the error sequence is not strictly monotonic. It is recommended to strictly distinguish the local point-value derivative error from the global $H(\mathbf{curl})$ semi-norm error. Add at least two finer grid levels, and provide the fitting interval, regression method and error slope sensitivity; Perform MMS verification on random point clouds instead of merely reporting the results of regular grids.
+\end{reviewercomment}
+
+\textbf{Author Response:}
+We completely overhauled the MMS study (\textit{Exp.\ 2} + over-integrated diagnostics) in Section~5.4.2 (pp.~23--25, Fig.~6, Table~7):
+\begin{enumerate}
+    \item \textbf{Two Finer Grid Levels Added:} Extended the sequence from $N=9\dots 29$ to $N \in \{9, 13, 17, 21, 25, 29, 37, 45\}$ ($N_{\mathrm{total}}=81 \to 2{,}025$, $N_{\mathrm{DoF}}=49 \to 1{,}849$, $h_{\mathrm{nom}}=0.3927 \to 0.0714$\,m).
+    \item \textbf{Strict Distinction Between Local Pointwise Derivative Error and Global Broken $H(\mathbf{curl})$ Error:} Table~7 and Fig.~6b plot the global Variational broken semi-norm error $\varepsilon_{\mathrm{curl}}$ side-by-side against the direct local $\mathcal{P}^1$ nodal interpolant curl error $\varepsilon_{\mathrm{curl}}^{\mathrm{loc}}$ of $\vec{E}^*$.
+    \item \textbf{Full Regression Diagnostics and Slope Sensitivity:} Using ordinary least-squares (OLS) log--log regression, Table~7 reports exact slopes $p$, coefficients of determination $R^2$, $95\%$ confidence intervals, and sensitivity across three intervals ($N=9\text{--}45$, $9\text{--}29$, and $25\text{--}45$):
+    \begin{itemize}
+        \item \emph{Matched regular $(N-1, 3\times 3)$:} suffers parity sawtooth jumps at $N=25, 37$ (divisible by 4, centerline Gauss alignment), yielding $p_{L^2}=1.46$ ($R^2=0.890$, CI $[0.95, 1.98]$) and $p_{\mathrm{curl}}=0.52$ ($R^2=0.676$; $0.70$ on $9\text{--}29$, $0.48$ on $25\text{--}45$).
+        \item \emph{Over-integrated regular $(2(N-1), 4\times 4)$:} removes parity aliasing, restoring $p_{L^2}=1.94$ ($R^2=0.971$, CI $[1.61, 2.28]$; $0.24\%$ at $N=45$) and $p_{\mathrm{curl}}=0.75$ ($R^2=0.911$, CI $[0.52, 0.98]$; $0.93$ on $9\text{--}29$, $0.52$ on $25\text{--}45$), while the local interpolant converges cleanly at $p_{\mathrm{curl}}^{\mathrm{loc}} = 1.01$ ($R^2=0.9993$, CI $[0.98, 1.03]$).
+    \end{itemize}
+    \item \textbf{Random Point-Cloud MMS Verification (5 seeds, $25\%$ jitter + random directors, $(2(N-1), 2\times 2)$):} Across five independent seeds, $\varepsilon_{L^2}$ decays from $21.38 \pm 6.59\%$ to $2.35 \pm 0.18\%$ ($p=1.29$, $R^2=0.879$, CI $[0.80, 1.79]$) and global $\varepsilon_{\mathrm{curl}}$ decays from $40.82 \pm 2.99\%$ to $15.81 \pm 0.65\%$ ($p=0.53$, $R^2=0.904$, CI $[0.36, 0.71]$; fine tail $25\text{--}45$: $p=0.24$). Crucially, the local $\mathcal{P}^1$ interpolant on the \emph{exact same random clouds} maintains clean $\mathcal{O}(h^{1.02})$ ($R^2=0.9998$, CI $[1.01, 1.04]$, $30.35\% \to 5.32\%$), confirming transparently that fine-cloud global $H(\mathbf{curl})$ saturation is a Variational Crime effect (broken-operator integration across unpenalized jumps $\mathcal{E}_h$), not local basis stagnation.
+\end{enumerate}
+
+\actionbox{Overhauled Section~5.4.2 (pp.~23--25), added Fig.~6 (p.~24), and updated Table~7 (p.~25).}
+
+% ---------------------------------------------------------
+\commentsec{Major Problem (8) --- Statistical Random-Cloud Verification, Graded/Anisotropic Clouds, and Non-Square / Curved Geometries}
+
+\begin{reviewercomment}{Reviewer 1 --- Major Problem (8) (verbatim)}
+(8) If the robustness conclusion of random point clouds is verified by statistical means and complex geometric or non-uniform medium tests are added, the quality of the paper will be greatly improved.
+\end{reviewercomment}
+
+\textbf{Author Response:}
+We strengthened the validation along both dimensions requested (\textit{Exp.\ 5} \& \textit{Exp.\ 6}):
+\begin{enumerate}
+    \item \textbf{Statistical Verification on Random, Graded, and Anisotropic Clouds (Sections~5.3 \& 5.7, Fig.~11a, Table~13):}
+    \begin{itemize}
+        \item \emph{20-seed interpolation:} Reduced worst $\kappa_2(\widehat{\mathbf{A}})$ from $373.4\to 80.5$ ($N=29$) and $394.3\to 85.9$ ($N=49$), cutting 20-seed curl variance by $>10\times$ with zero starvation fallbacks.
+        \item \emph{10-seed $25\%$-jittered cavity ($N_v=15\dots 49$):} Statistical evaluation exposed an important sensitivity missed in single-seed runs: at $s_{\mathrm{div}}=6.0$, random disorder lowers discrete $\mu_{1,h} < \mu_1=2.0$, permitting 1 spurious intruder below $\lambda=10.5$ on most seeds (\texttt{Clean} $0\text{--}30\%$). Raising $s_{\mathrm{div}}=8.0$ (matching the practical safety rule $s_{\mathrm{div}} \ge 1.5\,\lambda_{\max}/\mu_1 = 7.74$) achieves \textbf{$100\%$ spurious-free clearance across all 10 seeds} for $N_v \ge 29$ ($p = 2.38\pm 0.07$, $1.16\pm 0.03\%$ at $N_v=49$).
+        \item \emph{7 graded ($\beta=1.5, 2.0$; up to $3.46\times$ spacing ratio) and anisotropic ($2{:}1$, $3{:}1$) clouds:} With $K_{\max}=24$, all 7 cases run with zero fallbacks; local scaling $h_{\mathrm{local}}$ halves worst $\kappa_2(\widehat{\mathbf{A}})$ vs.\ fixed $h_{\mathrm{nom}}$ ($217.1$ vs.\ $409.2$) and achieves $0$ spurious modes at $s_{\mathrm{div}}=8.0$ ($2.93\%$ error on $35\times 35$ graded, $5.46\%$ on $3{:}1$ anisotropic).
+    \end{itemize}
+    \item \textbf{Non-Square and Curved Geometries \& \textit{A Priori} $s_{\mathrm{div}}$ Transferability (Section~5.7.1, Fig.~11b--c, Table~14):}
+    \begin{itemize}
+        \item \emph{Rectangular $2{:}1$ cavity ($\mu_1=5.0, \lambda_{10}=17.0, s_{\mathrm{crit}}=3.40$):} Clean clearance holds for $s_{\mathrm{div}} \ge 4.0$ ($\lambda_{\mathrm{spur},1}=19.60$, $\mathrm{MAC}_{\min}=0.9724$ at $33\times 17$). Refinement at $s_{\mathrm{div}}=6.0$ converges at $\mathcal{O}(h^{2.94})$ regular ($15.33\%\to 0.54\%$, 0 spurious) and $\mathcal{O}(h^{2.46})$ across 5 jittered seeds ($23.61\pm 3.32\%\to 1.55\pm 0.03\%$).
+        \item \emph{Curved circular unit PEC cavity ($R=1.0$, exact Bessel roots $J_m'(k_c R)=0$, $\mu_1\approx 5.783, \lambda_{10}\approx 28.42, s_{\mathrm{crit}}\approx 4.91$):} Errors converge at $\mathcal{O}(h^{2.20})$ regular ($27.97\%\to 2.49\%$) and $\mathcal{O}(h^{2.38})$ over 5 jittered seeds ($30.04\pm 4.22\%\to 2.11\pm 0.04\%$), while the continuous curved PEC trace residual $\varepsilon_{\mathrm{PEC}}$ of $\te{11}$ drops cleanly from $0.177\% \to 0.011\%$ ($0.290\%\to 0.028\%$ jittered). Because curved non-conformity depresses $\mu_{1,h} < \mu_1$, $s_{\mathrm{div}}=6.0$ ($1.22\times s_{\mathrm{crit}}$) leaves 1 spurious state; at $N_r=12$ an avoided crossing appears at $s_{\mathrm{div}}=10.0$ ($\mathrm{MAC}_{\min}=0.213$, cleared at $s_{\mathrm{div}}=12.0$ with $\lambda_{\mathrm{spur},1}=48.44$), while finer disks ($N_r=15,18$) achieve $0$ spurious modes at $s_{\mathrm{div}}=10.0$ ($\approx 2.0\times s_{\mathrm{crit}}$, $\mathrm{MAC}_{\min}\ge 0.923$).
+    \end{itemize}
+    Multi-dielectric inhomogeneous interfaces remain outside the homogeneous benchmark scope and are explicitly scoped in Sections~2.1.1, 5.8, and 6.2 using subdomain-partitioned $k$-d trees (Ref.~[37]).
+\end{enumerate}
+
+\actionbox{Added Section~5.3 multi-seed stats (p.~19), Section~5.7 / Fig.~11a / Table~13 (pp.~33--35), and Section~5.7.1 / Fig.~11b--c / Table~14 (pp.~35--36).}
+
+% ---------------------------------------------------------
+\commentsec{Minor Problem (1) --- Multi-Seed Statistics and Graded / Anisotropic Extrapolation}
+
+\begin{reviewercomment}{Reviewer 1 --- Minor Problem (1) (verbatim)}
+(1) The principal irregular-cloud tests rely on a $25\%$ jitter model with random directors. Please provide results over multiple independent random seeds (means and variability), and clarify how far the findings can be extrapolated to strongly graded or anisotropic point distributions in Subsections~5.3 and 5.7.
+\end{reviewercomment}
+
+\textbf{Author Response:}
+Implemented directly in both targeted sections: Section~5.3 (p.~19) now reports 20-seed means, standard deviations, and worst-case $\kappa_2(\widehat{\mathbf{A}})$ across $N=29$ and $49$ under $\widehat{\mathrm{Tol}}=0.05$ vs.\ $0.80$; Section~5.7 (pp.~33--35, Fig.~11a, Table~13) reports 10-seed $25\%$-jittered cavity statistics ($s_{\mathrm{div}}=6.0$ vs.\ $8.0$) alongside seven graded ($\beta=1.5, 2.0$ up to $3.46\times$) and anisotropic ($2{:}1, 3{:}1$) clouds, clarifying explicitly that strong grading requires local normalization $h_{\mathrm{local}}$ (Eq.~(14)) rather than global $h_{\mathrm{nom}}$, $K_{\max}=24$ search depth, and $s_{\mathrm{div}}=8.0$ for spurious clearance.
+
+\actionbox{Updated Section~5.3 (p.~19) and Section~5.7 / Table~13 / Fig.~11a (pp.~33--35).}
+
+% ---------------------------------------------------------
+\commentsec{Minor Problem (2) --- Combinatorial Count Clarification ($C(11,5) = 462$ vs.\ $C(12,6) = 924$)}
+
+\begin{reviewercomment}{Reviewer 1 --- Minor Problem (2) (verbatim)}
+(2) In Eq.~(45) of Subsection~3.3.3, the reported worst-case count $C(12,6) = 924$ applies when any sextet can be chosen from $12$ candidates. If the closest node is fixed as an anchor, as described in Section~3.3.2, the corresponding number is $C(11,5) = 462$. Please clarify whether $924$ is intended as a loose bound or revise the stated count.
+\end{reviewercomment}
+
+\textbf{Author Response:}
+Thank you for catching this subtle distinction. In revised Section~3.2.1 (p.~11) and Algorithm~1 Line~5 (p.~12), we now state both numbers with exact combinatorial precision: when the nearest neighbor ($a=1$) is fixed as the primary anchor, the exact primary pass tests $\binom{11}{5}=462$ sextets; in the progressive outer anchor loop ($a = 1,\dots,K_{\mathrm{curr}}-5$, which shifts the anchor if boundary corners make the nearest neighbor unfavorable), the worst-case initial pool spans $\binom{12}{6}=924$ as an upper bound (while early stopping evaluates only $\bar{N}_{\mathrm{tested}} = 4.73\text{--}5.95$ sextets on average in Table~2).
+
+\actionbox{Clarified $\binom{11}{5}=462$ vs.\ $\binom{12}{6}=924$ in Section~3.2.1 (p.~11) and Algorithm~1 (p.~12).}
+
+% ---------------------------------------------------------
+\commentsec{Minor Problem (3) --- Accuracy--Cost Trade-Off and Timings / Memory vs.\ Edge FEM}
+
+\begin{reviewercomment}{Reviewer 1 --- Minor Problem (3) (verbatim)}
+(3) In Table~11 of Subsection~5.6, Table~11 reports smaller spectral errors for Edge FEM than for the proposed VNMM. This is compatible with a flexibility-oriented contribution, but please discuss the accuracy--cost trade-off more transparently and, if available, include comparable end-to-end assembly/solution timings and memory use.
+\end{reviewercomment}
+
+\textbf{Author Response:}
+In revised Section~5.6 (pp.~32--33), Fig.~10b, and Table~12 (originally Table~11), we added full end-to-end profiling (\textit{Exp.\ 7}) across $N_{\mathrm{DoF}} \in [169, 2{,}296]$ reporting total runtime $t_{\mathrm{tot}}$, eigensolver runtime $t_{\mathrm{sol}}$, $\mathrm{nnz/row}$, and peak memory (MB). At the finest matched level ($2{,}296$ EFEM vs.\ $2{,}209$ VNMM DoFs), Edge FEM is $4.2\times$ more accurate ($0.068\%$ vs.\ $0.285\%$), $9.8\times$ faster ($0.684\text{s}$ vs.\ $6.714\text{s}$ regular / $9.538\text{s}$ jittered), $4.1\times$ sparser ($4.9$ vs.\ $20.2$ $\mathrm{nnz/row}$), and uses $12.5\times$ less peak RAM ($2.74\text{ MB}$ vs.\ $34.18\text{ MB}$), with $98.8\%$ of VNMM runtime spent in Python Gauss-point assembly ($6.635\text{s}$ assembly, $0.048\text{s}$ setup, $0.032\text{s}$ solve). We discuss this Pareto trade-off openly, positioning VNMM for connectivity-free or evolving-cloud workflows rather than static structured meshes.
+
+\actionbox{Updated Section~5.6, Fig.~10b, and Table~12 (originally Table~11; pp.~32--33).}
+
+% ---------------------------------------------------------
+\commentsec{Minor Problem (4) --- Writing and Symbol Unification Across Formulas}
+
+\begin{reviewercomment}{Reviewer 1 --- Minor Problem (4) (verbatim)}
+(4) The whole writing and symbols of all equations should be carefully checked, unify the symbols in all formulas.
+\end{reviewercomment}
+
+\textbf{Author Response:}
+We performed a full manuscript-wide notation pass (including both Appendices~A and B) using standardized macros and automated symbol checks: unified outward normal $\hat{\mathbf{n}}$ (eliminating \texttt{\textbackslash vec\{n\}}), mode labels \texttt{\textbackslash te\{mn\}} and \texttt{\textbackslash tez}, jump operator \texttt{\textbackslash jump\{\textbackslash cdot\}}, node/support counts ($N_{\mathrm{total}}$, $N_{\mathrm{bnd}}$, $N_{\mathrm{supp}}=6$, $N_{\mathrm{eval}}$, $N_{\mathrm{DoF}}$), mass matrix $\mathbf{M}$, and wrapped wide display equations across multi-line \texttt{split} blocks with zero LaTeX warnings or undefined references.
+
+\actionbox{Unified mathematical symbols and wrapped equations across pp.~1--47 (including Appendices~A--B).}
+
+% ---------------------------------------------------------
+\commentsec{Minor Problem (5) --- Algorithm Pseudocode Expansion, Termination, and Corner Starvation}
+
+\begin{reviewercomment}{Reviewer 1 --- Minor Problem (5) (verbatim)}
+(5) It is suggested that in the algorithm pseudo-code, it be clearly stated whether to expand the candidate neighborhood when the support domain screening fails, when to terminate, and how to handle the insufficiency of nodes near the corner.
+\end{reviewercomment}
+
+\textbf{Author Response:}
+Algorithm~1 (p.~12) and Section~3.2.1 (p.~11) now codify every branch explicitly:
+(i) candidate search initializes at $K_{\mathrm{curr}} = \min(\max(K_{\mathrm{initial}}, 6), N_{\mathrm{total}})$ ($K_{\mathrm{initial}}=12$) and \emph{expands} in increments $\Delta K = 4$ whenever no sextet reaches $|\det(\widehat{\mathbf{A}})| \ge \widehat{\mathrm{Tol}}$;
+(ii) expansion \emph{terminates} deterministically once $K_{\mathrm{curr}} \ge K_{\mathrm{lim}} \triangleq \min(K_{\max}, N_{\mathrm{total}})$ with hard cap $K_{\max}=24$; and
+(iii) whenever $K_{\max}$ is reached or corner proximity truncates available candidates, Algorithm~1 returns the tracked highest-$|\det(\widehat{\mathbf{A}})|$ fallback sextet $\mathcal{I}_{\mathrm{best}}$ (Line~11), logging events via $N_{\mathrm{fb}}$ (zero fallbacks observed across all benchmarks).
+
+\actionbox{Replaced Figure/flowchart prose with formal Algorithm~1 (p.~12) and updated Section~3.2.1 (p.~11).}
 
 % =========================================================
 \section{Response to Reviewer 2}
 % =========================================================
 
-\subsection*{Comment 1 --- Manuscript Condensation and Streamlining}
+\commentsec{General Assessment}
 
-\begin{reviewercomment}{Reviewer 2 --- Comment 1}
-This manuscript is very interesting and valuable, so I recommend its publication with some improvements. First, the paper is quite long ($\approx 72$ pages). While the technical depth is appreciated, I recommend condensing the narrative, especially in Sections~1--3 and repetitive discussion around the appendices and secondary tables, to improve readability.
+\begin{reviewercomment}{Reviewer 2 --- General Comments (verbatim)}
+This manuscript presents a VNMM for 2D $H(\mathbf{curl})$ electromagnetic problems. The identification of the $\mathcal{O}(1)$ curl error plateau and the global trace non-conformity on unconstrained point clouds is highly valuable, and the proposed $\mathcal{P}^1$ local space and div-curl regularization effectively resolve these issues. The manuscript is well-organized and the findings are credible. I recommend Minor Revision for acceptance.
 \end{reviewercomment}
 
 \textbf{Author Response:}
-We sincerely thank Reviewer~2 for the positive evaluation and practical advice on length. Without sacrificing technical rigor --- and while adding five major new experimental campaigns, Algorithm~1, two new subsections, and four new multi-panel figures --- we substantially tightened repetitive prose across Sections~1--6 and dropped the redundant conforming-mesh schematic (already shown in Fig.~1):
-\begin{itemize}
-    \item Total source words decreased from $21{,}138$ to $14{,}606$ words ($-30.9\%$ reduction; lines reduced from $1{,}835$ to $1{,}390$, $-24.3\%$).
-    \item Compiled manuscript length dropped from $72$ pages to \textbf{$47$ pages} ($-34.7\%$).
-    \item In accordance with reviewer feedback, Appendices~A and B were tightened slightly in exposition while remaining complete and self-contained inside the manuscript so referees can verify all proofs directly; should the Editor prefer moving Appendices~A--B to Supplementary Material at production stage, they are cleanly modularized for effortless extraction.
-\end{itemize}
-
-\actionbox{Condensed Sections~1--6 and Appendices (pp.~1--41), reducing word count by $30.9\%$ and PDF page count from $72$ to $47$ pages.}
+We sincerely thank Reviewer~2 for this encouraging assessment of our manuscript and its methodological contributions.
 
 % ---------------------------------------------------------
-\subsection*{Comment 2 --- Integration of Suggested Literature on Unstructured Meshless Tracking and Lattice Discretization}
+\commentsec{Comment 1 --- Condensing the Main Text}
 
-\begin{reviewercomment}{Reviewer 2 --- Comment 2}
-To better frame meshless point-cloud strategies and numerical discretization/tracking techniques in recent computational mechanics literature, please consider referencing the recent works by Li et al.\ on $k$-elliptical / $k$-nearest neighbor strategies, point-cloud tracking, and lattice-based meshless modeling (CMAME 2022; IJNME 2026).
+\begin{reviewercomment}{Reviewer 2 --- Comment 1 (verbatim)}
+1.\ The manuscript is currently somewhat lengthy. To improve readability, I kindly suggest the authors condense the main text.
 \end{reviewercomment}
 
 \textbf{Author Response:}
-We appreciate these helpful literature pointers. We verified bibliographic metadata and DOIs for all three suggested works and integrated them directly into Section~1.1 (pp.~2--3) and \texttt{references.bib}:
+We carefully streamlined Sections~1--6 and eliminated redundant prose, overlapping discussions, and the duplicate conforming-mesh schematic (already shown in Fig.~1), even while integrating all seven new experimental campaigns requested in Major Revision:
 \begin{itemize}
-    \item \texttt{li2022tracking}: D.\ M.\ Li, J.-H.\ Liu, F.-H.\ Nie, C.\ A.\ Featherston, and Z.\ Wu, ``On tracking arbitrary crack path with complex variable meshless methods,'' \emph{Computer Methods in Applied Mechanics and Engineering}, vol.~399, 115402, 2022 (\href{https://doi.org/10.1016/j.cma.2022.115402}{doi:10.1016/j.cma.2022.115402}) --- framed in Section~1.1 in relation to tracking discontinuities on unstructured point clouds without remeshing.
-    \item \texttt{li2026kelliptical}: D.\ M.\ Li, Z.\ W.\ Wang, J.\ C.\ Wang, and Q.\ D.\ Zhang, ``A k-elliptical local enrichment strategy with weighted-superposition shape functions for efficient modeling of interacting multiple crack tips,'' \emph{Theoretical and Applied Fracture Mechanics}, vol.~147, 105863, 2026 --- contrasted with our scale-invariant determinant criterion $|\det(\widehat{\mathbf{A}})| \ge \widehat{\mathrm{Tol}}$ for vector curl-conforming stencils on irregular and anisotropic clouds.
-    \item \texttt{li2026lattice}: D.\ M.\ Li and M.-C.\ He, ``Lattice-Spring Analogy for Isotropic Elasticity,'' \emph{International Journal for Numerical Methods in Engineering}, vol.~127, e70382, 2026 (\href{https://doi.org/10.1002/nme.70382}{doi:10.1002/nme.70382}) --- cited in Section~1.1 alongside structured/anisotropic nodal cloud discretizations.
+    \item Total manuscript words dropped from $21{,}138$ to $14{,}606$ words ($-30.9\%$ reduction; source lines reduced from $1{,}835$ to $1{,}390$, $-24.3\%$).
+    \item Compiled PDF length decreased from $72$ pages to \textbf{$47$ pages} ($-34.7\%$).
+    \item Both mathematical proofs remain self-contained in Appendices~A and B (pp.~38--41) for transparent peer review, and are cleanly modularized should the Editor ever wish to shift them to Supplementary Material at production.
 \end{itemize}
 
-\actionbox{Appended \texttt{li2022tracking}, \texttt{li2026kelliptical}, and \texttt{li2026lattice} to \texttt{references.bib} and integrated them in Section~1.1 (pp.~2--3).}
+\actionbox{Condensed Sections~1--6 (pp.~1--41), reducing total word count by $30.9\%$ and PDF length from $72$ to $47$ pages.}
+
+% ---------------------------------------------------------
+\commentsec{Comment 2 --- Discussing and Citing the Three Suggested Li et al.\ Works}
+
+\begin{reviewercomment}{Reviewer 2 --- Comment 2 (verbatim)}
+2.\ The current review is well-focused on electromagnetic meshless methods. To better position this work within the broader meshless community, the authors are kindly encouraged to cite and briefly discuss the following relevant recent works, which provide valuable context on shape function construction and efficient modeling strategies in meshless frameworks:
+\begin{itemize}
+    \item Li, D.\ M., Wang, Z.\ W., Wang, J.\ C., \& Zhang, Q.\ D.\ (2026). A $k$-elliptical local enrichment strategy with weighted-superposition shape functions for efficient modeling of interacting multiple crack tips. \emph{Theoretical and Applied Fracture Mechanics}, 147, 105863.
+    \item Li, D.\ M., \& He, M.-C.\ (2026). Lattice-Spring Analogy for Isotropic Elasticity. \emph{International Journal for Numerical Methods in Engineering}, 127, e70382.
+    \item Li, D.\ M., Liu, J.-H., Nie, F.-H., Featherston, C.\ A., \& Wu, Z.\ (2022). On tracking arbitrary crack path with complex variable meshless methods. \emph{Computer Methods in Applied Mechanics and Engineering}, 399, 115402.
+\end{itemize}
+\end{reviewercomment}
+
+\textbf{Author Response:}
+We appreciate these excellent references, verified their Crossref DOIs, added all three entries to \texttt{references.bib}, and discussed them directly in Section~1.1 (pp.~2--3):
+\begin{itemize}
+    \item \textbf{Ref.~[20] (\texttt{li2022tracking}):} D.\ M.\ Li et al.\ (2022), \emph{Comput.\ Methods Appl.\ Mech.\ Eng.}\ \textbf{399}, 115402 (\href{https://doi.org/10.1016/j.cma.2022.115402}{doi:10.1016/j.cma.2022.115402}) --- discussed in the context of meshless shape-function construction for moving/evolving discontinuities without remeshing.
+    \item \textbf{Ref.~[21] (\texttt{li2026kelliptical}):} D.\ M.\ Li et al.\ (2026), \emph{Theor.\ Appl.\ Fract.\ Mech.}\ \textbf{147}, 105863 (\href{https://doi.org/10.1016/j.tafmec.2026.105863}{doi:10.1016/j.tafmec.2026.105863}) --- contrasted with our directional determinant screening $|\det(\widehat{\mathbf{A}})| \ge \widehat{\mathrm{Tol}}$ vs.\ weighted-superposition $k$-elliptical local neighborhood enrichment.
+    \item \textbf{Ref.~[22] (\texttt{li2026lattice}):} D.\ M.\ Li \& M.-C.\ He (2026), \emph{Int.\ J.\ Numer.\ Methods Eng.}\ \textbf{127}, e70382 (\href{https://doi.org/10.1002/nme.70382}{doi:10.1002/nme.70382}) --- cited alongside lattice-based nodal/spring discretizations and geometric stencil arrangement.
+\end{itemize}
+
+\actionbox{Added \texttt{li2022tracking} [20], \texttt{li2026kelliptical} [21], and \texttt{li2026lattice} [22] to \texttt{references.bib} and discussed them in Section~1.1 (pp.~2--3).}
 
 \vspace{1em}
 \noindent\rule{\linewidth}{0.8pt}
-\textbf{Concluding Remarks:} We believe that every technical, variational, numerical, and editorial concern raised by the Editor and Reviewers~1 and~2 has been thoroughly addressed and verified. All source scripts, JSON result datasets, and the revised manuscript files are cleanly organized and reproducible. We thank you again for your time and consideration of our revised manuscript for publication in \emph{Engineering Analysis with Boundary Elements}.
+\textbf{Concluding Remarks:} We thank the Editor and Reviewers~1 and 2 for their rigorous, constructive guidance, which substantially strengthened the theoretical clarity, statistical rigor, geometric scope, and conciseness of our work. We hope the revised manuscript is now suitable for publication in \emph{Engineering Analysis with Boundary Elements}.
 
 \end{document}

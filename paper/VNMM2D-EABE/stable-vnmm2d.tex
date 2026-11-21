@@ -231,16 +231,16 @@ Table~\ref{tab:meshless_comparison} summarizes these methodological distinctions
 \begin{table}[!htbp]
     \centering
     \footnotesize
-    \renewcommand{\arraystretch}{0.90}
-    \setlength{\tabcolsep}{3pt}
+    \renewcommand{\arraystretch}{1.05}
+    \setlength{\tabcolsep}{3.5pt}
     \caption{Conceptual comparison of spatial discretization paradigms in computational electromagnetics.}
     \label{tab:meshless_comparison}
     \begin{tabularx}{\linewidth}{@{}
-        >{\raggedright\arraybackslash}p{0.18\linewidth}
-        >{\centering\arraybackslash}p{0.13\linewidth}
-        >{\centering\arraybackslash}p{0.16\linewidth}
+        >{\raggedright\arraybackslash}p{0.17\linewidth}
+        >{\centering\arraybackslash}p{0.12\linewidth}
         >{\centering\arraybackslash}p{0.15\linewidth}
-        >{\centering\arraybackslash}p{0.17\linewidth}
+        >{\centering\arraybackslash}p{0.18\linewidth}
+        >{\centering\arraybackslash}p{0.16\linewidth}
         >{\centering\arraybackslash}X
         @{}}
         \toprule
@@ -256,37 +256,37 @@ Table~\ref{tab:meshless_comparison} summarizes these methodological distinctions
         $\int_{e_k} \vec{E}\cdot d\boldsymbol{\ell}$                                         &
         Natively conforming ($\hat{\mathbf{n}} \times \jump{\vec{E}} = \mathbf{0}$)          &
         Exact discrete de Rham                                                               &
-        $\mathcal{O}(h^1)$ (simplex)                                                           \\
+        $\mathcal{O}(h^1)$ (simplex)                                                           \\[4pt]
         \textbf{Higher-Order EMM} \cite{lima2017edge, silva2018new, ortiz2021creating}       &
         Edge segments                                                                        &
         Edge moment integrals                                                                &
         Edge-conforming along segments                                                       &
         Conditional / basis enrichment                                                       &
-        $\mathcal{O}(h^p)$ (edge clouds)                                                       \\
+        $\mathcal{O}(h^p)$ (edge clouds)                                                       \\[4pt]
         \textbf{Weighted Nodal / MLS} \cite{belytschko1994element, costabel2002weighted, nicomedes2012meshless} &
         Mesh or cloud                                                                        &
         Component splitting ($E_x, E_y$)                                                     &
         $C^0$ / weighted / penalty                                                           &
         Div-curl weighting / projection                                                      &
-        $\mathcal{O}(h^p)$                                                                     \\
+        $\mathcal{O}(h^p)$                                                                     \\[4pt]
         \textbf{Maxwell DG / HDG} \cite{houston2004mixed, hesthaven2004high, nguyen2011hybridizable} &
         Polytopal mesh                                                                       &
         Element-local vector polynomials                                                     &
-        Weak via IPDG/numerical flux                                                         &
+        Weak via IPDG / numerical flux                                                       &
         Explicit jump stabilization                                                          &
-        $\mathcal{O}(h^p)$                                                                     \\
+        $\mathcal{O}(h^p)$                                                                     \\[4pt]
         \textbf{Prior VNMM ($\mathcal{L}^1$)} \cite{ortiz2021nodal, ortiz2023tese, goncalves2025tese} &
         Triangular / Delaunay                                                                &
         $e_k = \vec{E}(P_k) \cdot \vec{t}_k$                                                 &
         Conforming only on dual simplices                                                    &
         Structured cancellation only                                                         &
-        $\mathcal{O}(h^1)$ on dual meshes; $\mathcal{O}(1)$ plateau on clouds                  \\
+        $\mathcal{O}(h^1)$ on dual meshes; $\mathcal{O}(1)$ plateau on clouds                  \\[4pt]
         \textbf{Stabilized VNMM ($\mathcal{P}^1$)}                                           &
-        Point cloud + bg. quad.                                                              &
+        Point cloud + bg.\ quad.                                                             &
         $e_k = \vec{E}(P_k) \cdot \vec{t}_k$                                                 &
         Broken; $J_t \to 0$ on tested clouds                                                 &
         $s_{\mathrm{div}}\mathbf{K}_{\mathrm{div}}$ shift                                    &
-        $\mathcal{O}(h^1)$ local ($p\approx 1.01$--$1.03$); reg. MMS $p=0.93$ ($9$--$29$)      \\
+        $\mathcal{O}(h^1)$ local ($p\approx 1.01$--$1.03$); reg.\ MMS $p=0.93$ ($9$--$29$)     \\
         \bottomrule
     \end{tabularx}
 \end{table}
