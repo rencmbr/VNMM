@@ -137,15 +137,15 @@ def make_fig2_mms_extended():
     s_loc = over["regular_overint_slopes"]["local_interp_curl_pct"]["all_8_9_to_45"]["p"]
 
     ax1.loglog(h, [r["err_L2_pct"] for r in r_m], "o:", color="#6699CC", alpha=0.85,
-               label=r"$\mathcal{P}^1$ Matched $3{\times}3$ $L^2$")
+               label=r"$\mathcal{P}^1$ $L^2$: Matched $(N{-}1,\,3{\times}3)$")
     ax1.loglog(h, [r["err_L2_pct"] for r in r_o], "o-", color="#004488",
-               label=fr"$\mathcal{{P}}^1$ Over-int. $2(N-1)$ $L^2$ ($p={s_o_L2:.2f}$)")
+               label=r"$\mathcal{P}^1$ $L^2$: Over-int. $(2(N{-}1),\,4{\times}4)$")
     ax1.loglog(h, [r["err_curl_pct"] for r in r_m], "s:", color="#EE99AA", alpha=0.9,
-               label=r"$\mathcal{P}^1$ Matched $3{\times}3$ $H(\mathbf{curl})$ (aliasing)")
+               label=r"$\mathcal{P}^1$ $H(\mathbf{curl})$: Matched $(N{-}1,\,3{\times}3)$")
     ax1.loglog(h, [r["err_curl_pct"] for r in r_o], "s-", color="#BB2222",
-               label=fr"$\mathcal{{P}}^1$ Over-int. $H(\mathbf{{curl}})$ ($p={s_o_Hc:.2f}$ on 9..29)")
+               label=r"$\mathcal{P}^1$ $H(\mathbf{curl})$: Over-int. $(2(N{-}1),\,4{\times}4)$")
     ax1.loglog(h, [r["local_interp_curl_pct"] for r in r_o], "^--", color="#117733",
-               label=fr"$\mathcal{{P}}^1$ Local Interp. Curl ($p={s_loc:.2f}$)")
+               label=r"$\mathcal{P}^1$ Local Interp. Curl")
     ax1.loglog(h, [r["err_L2_pct"] for r in r_l1], "d-.", color="#555555",
                label=r"$\mathcal{L}^1$ Incomplete $L^2$ (stagnation)")
 
@@ -154,7 +154,7 @@ def make_fig2_mms_extended():
     ax1.set_title(r"(a) Regular Clouds: Quadrature vs. Local Rate", pad=8, fontsize=11.0)
     ax1.set_ylim(0.015, 65)
     ax1.grid(True, which="both", ls="--", lw=0.5, alpha=0.55)
-    ax1.legend(loc="lower left", frameon=True, framealpha=0.95, fontsize=7.8)
+    ax1.legend(loc="lower left", frameon=True, framealpha=0.95, fontsize=8.0)
 
     # Panel (b): 25% Jitter 5-seed mean +/- std (N=9..45)
     j_m = exp2["random_p1_5seed_summary"]
@@ -166,13 +166,13 @@ def make_fig2_mms_extended():
 
     ax2.errorbar(hj, [r["err_L2_pct_mean"] for r in j_o], yerr=[r["err_L2_pct_std"] for r in j_o],
                  fmt="o-", color="#004488", capsize=3,
-                 label=fr"Global $L^2$ ($p={s_j_L2_init:.2f}$ on 9..29; plateau $\approx 2.35\%$)")
+                 label=r"Global $\mathcal{P}^1$ $L^2$")
     ax2.errorbar(hj, [r["err_curl_pct_mean"] for r in j_o], yerr=[r["err_curl_pct_std"] for r in j_o],
                  fmt="s-", color="#BB2222", capsize=3,
-                 label=fr"Global $H(\mathbf{{curl}})$ ($p={s_j_Hc_fine:.2f}$ on 25..45; $\approx 15.8\%$)")
+                 label=r"Global $\mathcal{P}^1$ $H(\mathbf{curl})$")
     ax2.errorbar(hj, [r["local_interp_curl_pct_mean"] for r in j_o], yerr=[0.0 for _ in j_o],
                  fmt="^--", color="#117733", capsize=3,
-                 label=fr"Local $\mathcal{{P}}^1$ Interp. Curl ($p={s_j_loc:.2f}$, no plateau)")
+                 label=r"Local $\mathcal{P}^1$ Interp. Curl")
 
     ax2.set_xscale("log")
     ax2.set_yscale("log")
