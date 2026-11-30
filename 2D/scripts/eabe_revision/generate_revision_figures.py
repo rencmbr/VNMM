@@ -245,21 +245,7 @@ def make_fig3_mode_branches():
     ax2_r.tick_params(axis="y", labelcolor="#CC6600")
     ax2_r.set_ylim(0.70, 1.04)
 
-    ax2.set_title(r"(b) Accuracy–Purity Trade-Off and $d\lambda_j / ds_{\mathrm{div}}$ ($s_{\mathrm{div}}=6$)", pad=8, fontsize=11.0)
-
-    # Inset placed below MAC~0.99 curve and above low-s_div kc curve
-    det = exp4["detailed_modes_at_s_div_6"]
-    ax_ins = inset_axes(ax2, width="100%", height="100%",
-                        bbox_to_anchor=(0.14, 0.37, 0.39, 0.34), bbox_transform=ax2.transAxes)
-    m_nums = [d["mode_num"] for d in det]
-    hf = [d["d_lambda_d_sdiv"] for d in det]
-    ax_ins.bar(m_nums, hf, color="#004488", alpha=0.85)
-    ax_ins.set_xticks(m_nums)
-    ax_ins.set_xticklabels([str(m) for m in m_nums], fontsize=7)
-    ax_ins.tick_params(axis="y", labelsize=7)
-    ax_ins.set_title(r"$d\lambda_j/ds_{\mathrm{div}}$ at $s_{\mathrm{div}}=6$", fontsize=7.8, fontweight="bold")
-    ax_ins.set_xlabel("Mode #", fontsize=7.2)
-    ax_ins.grid(True, axis="y", ls="--", lw=0.4, alpha=0.5)
+    ax2.set_title(r"(b) Accuracy–Purity Trade-Off ($21\times 21$)", pad=8, fontsize=11.0)
 
     h1, l1 = ax2.get_legend_handles_labels()
     h2, l2 = ax2_r.get_legend_handles_labels()
