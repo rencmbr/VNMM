@@ -73,7 +73,7 @@ def solve_mms_variant(Nx, jitter_frac=0.0, seed=42, ncx=None, p_dir=3, gamma_J=0
     K_use = K.copy()
     F_extra = np.zeros(len(coords), dtype=float)
     if gamma_J > 0.0 or add_edge_flux:
-        n_sub = 2 * (Nx - 1)
+        n_sub = 4 * (Nx - 1)
         jinfo = compute_jump_pairs_and_matrix(coords, vecs, h_nom, n_sub=n_sub, basis="P1", tol_hat=0.80, build_jump_matrix=(gamma_J > 0.0))
         if gamma_J > 0.0:
             K_use = K_use + gamma_J * jinfo["K_jump"]

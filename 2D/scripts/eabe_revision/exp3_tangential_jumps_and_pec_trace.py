@@ -49,6 +49,30 @@ from scripts.dimensionless_vnmm_6_p1_2d import (
 from scripts.support_nodes_vnmm_2d_3_l1 import support_nodes_vnmm_2d_3_l1
 
 
+def eval_shape_for_fixed_nodes(pt, coords, vectors, nodes, h_local, basis="P1"):
+    """Evaluate local shape functions (2 x K) at point pt for an already-selected stencil."""
+    if basis.upper() == "P1":
+        phi, _, _, _ = shape_functions_vnmm_2d_6_p1_dimensionless(
+            point=pt,
+            node_coords=coords,
+            node_vectors=vectors,
+            selected_nodes=nodes,
+            h_local=h_local,
+        )
+        return phi
+    else:
+        a_mat = np.zeros((3, 3), dtype=float)
+        for k, nid in enumerate(nodes):
+            vx, vy = vectors[nid]
+            dxn = coords[nid, 0] - pt[0]
+            dyn = coords[nid, 1] - pt[1]
+            a_mat[k, 0] = vx
+            a_mat[k, 1] = vy
+            a_mat[k, 2] = vy * dxn - vx * dyn
+        beta = np.linalg.inv(a_mat)
+        return beta[0:2, :]
+
+
 def eval_local_shape_at_point(pt, coords, vectors, tree, h_local, basis="P1", tol_hat=0.80, h_nom_ref=None):
     """Evaluate selected stencil and shape functions at point pt."""
     if basis.upper() == "P1":
@@ -62,6 +86,7 @@ def eval_local_shape_at_point(pt, coords, vectors, tree, h_local, basis="P1", to
             tol_hat=tol_hat,
             adaptive=True,
             step_k=4,
+            max_k=24,
         )
         phi, _, _, _ = shape_functions_vnmm_2d_6_p1_dimensionless(
             point=pt,
@@ -161,62 +186,82 @@ def build_internal_skeleton_and_boundary_quad(lx=np.pi, ly=np.pi, n_sub=40):
 
 def compute_jump_pairs_and_matrix(coords, vectors, h_nom, n_sub, basis="P1", tol_hat=0.80, build_jump_matrix=False):
     """
-    Detect stencil-transition quadrature points along internal skeleton and optionally
-    assemble sparse symmetric jump penalty matrix:
+    Partition [0, pi]^2 into an n_sub x n_sub Cartesian subcell grid, evaluate the active
+    stencil at each subcell center, and whenever two adjacent subcells carry distinct stencils,
+    evaluate both side stencils at the same shared face midpoint (without smooth-gradient bias).
+    Optionally assemble the sparse symmetric jump-penalty matrix:
         K_jump_ij = sum_{e in E_h} (1 / h_nom) int_e [[n x N_i]] [[n x N_j]] ds
+    alongside 4-point Gauss quadrature on Gamma_PEC for continuous trace checks.
     """
     tree = KDTree(coords)
-    edge_pts, edge_wts, edge_norms, bnd_pts, bnd_wts, bnd_norms = build_internal_skeleton_and_boundary_quad(
+    _, _, _, bnd_pts, bnd_wts, bnd_norms = build_internal_skeleton_and_boundary_quad(
         lx=np.pi, ly=np.pi, n_sub=n_sub
     )
-    eps_shift = 1e-6 * h_nom
+    dx = np.pi / n_sub
+    dy = np.pi / n_sub
+    xs = (np.arange(n_sub) + 0.5) * dx
+    ys = (np.arange(n_sub) + 0.5) * dy
+
+    stencils = [[None] * n_sub for _ in range(n_sub)]
+    keys = [[None] * n_sub for _ in range(n_sub)]
+    for i, x in enumerate(xs):
+        for j, y in enumerate(ys):
+            nodes, _ = eval_local_shape_at_point((x, y), coords, vectors, tree, h_nom, basis=basis, tol_hat=tol_hat)
+            stencils[i][j] = nodes
+            keys[i][j] = tuple(sorted(nodes.tolist()))
 
     transition_records = []
-    total_edge_len = float(np.sum(edge_wts))
+    total_edge_len = float(2 * n_sub * (n_sub - 1) * dx)
     transition_len = 0.0
-
     rows_j, cols_j, data_j = [], [], []
 
-    for q in range(len(edge_pts)):
-        pq = edge_pts[q]
-        wq = edge_wts[q]
-        nvec = edge_norms[q]
-        p_minus = pq - eps_shift * nvec
-        p_plus = pq + eps_shift * nvec
+    def process_transition_face(pt, wq, nvec, nodes_m, nodes_p):
+        nonlocal transition_len
+        transition_len += wq
+        phi_m = eval_shape_for_fixed_nodes(pt, coords, vectors, nodes_m, h_nom, basis=basis)
+        phi_p = eval_shape_for_fixed_nodes(pt, coords, vectors, nodes_p, h_nom, basis=basis)
 
-        nodes_m, phi_m = eval_local_shape_at_point(p_minus, coords, vectors, tree, h_nom, basis=basis, tol_hat=tol_hat)
-        nodes_p, phi_p = eval_local_shape_at_point(p_plus, coords, vectors, tree, h_nom, basis=basis, tol_hat=tol_hat)
+        dmap_t = {}
+        dmap_n = {}
+        for a_i, nid in enumerate(nodes_p):
+            tval = nvec[0] * phi_p[1, a_i] - nvec[1] * phi_p[0, a_i]
+            nval = nvec[0] * phi_p[0, a_i] + nvec[1] * phi_p[1, a_i]
+            dmap_t[int(nid)] = dmap_t.get(int(nid), 0.0) + tval
+            dmap_n[int(nid)] = dmap_n.get(int(nid), 0.0) + nval
+        for a_i, nid in enumerate(nodes_m):
+            tval = nvec[0] * phi_m[1, a_i] - nvec[1] * phi_m[0, a_i]
+            nval = nvec[0] * phi_m[0, a_i] + nvec[1] * phi_m[1, a_i]
+            dmap_t[int(nid)] = dmap_t.get(int(nid), 0.0) - tval
+            dmap_n[int(nid)] = dmap_n.get(int(nid), 0.0) - nval
 
-        if tuple(sorted(nodes_m.tolist())) != tuple(sorted(nodes_p.tolist())):
-            transition_len += wq
-            # Tangential component: n_x * E_y - n_y * E_x; Normal: n_x * E_x + n_y * E_y
-            # Build unified DoF stencil map for [[n x phi]]
-            dmap_t = {}
-            dmap_n = {}
-            for a_i, nid in enumerate(nodes_p):
-                tval = nvec[0] * phi_p[1, a_i] - nvec[1] * phi_p[0, a_i]
-                nval = nvec[0] * phi_p[0, a_i] + nvec[1] * phi_p[1, a_i]
-                dmap_t[int(nid)] = dmap_t.get(int(nid), 0.0) + tval
-                dmap_n[int(nid)] = dmap_n.get(int(nid), 0.0) + nval
-            for a_i, nid in enumerate(nodes_m):
-                tval = nvec[0] * phi_m[1, a_i] - nvec[1] * phi_m[0, a_i]
-                nval = nvec[0] * phi_m[0, a_i] + nvec[1] * phi_m[1, a_i]
-                dmap_t[int(nid)] = dmap_t.get(int(nid), 0.0) - tval
-                dmap_n[int(nid)] = dmap_n.get(int(nid), 0.0) - nval
+        u_nodes = np.array(list(dmap_t.keys()), dtype=np.int32)
+        t_coeffs = np.array([dmap_t[int(nid)] for nid in u_nodes], dtype=float)
+        n_coeffs = np.array([dmap_n[int(nid)] for nid in u_nodes], dtype=float)
+        transition_records.append((u_nodes, t_coeffs, n_coeffs, wq))
 
-            u_nodes = np.array(list(dmap_t.keys()), dtype=np.int32)
-            t_coeffs = np.array([dmap_t[int(nid)] for nid in u_nodes], dtype=float)
-            n_coeffs = np.array([dmap_n[int(nid)] for nid in u_nodes], dtype=float)
-            transition_records.append((u_nodes, t_coeffs, n_coeffs, wq))
+        if build_jump_matrix:
+            scale = wq / h_nom
+            k_loc = np.outer(t_coeffs, t_coeffs) * scale
+            nu = len(u_nodes)
+            rows_j.extend(np.repeat(u_nodes, nu).tolist())
+            cols_j.extend(np.tile(u_nodes, nu).tolist())
+            data_j.extend(k_loc.ravel().tolist())
 
-            if build_jump_matrix:
-                scale = wq / h_nom
-                k_loc = np.outer(t_coeffs, t_coeffs) * scale
-                nu = len(u_nodes)
-                rows_j.extend(np.repeat(u_nodes, nu).tolist())
-                cols_j.extend(np.tile(u_nodes, nu).tolist())
-                data_j.extend(k_loc.ravel().tolist())
+    # Internal vertical faces: x = (i+1)*dx, y = (j+0.5)*dy, normal (1,0), length dy
+    for i in range(n_sub - 1):
+        xf = (i + 1) * dx
+        for j in range(n_sub):
+            if keys[i][j] != keys[i + 1][j]:
+                process_transition_face((xf, ys[j]), dy, (1.0, 0.0), stencils[i][j], stencils[i + 1][j])
 
+    # Internal horizontal faces: x = (i+0.5)*dx, y = (j+1)*dy, normal (0,1), length dx
+    for i in range(n_sub):
+        for j in range(n_sub - 1):
+            yf = (j + 1) * dy
+            if keys[i][j] != keys[i][j + 1]:
+                process_transition_face((xs[i], yf), dx, (0.0, 1.0), stencils[i][j], stencils[i][j + 1])
+
+    eps_shift = 1e-6 * h_nom
     bnd_records = []
     for q in range(len(bnd_pts)):
         pq = bnd_pts[q]
@@ -330,8 +375,8 @@ def run_part_a_jumps():
                 coords, vecs, basis=basis, tol_hat=0.80, s_div=6.0,
                 ncx=N - 1, ncy=N - 1, points_per_dir=3, h_local=h_nom, return_gauss_data=True
             )
-            # Probe skeleton at n_sub = 2*(N-1) (fast and directly aligned with integration cell refinement!)
-            n_sub = 2 * (N - 1)
+            # Probe subcell-partition skeleton at n_sub = 4*(N-1)
+            n_sub = 4 * (N - 1)
             jump_info = compute_jump_pairs_and_matrix(
                 coords, vecs, h_nom, n_sub=n_sub, basis=basis, tol_hat=0.80, build_jump_matrix=False
             )
@@ -414,7 +459,7 @@ def run_part_b_jump_stabilization():
 
         t_j0 = time.perf_counter()
         jump_info = compute_jump_pairs_and_matrix(
-            coords, vecs, h_nom, n_sub=2 * (N - 1), basis="P1", tol_hat=0.80, build_jump_matrix=True
+            coords, vecs, h_nom, n_sub=4 * (N - 1), basis="P1", tol_hat=0.80, build_jump_matrix=True
         )
         t_jump_asm = time.perf_counter() - t_j0
         Kj = jump_info["K_jump"]
@@ -495,7 +540,7 @@ def run_part_b_jump_stabilization():
             t_asm_base = time.perf_counter() - t0
             tj0 = time.perf_counter()
             jump_info = compute_jump_pairs_and_matrix(
-                coords, vecs, h_nom, n_sub=2 * (N - 1), basis="P1", tol_hat=0.80, build_jump_matrix=True
+                coords, vecs, h_nom, n_sub=4 * (N - 1), basis="P1", tol_hat=0.80, build_jump_matrix=True
             )
             t_asm_jump = time.perf_counter() - tj0
             int_idx = np.where(~is_bnd)[0]
@@ -524,7 +569,47 @@ def run_part_b_jump_stabilization():
                   f"gJ=1.0={row_n['gammaJ_1']['mean_kc_err_pct']:5.2f}% (sp={row_n['gammaJ_1']['spur_in_10']}) | "
                   f"t_base={t_asm_base:.2f}s t_jump={t_asm_jump:.2f}s")
 
-    return {"sweep_21x21": sweep_21, "refinement_comparison": conv_cmp}
+    # 3. Driven MMS check with gamma_J K_jump at N=29 (regular matched & 25%-jittered over-integrated)
+    mms_check = {"regular": [], "jitter25": []}
+    N_mms = 29
+    h_mms = np.pi / (N_mms - 1)
+    for cname, jit, itype, ncx, ppd in [
+        ("regular", 0.0, "alternating", N_mms - 1, 3),
+        ("jitter25", 0.25, "random", 2 * (N_mms - 1), 2),
+    ]:
+        coords, vecs, is_bnd = generate_cavity_mesh(
+            Nx=N_mms, Ny=N_mms, Lx=np.pi, Ly=np.pi, interior_type=itype, jitter_frac=jit, seed=42
+        )
+        K_base, _, _, M, _, gdata = assemble_vnmm_dimensionless_fast(
+            coords, vecs, basis="P1", tol_hat=0.80, s_div=6.0, ncx=ncx, ncy=ncx, points_per_dir=ppd, h_local=h_mms, return_gauss_data=True
+        )
+        jinfo_m = compute_jump_pairs_and_matrix(
+            coords, vecs, h_mms, n_sub=4 * (N_mms - 1), basis="P1", tol_hat=0.80, build_jump_matrix=True
+        )
+        pts = gdata["pts"]
+        wts = gdata["weights"]
+        E_ex_g = np.column_stack([np.sin(pts[:, 0]) * np.cos(pts[:, 1]), -np.cos(pts[:, 0]) * np.sin(pts[:, 1])])
+        curl_ex_g = 2.0 * np.sin(pts[:, 0]) * np.sin(pts[:, 1])
+        nE_ex = float(np.sqrt(np.sum(np.sum(E_ex_g ** 2, axis=1) * wts)))
+        nC_ex = float(np.sqrt(np.sum((curl_ex_g ** 2) * wts)))
+        for g_j in [0.0, 0.5, 1.0, 5.0, 20.0]:
+            K_use = K_base + g_j * jinfo_m["K_jump"]
+            e_sol = solve_mms_field(coords, vecs, is_bnd, K_use, M, gdata, kappa=1.0)
+            E_h, curl_h, _ = evaluate_discrete_field_at_gauss(e_sol, gdata)
+            err_L2 = float(np.sqrt(np.sum(np.sum((E_h - E_ex_g) ** 2, axis=1) * wts)) / nE_ex * 100.0)
+            err_curl = float(np.sqrt(np.sum(((curl_h - curl_ex_g) ** 2) * wts)) / nC_ex * 100.0)
+            jm = eval_field_jump_and_pec_metrics(e_sol, jinfo_m, gdata)
+            eta_dg = float((jm["jump_tan_L2_raw"] / np.sqrt(h_mms)) / max(jm["norm_curl_L2"], 1e-14))
+            mms_check[cname].append({
+                "gamma_J": float(g_j),
+                "err_L2_pct": err_L2,
+                "err_curl_pct": err_curl,
+                "jump_tan_L2_rel": float(jm["jump_tan_L2_rel"]),
+                "eta_DG": eta_dg,
+            })
+            print(f"[MMS {cname:8s} N=29] gamma_J={g_j:4.1f} | L2={err_L2:6.3f}% | curl={err_curl:6.3f}% | Jt={jm['jump_tan_L2_rel']*100:5.2f}% | eta_DG={eta_dg:.4f}")
+
+    return {"sweep_21x21": sweep_21, "refinement_comparison": conv_cmp, "mms_gamma_j_check": mms_check}
 
 
 def main():

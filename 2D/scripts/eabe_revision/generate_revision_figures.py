@@ -51,72 +51,32 @@ def save_fig(fig, stem):
     print(f"Generated: {stem}.pdf / .png")
 
 
-def make_fig1_quadrature_and_jumps():
-    exp1 = load_json("exp1_quadrature_convergence.json")
+def make_fig1b_interface_jumps():
     exp3 = load_json("exp3_tangential_jumps_and_pec_trace.json")
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.2, 4.9))
-    fig.subplots_adjust(wspace=0.28)
+    fig, ax = plt.subplots(1, 1, figsize=(6.8, 4.8))
 
-    # Panel (a): Quadrature convergence on fixed 21x21 cloud
-    reg = [r for r in exp1["regular_quadrature_convergence"] if r["mean_lambda_diff_vs_ref_pct"] > 0]
-    jit = [r for r in exp1["jitter_quadrature_convergence"] if r["mean_lambda_diff_vs_ref_pct"] > 0]
-
-    # Sort regular by Ng and separate odd rules on 20x20 cells vs even/non-matched rules
-    reg_even = sorted([r for r in reg if not (r["nc"] == 20 and r["p"] in (3, 5))], key=lambda x: x["n_gauss"])
-    reg_odd20 = [r for r in reg if (r["nc"] == 20 and r["p"] in (3, 5))]
-    jit_s = sorted(jit, key=lambda x: x["n_gauss"])
-
-    ax1.loglog([r["n_gauss"] for r in reg_even], [r["mean_lambda_diff_vs_ref_pct"] for r in reg_even],
-               "o-", color="#004488", label=r"Regular $21\times 21$ (even / off-lattice rules)")
-    ax1.loglog([r["n_gauss"] for r in reg_odd20], [r["mean_lambda_diff_vs_ref_pct"] for r in reg_odd20],
-               "D", color="#CC6600", ms=8, zorder=5, label=r"Regular $20\times 20$ odd rule ($3{\times}3, 5{\times}5$ ties)")
-    ax1.loglog([r["n_gauss"] for r in jit_s], [r["mean_lambda_diff_vs_ref_pct"] for r in jit_s],
-               "s--", color="#BB2222", label=r"25% Jitter $21\times 21$ (all $N_{\mathrm{null}}=0$)")
-
-    # Annotate key points cleanly
-    p_base = [r for r in reg_odd20 if r["p"] == 3][0]
-    ax1.annotate(f"Baseline (20x20, 3x3)\n2.35% vs ref (3.96% ana)",
-                 xy=(p_base["n_gauss"], p_base["mean_lambda_diff_vs_ref_pct"]),
-                 xytext=(1500, 12.0), fontsize=8.3, color="#994400",
-                 arrowprops=dict(arrowstyle="->", color="#994400", lw=1.0))
-    p_fine = [r for r in reg_even if r["nc"] == 60][0]
-    ax1.annotate(f"(60x60, 4x4)\n0.13% diff",
-                 xy=(p_fine["n_gauss"], p_fine["mean_lambda_diff_vs_ref_pct"]),
-                 xytext=(17000, 0.28), fontsize=8.3, color="#004488",
-                 arrowprops=dict(arrowstyle="->", color="#004488", lw=1.0))
-
-    ax1.set_xlabel(r"Total Gauss Quadrature Points ($N_g$)")
-    ax1.set_ylabel(r"Mean Eigenvalue Diff. vs. Reference (%)")
-    ax1.set_title("(a) Quadrature Convergence at Fixed 21x21 Cloud", pad=8)
-    ax1.grid(True, which="both", ls="--", lw=0.5, alpha=0.55)
-    ax1.legend(loc="lower left", frameon=True, framealpha=0.95)
-
-    # Panel (b): Tangential jumps & PEC continuous trace
     curves = exp3["part_a_jump_and_pec_quantification"]["curves"]
     slopes = exp3["part_a_jump_and_pec_quantification"]["slopes"]
     h_reg = [r["h_nom"] for r in curves["regular_p1"]]
 
-    ax2.loglog(h_reg, [r["mms"]["jump_tan_L2_rel"] * 100 for r in curves["regular_p1"]],
-               "o-", color="#004488", label=fr"$\mathcal{{P}}^1$ Reg. MMS $J_t$ ($p={slopes['regular_p1']['mms_jump_tan_L2_rel']['p']:.2f}$)")
-    ax2.loglog(h_reg, [r["mms"]["jump_tan_L2_rel"] * 100 for r in curves["jitter25_p1"]],
-               "s--", color="#BB2222", label=fr"$\mathcal{{P}}^1$ Jitter MMS $J_t$ ($p={slopes['jitter25_p1']['mms_jump_tan_L2_rel']['p']:.2f}$)")
-    ax2.loglog(h_reg, [r["mms"]["jump_tan_L2_rel"] * 100 for r in curves["regular_l1"]],
-               "^:", color="#666666", label=fr"$\mathcal{{L}}^1$ Reg. MMS $J_t$ ($p={slopes['regular_l1']['mms_jump_tan_L2_rel']['p']:.2f}$)")
-    ax2.loglog(h_reg, [r["cavity"]["TE11"]["jump_tan_L2_rel"] * 100 for r in curves["regular_p1"]],
-               "v-.", color="#117733", label=fr"$\mathcal{{P}}^1$ Reg. $\mathrm{{TE}}_{{11}}$ $J_t$ ($p={slopes['regular_p1']['TE11_jump_tan_L2_rel']['p']:.2f}$)")
-    ax2.loglog(h_reg, [r["mms"]["pec_trace_L2_rel"] * 100 for r in curves["regular_p1"]],
-               "P-", color="#0088AA", lw=1.6, label=fr"$\mathcal{{P}}^1$ Reg. PEC Trace $\varepsilon_{{\mathrm{{PEC}}}}$ ($p={slopes['regular_p1']['mms_pec_trace_L2_rel']['p']:.2f}$)")
-    ax2.loglog(h_reg, [r["mms"]["pec_trace_L2_rel"] * 100 for r in curves["regular_l1"]],
-               "x:", color="#882255", lw=1.6, label=fr"$\mathcal{{L}}^1$ Reg. PEC Trace ($p={slopes['regular_l1']['mms_pec_trace_L2_rel']['p']:.2f}$)")
+    ax.loglog(h_reg, [r["mms"]["jump_tan_L2_rel"] * 100 for r in curves["regular_p1"]],
+              "o-", color="#004488", label=fr"$\mathcal{{P}}^1$ Reg. MMS $J_t$ ($p={slopes['regular_p1']['mms_jump_tan_L2_rel']['p']:.2f}$)")
+    ax.loglog(h_reg, [r["mms"]["jump_tan_L2_rel"] * 100 for r in curves["jitter25_p1"]],
+              "s--", color="#BB2222", label=fr"$\mathcal{{P}}^1$ Jitter MMS $J_t$ ($p={slopes['jitter25_p1']['mms_jump_tan_L2_rel']['p']:.2f}$)")
+    ax.loglog(h_reg, [r["mms"]["jump_tan_L2_rel"] * 100 for r in curves["regular_l1"]],
+              "^:", color="#666666", label=fr"$\mathcal{{L}}^1$ Reg. MMS $J_t$ ($p={slopes['regular_l1']['mms_jump_tan_L2_rel']['p']:.2f}$)")
+    ax.loglog(h_reg, [r["cavity"]["TE11"]["jump_tan_L2_rel"] * 100 for r in curves["regular_p1"]],
+              "v-.", color="#117733", label=fr"$\mathcal{{P}}^1$ Reg. $\mathrm{{TE}}_{{11}}$ $J_t$ ($p={slopes['regular_p1']['TE11_jump_tan_L2_rel']['p']:.2f}$)")
 
-    ax2.set_xlabel(r"Nominal Nodal Spacing $h_{\mathrm{nom}}$ [m]")
-    ax2.set_ylabel(r"Relative Interface Jump / PEC Trace Error (%)")
-    ax2.set_title(r"(b) Interface Jumps $[[\hat{\mathbf{n}}\times \vec{E}^h]]$ and Continuous PEC Trace", pad=8)
-    ax2.grid(True, which="both", ls="--", lw=0.5, alpha=0.55)
-    ax2.legend(loc="lower right", frameon=True, framealpha=0.95, fontsize=8.0)
+    ax.set_ylim(0.35, 58)
+    ax.set_xlabel(r"Nominal Nodal Spacing $h_{\mathrm{nom}}$ [m]")
+    ax.set_ylabel(r"Relative Interface Tangential Jump $J_t$ (%)")
+    ax.set_title(r"Interface Tangential Jumps $[[\hat{\mathbf{n}}\times \vec{E}^h]]$ Under Refinement", pad=8)
+    ax.grid(True, which="both", ls="--", lw=0.5, alpha=0.55)
+    ax.legend(loc="lower right", frameon=True, framealpha=0.95, fontsize=8.5)
 
-    save_fig(fig, "figura_quadrature_and_jumps_eabe")
+    save_fig(fig, "figura_interface_jumps_pec_eabe")
 
 
 def make_fig2_mms_extended():
@@ -396,7 +356,7 @@ def make_fig5_vnmm_vs_fem():
 
 
 if __name__ == "__main__":
-    make_fig1_quadrature_and_jumps()
+    make_fig1b_interface_jumps()
     make_fig2_mms_extended()
     make_fig3_mode_branches()
     make_fig4_complex_geometries()
