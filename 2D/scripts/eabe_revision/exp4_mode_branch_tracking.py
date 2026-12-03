@@ -30,17 +30,8 @@ from common_vnmm_eabe import (
 )
 
 
-def main():
-    t0 = time.perf_counter()
-    print("=" * 90)
-    print("EXP 4: MODE LABELING (R_div + MAC) AND BRANCH TRACKING WITH s_div (R1-M4)")
-    print("=" * 90)
-
-    Nx = Ny = 21
-    h_nom = np.pi / (Nx - 1)
-    coords, vecs, is_bnd = generate_cavity_mesh(
-        Nx=Nx, Ny=Ny, Lx=np.pi, Ly=np.pi, interior_type="alternating", jitter_frac=0.0, seed=42
-    )
+def run_s_div_sweep(coords, vecs, is_bnd, s_div_grid, ana_modes, include_s6_detail=False):
+    h_nom = np.pi / (21 - 1)
     _, K_curl, K_div, M, stats, gauss_data = assemble_vnmm_dimensionless_fast(
         coords=coords,
         vectors=vecs,
@@ -61,20 +52,12 @@ def main():
     Kd_red = K_div[int_idx, :][:, int_idx].toarray()
     M_red = M[int_idx, :][:, int_idx].toarray()
 
-    ana_modes = analytical_rect_modes(np.pi, np.pi, n_modes=12)
     ana_groups = build_rect_analytical_basis(ana_modes, np.pi, np.pi, gauss_data["pts"], gauss_data["weights"])
-    # Individual 1D analytical basis vectors for non-degenerate or specific TE_{mn} tracking
     group_labels = [" + ".join(m["label"] for m in g["modes"]) for g in ana_groups]
 
-    s_div_grid = [
-        0.0, 0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5,
-        6.0, 7.0, 8.0, 9.0, 10.0, 12.0, 15.0, 18.0, 20.0, 30.0, 50.0,
-    ]
-
     sweep_rows = []
-    # Track branches for specific groups: g0=TE10/01, g1=TE11, g2=TE20/02, g3=TE21/12, g4=TE22, g5=TE30/03
-    print(f"\n{'s_div':>6} | {'Spur<=10.5':>10} | {'LowSpur':>8} | {'Err_kc%':>7} | {'MaxRdiv%':>8} | {'MinMAC_10':>9} | {'TE10/01 lam':>14}")
-    print("-" * 82)
+    print(f"\n{'s_div':>6} | {'Sp10':>4} | {'Sp<=10.5':>8} | {'LowSp':>7} | {'LowNonPh':>8} | {'Err_kc%':>20} | {'MaxRdiv%':>8} | {'MinMAC_10':>9} | {'TE10/01 lam':>14}")
+    print("-" * 102)
 
     s6_table = None
 
@@ -107,6 +90,11 @@ def main():
         phys_indices = np.where(~is_spur)[0][:10]
         spur_indices = np.where(is_spur)[0]
 
+        nonphys_mask = is_spur | (best_mac < 0.50)
+        nonphys_indices = np.where(nonphys_mask)[0]
+        lowest_nonphys_combined = float(vals[nonphys_indices[0]]) if len(nonphys_indices) > 0 else None
+        nonphys_in_first_10_combined = int(np.sum(nonphys_mask[:10]))
+
         first10_phys_vals = vals[phys_indices]
         ana_kc_10 = np.array([m["kc"] for m in ana_modes[:10]])
         if len(first10_phys_vals) == 10:
@@ -124,13 +112,11 @@ def main():
 
         lowest_spur = float(vals[spur_indices[0]]) if len(spur_indices) > 0 else None
         top4_spur = [float(vals[idx]) for idx in spur_indices[:4]]
-        # Count spurious modes below the 10th analytical threshold 10.0 and below 10th physical eigenvalue
-        lam_10th_phys = float(first10_phys_vals[-1]) if len(first10_phys_vals) > 0 else 10.5
+        lam_10th_phys = float(first10_phys_vals[-1]) if len(first10_phys_vals) == 10 else None
         spur_below_10_5 = int(np.sum(vals[spur_indices] <= 10.5))
-        spur_below_10th_phys = int(np.sum(vals[spur_indices] < lam_10th_phys))
+        spur_below_10th_phys = int(np.sum(vals[spur_indices] < (lam_10th_phys if lam_10th_phys is not None else 10.5)))
         spur_in_first_10_computed = int(np.sum(is_spur[:10]))
 
-        # Track each degenerate eigenspace group by choosing highest MAC modes among low-energy physical candidates (or all modes at s=0)
         cand_pool = phys_indices if len(phys_indices) >= 10 else np.arange(min(len(vals), 200))
         tracked_groups = {}
         for g_idx, g in enumerate(ana_groups[:6]):
@@ -144,8 +130,6 @@ def main():
                 "macs": [float(mac_mat[c[1], g_idx]) for c in chosen],
             }
 
-        # Hellmann-Feynman exact sensitivity d(lambda)/d(s_div) = (v^T K_div v) / (v^T M v)
-        # Note: eigenvectors from la.eigh are normalized such that v^T M v = 1
         hf_slopes = []
         for idx_p in phys_indices:
             v = res["eigenvectors_red"][:, idx_p]
@@ -158,8 +142,11 @@ def main():
             "spur_in_first_10_computed": spur_in_first_10_computed,
             "spur_below_10_5": spur_below_10_5,
             "spur_below_10th_phys": spur_below_10th_phys,
+            "nonphys_in_first_10_combined": nonphys_in_first_10_combined,
             "lowest_spur": lowest_spur,
+            "lowest_nonphys_combined": lowest_nonphys_combined,
             "lowest_4_spur": top4_spur,
+            "lam_10th_phys": lam_10th_phys,
             "err_lowest10_numerical_kc_pct": err_lowest10_kc,
             "mean_kc_err_pct": mean_err_kc,
             "max_kc_err_pct": max_err_kc,
@@ -173,7 +160,7 @@ def main():
         }
         sweep_rows.append(row)
 
-        if abs(s - 6.0) < 1e-12:
+        if include_s6_detail and abs(s - 6.0) < 1e-12:
             s6_table = []
             for rank_i, idx_p in enumerate(phys_indices):
                 g_match = int(best_grp[idx_p])
@@ -193,21 +180,58 @@ def main():
 
         te10_str = ", ".join(f"{v:.3f}" for v in tracked_groups[group_labels[0]]["lambdas"])
         low_s_str = f"{lowest_spur:7.2f}" if lowest_spur is not None else "   None"
-        print(f"{s:6.2f} | {spur_below_10_5:10d} | {low_s_str} | {err_lowest10_kc:7.2f} (phys:{mean_err_kc:5.2f}%) | {max_phys_rdiv:8.2f} | {min_mac_10:9.4f} | [{te10_str}]")
+        low_c_str = f"{lowest_nonphys_combined:8.2f}" if lowest_nonphys_combined is not None else "    None"
+        print(f"{s:6.2f} | {spur_in_first_10_computed:4d} | {spur_below_10_5:8d} | {low_s_str} | {low_c_str} | {err_lowest10_kc:6.2f}% (ph:{mean_err_kc:5.2f}%) | {max_phys_rdiv:8.2f} | {min_mac_10:9.4f} | [{te10_str}]")
+
+    return sweep_rows, s6_table, stats, len(int_idx)
+
+
+def main():
+    t0 = time.perf_counter()
+    print("=" * 90)
+    print("EXP 4: MODE LABELING (R_div + MAC) AND BRANCH TRACKING WITH s_div (R1-M4)")
+    print("=" * 90)
+
+    Nx = Ny = 21
+    ana_modes = analytical_rect_modes(np.pi, np.pi, n_modes=12)
+    s_div_grid = [
+        0.0, 0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5,
+        6.0, 7.0, 8.0, 9.0, 10.0, 12.0, 15.0, 18.0, 20.0, 30.0, 50.0,
+    ]
+
+    print("\n--- Case A: Regular Lattice (21x21) ---")
+    coords_r, vecs_r, is_bnd_r = generate_cavity_mesh(
+        Nx=Nx, Ny=Ny, Lx=np.pi, Ly=np.pi, interior_type="alternating", jitter_frac=0.0, seed=42
+    )
+    sweep_reg, s6_table, stats_r, active_dofs = run_s_div_sweep(
+        coords_r, vecs_r, is_bnd_r, s_div_grid, ana_modes, include_s6_detail=True
+    )
+
+    print("\n--- Case B: 25%-Jittered Random Cloud (21x21, seed=42) ---")
+    coords_j, vecs_j, is_bnd_j = generate_cavity_mesh(
+        Nx=Nx, Ny=Ny, Lx=np.pi, Ly=np.pi, interior_type="random", jitter_frac=0.25, seed=42
+    )
+    sweep_jit, _, stats_j, _ = run_s_div_sweep(
+        coords_j, vecs_j, is_bnd_j, s_div_grid, ana_modes, include_s6_detail=False
+    )
 
     payload = {
         "metadata": {
             "nx": Nx,
             "ny": Ny,
-            "active_dofs": int(len(int_idx)),
+            "active_dofs": int(active_dofs),
             "nc": 20,
             "gauss_rule": "3x3",
             "tol_hat": 0.80,
             "r_div_spurious_criterion_pct": 50.0,
             "dirichlet_laplacian_mu_exact": [2.0, 5.0, 5.0, 8.0],
+            "regular_k_mean": float(stats_r["k_mean"]),
+            "jitter25_seed": 42,
+            "jitter25_k_mean": float(stats_j["k_mean"]),
             "elapsed_s": float(time.perf_counter() - t0),
         },
-        "s_div_sweep": sweep_rows,
+        "s_div_sweep": sweep_reg,
+        "s_div_sweep_jitter25": sweep_jit,
         "detailed_modes_at_s_div_6": s6_table,
     }
     out_path = save_json("exp4_mode_branch_tracking.json", payload)

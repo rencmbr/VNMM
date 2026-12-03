@@ -5,8 +5,8 @@ exp7_cost_benchmark_vnmm_vs_efem.py (R1-m3)
 Benchmarks end-to-end runtime (mesh/cloud generation, matrix assembly, sparse
 shift-and-invert eigensolve via scipy.sparse.linalg.eigsh), stiffness matrix NNZ,
 CSR memory footprint, peak tracemalloc allocation, and spectral accuracy across the
-6 DoF-matched refinement levels of Table 11 comparing Edge FEM (Nedelec) vs
-VNMM-Gauss P1 (Tol_hat=0.80, s_div=6.0).
+6 DoF-matched refinement levels of Table 14 comparing Edge FEM (Nedelec) vs
+VNMM-Gauss P1 (Tol_hat=0.80, s_div=6.0 regular, s_div=8.0 jittered).
 """
 
 import os
@@ -95,7 +95,7 @@ def benchmark_efem_level(nex, ana_kc, n_repeats=3):
     }
 
 
-def benchmark_vnmm_level(nv, ana_kc, jitter_frac=0.0, interior_type="alternating", n_repeats=3):
+def benchmark_vnmm_level(nv, ana_kc, jitter_frac=0.0, interior_type="alternating", s_div=6.0, n_repeats=3):
     h_nom = np.pi / (nv - 1)
     t_meshes, t_asms, t_sups, t_pure_asms, t_solves = [], [], [], [], []
     vals_pos = vecs_pos = None
@@ -114,7 +114,7 @@ def benchmark_vnmm_level(nv, ana_kc, jitter_frac=0.0, interior_type="alternating
             vectors=vecs,
             basis="P1",
             tol_hat=0.80,
-            s_div=6.0,
+            s_div=s_div,
             ncx=nv - 1,
             ncy=nv - 1,
             lx=np.pi,
@@ -153,7 +153,7 @@ def benchmark_vnmm_level(nv, ana_kc, jitter_frac=0.0, interior_type="alternating
         v = vecs_pos[:, j]
         denom = float(v @ (M_red @ v))
         lc = float((v @ (Kc_red @ v)) / denom)
-        lp = 6.0 * float((v @ (Kd_red @ v)) / denom)
+        lp = s_div * float((v @ (Kd_red @ v)) / denom)
         lam_curls.append(lc)
         lam_pens.append(lp)
         lam_tots.append(lc + lp)
@@ -172,7 +172,7 @@ def benchmark_vnmm_level(nv, ana_kc, jitter_frac=0.0, interior_type="alternating
         vectors=vm,
         basis="P1",
         tol_hat=0.80,
-        s_div=6.0,
+        s_div=s_div,
         ncx=nv - 1,
         ncy=nv - 1,
         lx=np.pi,
@@ -190,6 +190,7 @@ def benchmark_vnmm_level(nv, ana_kc, jitter_frac=0.0, interior_type="alternating
     err_kc = np.abs(kc_num - ana_kc) / ana_kc * 100.0
     return {
         "nv": int(nv),
+        "s_div": float(s_div),
         "dofs": int(len(int_idx)),
         "n_gauss": int(stats["n_gauss"]),
         "k_avg": float(stats["k_mean"]),
@@ -225,14 +226,14 @@ def main():
     for nex, nv in zip(efem_nex, vnmm_nv):
         n_rep = 3 if nv <= 36 else 2
         rf = benchmark_efem_level(nex, ana_kc, n_repeats=n_rep)
-        rv_reg = benchmark_vnmm_level(nv, ana_kc, jitter_frac=0.0, interior_type="alternating", n_repeats=n_rep)
-        rv_jit = benchmark_vnmm_level(nv, ana_kc, jitter_frac=0.25, interior_type="random", n_repeats=n_rep)
+        rv_reg = benchmark_vnmm_level(nv, ana_kc, jitter_frac=0.0, interior_type="alternating", s_div=6.0, n_repeats=n_rep)
+        rv_jit = benchmark_vnmm_level(nv, ana_kc, jitter_frac=0.25, interior_type="random", s_div=8.0, n_repeats=n_rep)
         rows.append({"efem": rf, "vnmm_regular": rv_reg, "vnmm_jitter25": rv_jit})
         print(f"DoFs {rf['dofs']:4d}/{rv_reg['dofs']:4d} | EFEM: err={rf['mean_kc_err_pct']:5.2f}% t_tot={rf['t_total_s']:6.3f}s nnz/r={rf['nnz_per_row']:4.1f} | "
-              f"VNMM_reg: err={rv_reg['mean_kc_err_pct']:5.2f}% t_tot={rv_reg['t_total_s']:6.3f}s (sol={rv_reg['t_solve_s']:5.3f}s) nnz/r={rv_reg['nnz_per_row']:4.1f}")
+              f"VNMM_reg(s6): err={rv_reg['mean_kc_err_pct']:5.2f}% | VNMM_jit(s8): err={rv_jit['mean_kc_err_pct']:5.2f}% t_tot={rv_jit['t_total_s']:6.3f}s")
 
     payload = {
-        "metadata": {"s_div": 6.0, "tol_hat": 0.80, "elapsed_s": float(time.perf_counter() - t0)},
+        "metadata": {"s_div_regular": 6.0, "s_div_jitter25": 8.0, "tol_hat": 0.80, "elapsed_s": float(time.perf_counter() - t0)},
         "levels": rows,
     }
     out_path = save_json("exp7_cost_benchmark_vnmm_vs_efem.json", payload)

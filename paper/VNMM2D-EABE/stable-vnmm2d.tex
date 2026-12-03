@@ -674,7 +674,7 @@ Rather than cell-centroid evaluation (whose Taylor error grows as cell size $dx$
 
 This section evaluates the proposed VNMM 2D formulation across three progressive stages:
 (1)~\textbf{Verification (Sections~\ref{subsec:conforming_dual_equivalence}--\ref{subsec:patch_test_galerkin}):} local dual equivalence to Whitney 1-forms, curl convergence restoration via $\mathcal{P}^1$, multi-seed conditioning under spatial--directional disorder, affine patch tests, and extended Method of Manufactured Solutions (MMS) studies;
-(2)~\textbf{Spectral Validation and Extensions (Sections~\ref{subsec:cavity_eigenvalues}--\ref{subsec:spectral_irregular_clouds}):} resonant $\tez$ spectra under div-curl regularization, $R_{\mathrm{div}}+\mathrm{MAC}$ branch tracking, quadrature sensitivity, interface jump and tangential-jump penalty comparison, accuracy--cost benchmarking against Edge FEM, multi-seed/graded/anisotropic clouds, and non-square and curved circular cavities; and
+(2)~\textbf{Spectral Validation and Extensions (Sections~\ref{subsec:cavity_eigenvalues}--\ref{subsec:convergence_comparison}):} resonant $\tez$ spectra under div-curl regularization, $R_{\mathrm{div}}+\mathrm{MAC}$ branch tracking, quadrature sensitivity, interface jump and tangential-jump penalty comparison, multi-seed/graded/anisotropic clouds, non-square and curved circular cavities, and accuracy--cost benchmarking against Edge FEM; and
 (3)~\textbf{Methodological Boundaries (Section~\ref{subsec:limitations_scope}).}
 
 Table~\ref{tab:baseline_computational_setup} consolidates the baseline solver conventions used throughout Section~\ref{sec:numerical_results}; deviations are stated explicitly in each dedicated experiment.
@@ -698,22 +698,22 @@ Table~\ref{tab:baseline_computational_setup} consolidates the baseline solver co
         \midrule
         \textbf{Canonical Domain \& Lattice} &
         Square $\Omega = [0, \pi]^2$, $N_x \times N_y$ grid ($N_x = N_y$), $h_{\mathrm{nom}} = \pi / (N_x - 1)$; interior nodes $\mathbf{x}_{i,j} = (i\,h_{\mathrm{nom}}, j\,h_{\mathrm{nom}})$ for $i, j = 1, \dots, N_x - 2$. Non-square and circular domains tested in Sec.~\ref{subsubsec:complex_geometries}. &
-        $\Omega$: Secs.~\ref{subsec:conforming_dual_equivalence}--\ref{subsec:spectral_irregular_clouds}; lattice: Secs.~\ref{subsec:patch_test_galerkin}--\ref{subsec:spectral_irregular_clouds} \\
+        $\Omega$: Secs.~\ref{subsec:conforming_dual_equivalence}--\ref{subsec:convergence_comparison}; lattice: Secs.~\ref{subsec:patch_test_galerkin}--\ref{subsec:convergence_comparison} \\
         \textbf{Staggered Boundary Nodes} &
-        Midpoints along $\partial\Omega$ edges ($N_{\mathrm{bnd}} = 4(N_x - 1)$, $\ge h_{\mathrm{nom}}/2$ from corners): $y\in\{0,\pi\}$ with $\vec{t}_k=[1,0]^T$; $x\in\{0,\pi\}$ with $\vec{t}_k=[0,1]^T$; exact Dirichlet $e_k = \vec{E}^*(\mathbf{x}_k)\cdot\vec{t}_k$ (Sec.~\ref{subsec:patch_test_galerkin}) or homogeneous PEC $e_k = 0$ (Secs.~\ref{subsec:cavity_eigenvalues}--\ref{subsubsec:complex_geometries}). &
-        Secs.~\ref{subsec:patch_test_galerkin}--\ref{subsubsec:complex_geometries} \\
+        Midpoints along $\partial\Omega$ edges ($N_{\mathrm{bnd}} = 4(N_x - 1)$, $\ge h_{\mathrm{nom}}/2$ from corners): $y\in\{0,\pi\}$ with $\vec{t}_k=[1,0]^T$; $x\in\{0,\pi\}$ with $\vec{t}_k=[0,1]^T$; exact Dirichlet $e_k = \vec{E}^*(\mathbf{x}_k)\cdot\vec{t}_k$ (Sec.~\ref{subsec:patch_test_galerkin}) or homogeneous PEC $e_k = 0$ (Secs.~\ref{subsec:cavity_eigenvalues}--\ref{subsec:convergence_comparison}). &
+        Secs.~\ref{subsec:patch_test_galerkin}--\ref{subsec:convergence_comparison} \\
         \textbf{Directors (Structured / Disordered)} &
         Regular checkerboard: alternating $45^\circ / 135^\circ$ unit directors $\vec{t}_{i,j} = [\pm \frac{\sqrt{2}}{2}, \frac{\sqrt{2}}{2}]^T$. Disordered clouds: $\delta x_k, \delta y_k \sim \mathcal{U}(-0.25\,h_{\mathrm{nom}}, 0.25\,h_{\mathrm{nom}})$ and uniform $\theta_k \sim \mathcal{U}(0, 2\pi)$ (5, 10, or 20 seeds). &
-        Regular: Secs.~\ref{subsec:patch_test_galerkin}--\ref{subsec:convergence_comparison}, \ref{subsubsec:complex_geometries}; Disordered: Secs.~\ref{subsec:arbitrary_meshless_interpolation}--\ref{subsubsec:complex_geometries} \\
+        Regular: Secs.~\ref{subsec:patch_test_galerkin}--\ref{subsubsec:jumps_and_ipdg}, \ref{subsubsec:complex_geometries}--\ref{subsec:convergence_comparison}; Disordered: Secs.~\ref{subsec:arbitrary_meshless_interpolation}--\ref{subsec:convergence_comparison} \\
         \textbf{Support Selection} &
         Dimensionless scale $h_{\mathrm{local}}$ via Eq.~\eqref{eq:h_local_canonical} (or $h_{\mathrm{nom}}$ on uniform clouds); $|\det(\widehat{\mathbf{A}})| \ge \widehat{\mathrm{Tol}} = 0.80$, $K_{\mathrm{initial}} = 12$, $\Delta K = 4$, hard cap $K_{\max} = 24$ (Algorithm~\ref{alg:support_selection}). &
-        All $\mathcal{P}^1$ benchmarks (Secs.~\ref{subsec:arbitrary_meshless_interpolation}--\ref{subsubsec:complex_geometries}); swept in Sec.~\ref{subsec:stochastic_perturbations} \\
+        All $\mathcal{P}^1$ benchmarks (Secs.~\ref{subsec:arbitrary_meshless_interpolation}--\ref{subsec:convergence_comparison}); swept in Sec.~\ref{subsec:stochastic_perturbations} \\
         \textbf{Div-Curl Penalty} &
         $s_{\mathrm{div}} = 6.0$ (canonical regular) and $s_{\mathrm{div}} = 8.0$ (multi-seed disordered/graded), guided by practical calibration rule $s_{\mathrm{div}} \ge 1.5\,\lambda_{\max}/\mu_1$; swept in Secs.~\ref{subsubsec:s_div_sensitivity} and~\ref{subsubsec:complex_geometries}. &
-        Secs.~\ref{subsec:patch_test_galerkin}--\ref{subsubsec:complex_geometries} \\
+        Secs.~\ref{subsec:patch_test_galerkin}--\ref{subsec:convergence_comparison} \\
         \textbf{Background Quadrature} &
         $(N_x - 1) \times (N_y - 1)$ background grid ($3 \times 3$ Gauss--Legendre points/cell, $N_g / N_{\mathrm{DoF}} \approx 10$); swept and over-integrated in Secs.~\ref{subsubsec:mms_driven_problem} and~\ref{subsubsec:quadrature_sensitivity}. &
-        Secs.~\ref{subsec:patch_test_galerkin}--\ref{subsubsec:complex_geometries} \\
+        Secs.~\ref{subsec:patch_test_galerkin}--\ref{subsec:convergence_comparison} \\
         \bottomrule
     \end{tabularx}
 \end{table}
@@ -1014,48 +1014,56 @@ Table~\ref{tab:cavity_eigenvalues_base_case} compiles the first 10 physical mode
 \subsubsection{Mode Branch Tracking and Sensitivity to \texorpdfstring{$s_{\mathrm{div}}$}{s(div)}}
 \label{subsubsec:s_div_sensitivity}
 
-Tracing all eigenbranches via $R_{\mathrm{div}} + \mathrm{MAC}$ across $s_{\mathrm{div}} \in [0, 50]$ (Fig.~\ref{fig:mode_branches_sdiv_eabe} and Table~\ref{tab:s_div_sensitivity}) verifies the continuous shift law $\lambda_{\mathrm{spur},1} \approx \mu_1 s_{\mathrm{div}} = 2.0\,s_{\mathrm{div}}$ predicted in Section~\ref{subsec:weak_form_regularization} within $1.7\%$ ($\lambda_{\mathrm{spur},1}/s_{\mathrm{div}} \in [1.97, 2.00]$ up to $s_{\mathrm{div}}=12$). Three operational regimes emerge:
+Tracing all eigenbranches via $R_{\mathrm{div}} + \mathrm{MAC}$ across $s_{\mathrm{div}} \in [0, 50]$ on both the $21 \times 21$ regular lattice and the canonical single-seed $25\%$-jittered cloud (Fig.~\ref{fig:mode_branches_sdiv_eabe}, Table~\ref{tab:s_div_sensitivity}) verifies the shift law $\lambda_{\mathrm{spur},1} \approx \mu_1 s_{\mathrm{div}} = 2.0\,s_{\mathrm{div}}$ on regular grids within $1.7\%$ ($\lambda_{\mathrm{spur},1}/s_{\mathrm{div}} \in [1.97, 2.00]$ up to $s_{\mathrm{div}}=12$) while exposing directly how cloud disorder alters the clearance threshold:
 \begin{enumerate}
-    \item \textbf{Under-Penalization ($s_{\mathrm{div}} < 5.5$):} Unregularized solves ($s_{\mathrm{div}}=0$) suffer 137 spurious eigenvalues below $\lambda = 10.5$. Raising $s_{\mathrm{div}}$ sweeps spurious branches linearly across physical modes, causing localized hybridization dips when a gradient mode crosses a physical degeneracy (e.g., $\mathrm{MAC}_{\min} = 0.840$ at $s_{\mathrm{div}}=1.0$ and $0.858$ near $s_{\mathrm{div}}=4.5$).
-    \item \textbf{Calibrated Operating Window ($s_{\mathrm{div}} \in [5.5, 10.0]$):} Once $s_{\mathrm{div}} > \lambda_{\max}/\mu_1 \approx 10.32/2.0 = 5.16$, all spurious states clear the 10-mode operational band ($0$ spurious modes below $10.5$ at $s_{\mathrm{div}} \ge 5.5$), maintaining well-conditioned reduced stiffness matrices ($\mathrm{cond}_2(\mathbf{K}_{\mathrm{red}}) = 1.66 \times 10^3$ at $s_{\mathrm{div}}=6.0$) and high modal correlation ($\mathrm{MAC} \ge 0.971$).
-    \item \textbf{Over-Penalization ($s_{\mathrm{div}} \ge 20$):} Because physical modes retain $\mathcal{O}(h)$ divergence residuals, Eq.~\eqref{eq:hellmann_feynman} shifts physical eigenvalues upward monotonically ($d\lambda_j/ds_{\mathrm{div}} > 0$), increasing mean $k_c$ error to $9.33\%$ ($s_{\mathrm{div}}=20$) and $18.06\%$ ($s_{\mathrm{div}}=50$) while inflating $\mathrm{cond}_2(\mathbf{K}_{\mathrm{red}})$ to $1.23 \times 10^4$ and degrading $\mathrm{MAC}_{\min}$ to $0.813$.
+    \item \textbf{Under-Penalization and Disorder-Depressed $\mu_{1,h}$:} Unregularized solves ($s_{\mathrm{div}}=0$) suffer 137 (regular) and 62 (jittered) spurious eigenvalues below $\lambda = 10.5$. Raising $s_{\mathrm{div}}$ sweeps spurious branches linearly across physical modes, causing localized hybridization dips when a gradient mode crosses a physical degeneracy (e.g., regular $\mathrm{MAC}_{\min} = 0.840$ at $s_{\mathrm{div}}=1.0$ and $0.858$ near $s_{\mathrm{div}}=4.5$). On the $25\%$-jittered cloud, geometric and directional disorder depresses the discrete fundamental Dirichlet eigenvalue ($\mu_{1,h} = \lambda_{\mathrm{spur},1}/s_{\mathrm{div}} \approx 1.37\text{--}1.49 < \mu_1 = 2.0$), flattening the spurious branch slope in Fig.~\ref{fig:mode_branches_sdiv_eabe}a.
+    \item \textbf{Calibrated Operating Window ($s_{\mathrm{div}} \ge 5.5$ Regular; $s_{\mathrm{div}} \ge 8.0\text{--}10.0$ Disordered):} On the regular lattice, once $s_{\mathrm{div}} > \lambda_{\max}/\mu_1 \approx 10.32/2.0 = 5.16$, all spurious states clear the 10-mode operational band ($0$ spurious modes below $10.5$ for $s_{\mathrm{div}} \ge 5.5$), maintaining well-conditioned reduced stiffness matrices ($\mathrm{cond}_2(\mathbf{K}_{\mathrm{red}}) = 1.66 \times 10^3$ at $s_{\mathrm{div}}=6.0$) and high modal correlation ($\mathrm{MAC} \ge 0.971$). By contrast, \emph{even this single disordered realization} reveals why $s_{\mathrm{div}} = 6.0$ is insufficient under $25\%$ jitter: the depressed branch remains inside the spectrum at $\lambda_{\mathrm{spur},1} = 8.50$ ($1$ intruder among the first 10 modes, $5.36\%$ mean $k_c$ error). Raising $s_{\mathrm{div}} = 8.0$ pushes $\lambda_{\mathrm{spur},1} = 10.94$ above $10.5$, though coarse $21\times 21$ stiffening of $\te{30}/\te{03}$ ($\lambda_{10}^{\mathrm{num}} = 12.37$) causes a localized avoided crossing at $s_{\mathrm{div}}=9.0$ ($\mathrm{MAC}_{\min}=0.153$, caught by the combined $R_{\mathrm{div}} + \mathrm{MAC}$ criterion) before full 10-mode clearance occurs at $s_{\mathrm{div}} \ge 10.0$ ($\lambda_{\mathrm{spur},1}=13.36$, $\mathrm{MAC}_{\min}=0.812$, rising to $0.863$ at $s_{\mathrm{div}}=12.0$). This single-realization detection directly motivates the engineering safety margin $s_{\mathrm{div}} \ge 1.5\,\lambda_{\max}/\mu_1$ ($s_{\mathrm{div}} = 8.0$ once refinement relieves coarse $\te{30}/\te{03}$ stiffening, validated statistically across 10 seeds in Section~\ref{subsec:spectral_irregular_clouds}).
+    \item \textbf{Over-Penalization ($s_{\mathrm{div}} \ge 20$):} Because physical modes retain $\mathcal{O}(h)$ divergence residuals, Eq.~\eqref{eq:hellmann_feynman} shifts physical eigenvalues upward monotonically ($d\lambda_j/ds_{\mathrm{div}} > 0$), increasing mean $k_c$ error to $9.33\%$ regular / $18.87\%$ jittered ($s_{\mathrm{div}}=20$) and $18.06\%$ regular / $41.50\%$ jittered ($s_{\mathrm{div}}=50$) while inflating $\mathrm{cond}_2(\mathbf{K}_{\mathrm{red}})$ and degrading $\mathrm{MAC}_{\min}$ to $0.813$ / $0.730$.
 \end{enumerate}
 
 \begin{figure}[!htbp]
     \centering
-    \includegraphics[width=0.90\linewidth]{figura_mode_branches_sdiv_eabe.pdf}
-    \caption{Mode branch tracking on the $21 \times 21$ regular cavity via $R_{\mathrm{div}} + \mathrm{MAC}$ (full $s_{\mathrm{div}} \in [0, 50]$ metrics in Table~\ref{tab:s_div_sensitivity}):
-        (a) physical eigenbranches ($R_{\mathrm{div}} \le 50\%$) versus lowest spurious gradient branch following $\lambda_{\mathrm{spur},1} \approx 2.0\,s_{\mathrm{div}}$ ($s_{\mathrm{div}} \in [0.5, 12]$);
-        (b) mean physical cutoff wavenumber error $k_c$ versus minimum subspace $\mathrm{MAC}$ across $s_{\mathrm{div}} \in [0.5, 20]$, highlighting the calibrated operating window and avoided-crossing dips.}
+    \includegraphics[width=0.92\linewidth]{figura_mode_branches_sdiv_eabe.pdf}
+    \caption{Mode branch tracking on the $21 \times 21$ regular lattice and canonical single-seed $25\%$-jittered cloud via $R_{\mathrm{div}} + \mathrm{MAC}$ (full $s_{\mathrm{div}} \in [0, 50]$ metrics in Table~\ref{tab:s_div_sensitivity}):
+        (a) regular physical eigenbranches ($R_{\mathrm{div}} \le 50\%$) versus lowest spurious gradient branches, contrasting regular $\lambda_{\mathrm{spur},1} \approx 2.0\,s_{\mathrm{div}}$ clearance ($s_{\mathrm{div}} \ge 5.5$) against disorder-depressed $\mu_{1,h} \approx 1.4$ clearance ($s_{\mathrm{div}} \ge 10$ on this coarse $21\times 21$ cloud);
+        (b) mean physical cutoff wavenumber error $k_c$ versus minimum subspace $\mathrm{MAC}$ across $s_{\mathrm{div}} \in [0.5, 20]$, highlighting avoided-crossing hybridization dips (such as jittered $s_{\mathrm{div}} = 9.0$) and the accuracy--purity trade-off.}
     \label{fig:mode_branches_sdiv_eabe}
 \end{figure}
 
 \begin{table}[!htbp]
     \centering
     \small
-    \caption{Mode-tracked spectral sensitivity to $s_{\mathrm{div}}$ ($361$ free DoFs, $20 \times 20$ cells, $3 \times 3$ Gauss points).}
+    \setlength{\tabcolsep}{4pt}
+    \caption{Mode-tracked spectral sensitivity to $s_{\mathrm{div}}$ on the $21 \times 21$ regular lattice and single-seed $25\%$-jittered cloud ($361$ free DoFs, $20 \times 20$ cells, $3 \times 3$ Gauss points).}
     \label{tab:s_div_sensitivity}
     \resizebox{\columnwidth}{!}{%
-        \begin{tabular}{@{} c c c c c c c c c @{}}
+        \begin{tabular}{@{} c ccccc ccccc @{}}
             \toprule
-            $s_{\mathrm{div}}$ & \textbf{Spur.\ in} & \textbf{Spur.\ } & \textbf{Lowest Spur.\ } & \multicolumn{2}{c}{\textbf{Cutoff Err.\ $k_c$ (\%)}} & $\mathrm{cond}_2(\mathbf{K}_{\mathrm{red}})$ & \textbf{Max $R_{\mathrm{div}}$} & $\mathrm{MAC}_{\min}$ \\
-            \cmidrule(lr){5-6}
-                               & \textbf{First 10}  & ($\le 10.5$)     & ($\lambda_{\mathrm{spur},1}$) & \textbf{Mean} & \textbf{Max} & & \textbf{Phys.\ (\%)} & \\
+            $s_{\mathrm{div}}$ & \multicolumn{5}{c}{\textbf{Regular Lattice ($\mu_1 = 2.00$, $s_{\mathrm{clean}} = 5.5$)}} & \multicolumn{5}{c}{\textbf{25\% Jittered ($\mu_{1,h} \approx 1.37\text{--}1.49$, $s_{\mathrm{clean}} = 10.0$)}} \\
+            \cmidrule(lr){2-6} \cmidrule(lr){7-11}
+            & \textbf{Spur.} & $\lambda_{\mathrm{spur},1}$ & \textbf{Err.\ $k_c$} & $\mathrm{cond}_2$ & $\mathrm{MAC}_{\min}$ & \textbf{Spur.} & $\lambda_{\mathrm{spur},1}$ & \textbf{Err.\ $k_c$} & $\mathrm{cond}_2$ & $\mathrm{MAC}_{\min}$ \\
             \midrule
-            0.0  & 10 & 137 & 0.001 & 520.12\% & 964.47\% & $1.83 \times 10^5$ & --- & 0.000 \\
-            1.0  & 3  & 5   & 2.00  & 1.18\%   & 3.00\%   & $3.73 \times 10^2$ & 22.74\% & 0.840 \\
-            2.0  & 1  & 3   & 3.98  & 1.83\%   & 4.04\%   & $6.27 \times 10^2$ & 2.68\%  & 0.985 \\
-            4.0  & 1  & 1   & 7.93  & 2.98\%   & 5.66\%   & $1.14 \times 10^3$ & 1.94\%  & 0.991 \\
-            5.0  & 1  & 1   & 9.89  & 3.48\%   & 6.39\%   & $1.40 \times 10^3$ & 1.76\%  & 0.973 \\
-            5.5  & \textbf{0} & \textbf{0} & \textbf{10.88} & 3.72\% & 6.73\% & $1.53 \times 10^3$ & 1.69\% & \textbf{0.985} \\
-            \textbf{6.0} & \textbf{0} & \textbf{0} & \textbf{11.84} & \textbf{3.96\%} & \textbf{7.08\%} & $1.66 \times 10^3$ & \textbf{1.62\%} & \textbf{0.985} \\
-            8.0  & 0  & 0   & 15.78 & 4.84\%   & 8.40\%   & $2.17 \times 10^3$ & 1.42\%  & 0.979 \\
-            10.0 & 0  & 0   & 19.66 & 5.67\%   & 9.68\%   & $2.68 \times 10^3$ & 1.34\%  & 0.971 \\
-            20.0 & 0  & 0   & $>38$ & 9.33\%   & 15.28\%  & $5.18 \times 10^3$ & 1.21\%  & 0.928 \\
-            50.0 & 0  & 0   & $>50$ & 18.06\%  & 28.39\%  & $1.23 \times 10^4$ & 1.03\%  & 0.813 \\
+            0.0  & 10 / 137 & 0.001 & 520.12\% & $1.83 \times 10^5$ & 0.000 & 10 / 62 & 0.01  & ---     & $7.31 \times 10^4$ & ---   \\
+            1.0  & 3 / 5    & 2.00  & 1.18\%   & $3.73 \times 10^2$ & 0.840 & 3 / 7   & 1.73  & 7.41\%  & $1.60 \times 10^3$ & 0.773 \\
+            2.0  & 1 / 3    & 3.98  & 1.83\%   & $6.27 \times 10^2$ & 0.985 & 2 / 3   & 3.21  & 3.87\%  & $2.79 \times 10^3$ & 0.641 \\
+            4.0  & 1 / 1    & 7.93  & 2.98\%   & $1.14 \times 10^3$ & 0.991 & 1 / 1   & 5.96  & 3.34\%  & $5.12 \times 10^3$ & 0.867 \\
+            5.0  & 1 / 1    & 9.89  & 3.48\%   & $1.40 \times 10^3$ & 0.973 & 1 / 1   & 7.24  & 4.37\%  & $6.26 \times 10^3$ & 0.871 \\
+            5.5  & \textbf{0 / 0} & \textbf{10.88} & 3.72\% & $1.53 \times 10^3$ & \textbf{0.985} & 1 / 1 & 7.87 & 4.87\% & $6.82 \times 10^3$ & 0.872 \\
+            \textbf{6.0} & \textbf{0 / 0} & \textbf{11.84} & \textbf{3.96\%} & $1.66 \times 10^3$ & \textbf{0.985} & 1 / 1 & 8.50 & 5.36\% & $7.38 \times 10^3$ & 0.871 \\
+            8.0  & 0 / 0    & 15.78 & 4.84\%   & $2.17 \times 10^3$ & 0.979 & 1 / 0   & 10.94 & 7.40\%  & $9.59 \times 10^3$ & 0.865 \\
+            9.0  & 0 / 0    & 17.74 & 5.26\%   & $2.42 \times 10^3$ & 0.975 & $1^*$ / 0 & $12.09^*$ & 8.11\% & $1.07 \times 10^4$ & 0.153 \\
+            10.0 & 0 / 0    & 19.66 & 5.67\%   & $2.68 \times 10^3$ & 0.971 & \textbf{0 / 0} & \textbf{13.36$^*$} & \textbf{9.43\%} & $1.18 \times 10^4$ & \textbf{0.812} \\
+            20.0 & 0 / 0    & $>38$ & 9.33\%   & $5.18 \times 10^3$ & 0.928 & 0 / 0   & $24.55^*$ & 18.87\% & $2.20 \times 10^4$ & 0.839 \\
+            50.0 & 0 / 0    & $>50$ & 18.06\%  & $1.23 \times 10^4$ & 0.813 & 0 / 0   & $50.19^*$ & 41.50\% & $4.86 \times 10^4$ & 0.730 \\
             \bottomrule
         \end{tabular}%
     }
+    \par\vspace{3pt}
+    \begin{minipage}{\columnwidth}
+        \footnotesize
+        \emph{Notes:} Spur.\ reports spurious counts (in first $10$ computed modes / $\le 10.5$); $\mathrm{cond}_2 \equiv \mathrm{cond}_2(\mathbf{K}_{\mathrm{red}})$.
+        $^*$On the coarse $25\%$-jittered cloud at $s_{\mathrm{div}} \ge 9.0$, $\lambda_{\mathrm{spur},1}$ is tracked via the combined criterion ($R_{\mathrm{div}} > 50\%$ or $\mathrm{MAC} < 0.50$) across the $s_{\mathrm{div}}=9.0$ avoided crossing; $s_{\mathrm{div}}=10.0$ clears $\lambda_{10}^{\mathrm{num}} = 13.15$ ($\mathrm{MAC}_{\min}=0.863$ at $s_{\mathrm{div}}=12.0$).
+    \end{minipage}
 \end{table}
 
 \subsubsection{Quadrature Convergence and Sensitivity to Background Cell Density and Gauss Order}
@@ -1115,11 +1123,11 @@ To test directly the stencil-switching discontinuity mechanism identified in Sec
 
 Under refinement with the complete $\mathcal{P}^1$ basis, the total skeleton arc length grows naturally as $|\mathcal{E}_h| = \mathcal{O}(h^{-1})$ ($49\text{--}50\%$ of regular and $55\text{--}61\%$ of $25\%$-jittered subcell faces), yet the $\mathcal{O}(h^2)$ pointwise agreement between neighboring stencils drives clean superlinear decay of the MMS relative jump $J_t$ ($p \approx 1.65$ regular, consistent with the theoretical $h^2 |\mathcal{E}_h|^{1/2} \sim \mathcal{O}(h^{3/2})$ scaling; $p \approx 1.23$ on $25\%$-jittered clouds, Fig.~\ref{fig:interface_jumps_pec_eabe}) and first-order reduction of the mesh-weighted DG indicator $\eta_{\mathrm{DG}}$ ($p \approx 1.12$ regular; $p \approx 0.69$ jittered). Cavity eigenmodes such as $\te{11}$ (Fig.~\ref{fig:interface_jumps_pec_eabe}, $p \approx 1.54$ regular and $1.44$ jittered) and $\te{22}$ ($p \approx 1.59$ and $1.32$) follow the same downward scaling. Notably, disordered clouds exhibit roughly four- to five-fold larger interior jumps than regular lattices at comparable resolution, providing direct experimental evidence for the global broken-curl plateau observed in Section~\ref{subsubsec:mms_driven_problem}. By contrast, the incomplete $\mathcal{L}^1$ basis yields nearly flat $J_t$ decay ($p \approx 0.29$) and non-converging $\eta_{\mathrm{DG}}$ ($p \approx -0.16$) (Fig.~\ref{fig:interface_jumps_pec_eabe}), confirming that linear completeness is indispensable for asymptotic tangential continuity.
 
-Table~\ref{tab:jump_stabilization} contrasts volumetric div-curl regularization against the penalty-only jump block across regular and $25\%$-jittered $21 \times 21$ discretizations, revealing two clear conclusions. First, without divergence regularization ($s_{\mathrm{div}} = 0.0$), even strong tangential-jump penalization fails to purge all spurious gradient modes from the lowest ten eigenvalues and leaves the cutoff spectrum corrupted; tangential-jump penalization therefore cannot substitute for volumetric $s_{\mathrm{div}}\mathbf{K}_{\mathrm{div}}$ stabilization. Second, once divergence regularization is active ($s_{\mathrm{div}} = 6.0$), increasing $\gamma_J$ reduces the $\te{10}$ tangential jump---especially on the jittered cloud, where it cuts $J_t$ nearly in half---but introduces inconsistent penalty locking that progressively degrades stiffness conditioning and cutoff-wavenumber accuracy (mildly on regular grids and severely on disordered clouds). Simultaneously, constructing and assembling the transition skeleton multiplies assembly runtime by roughly three- to four-fold on both the $21 \times 21$ benchmark (Table~\ref{tab:jump_stabilization}) and finer $36 \times 36$ clouds.
+Table~\ref{tab:jump_stabilization} contrasts volumetric div-curl regularization against the penalty-only jump block across regular and $25\%$-jittered $21 \times 21$ discretizations, revealing two clear conclusions. First, without divergence regularization ($s_{\mathrm{div}} = 0.0$), even strong tangential-jump penalization fails to purge all spurious gradient modes from the lowest ten eigenvalues and leaves the cutoff spectrum corrupted; tangential-jump penalization therefore cannot substitute for volumetric $s_{\mathrm{div}}\mathbf{K}_{\mathrm{div}}$ stabilization. Second, once divergence regularization is active ($s_{\mathrm{div}} = 6.0$, where the jittered cloud still retains the single depressed-$\mu_{1,h}$ intruder at $\lambda_{\mathrm{spur},1}=8.50$ identified in Section~\ref{subsubsec:s_div_sensitivity}), increasing $\gamma_J$ reduces the $\te{10}$ tangential jump---especially on the jittered cloud, where it cuts $J_t$ nearly in half---but fails to expel that remaining spurious mode and introduces inconsistent penalty locking that progressively degrades stiffness conditioning and cutoff-wavenumber accuracy (mildly on regular grids and severely on disordered clouds). Simultaneously, constructing and assembling the transition skeleton multiplies assembly runtime by roughly three- to four-fold on both the $21 \times 21$ benchmark (Table~\ref{tab:jump_stabilization}) and finer $36 \times 36$ clouds.
 
 A complementary check augmenting the $N = 29$ driven MMS system of Section~\ref{subsubsec:mms_driven_problem} with penalty-only $\gamma_J\mathbf{K}_{\mathrm{jump}}$ further isolates this stencil-switching Variational Crime. On the $25\%$-jittered cloud, moderate penalization ($\gamma_J \in [1.0, 5.0]$) lowers the global broken-curl error from $18.04\%$ to $13.44\%$---directly confirming that uncompensated interior jumps across $\mathcal{E}_h$ drive the random MMS curl floor---yet cannot eliminate the consistency ceiling: raising $\gamma_J$ further to $20.0$ causes the curl error to rebound ($14.24\%$) and nearly doubles the $L^2$ error ($2.28\% \to 5.03\%$) via inconsistent penalty locking. Eliminating that driven-source floor without locking would therefore require consistent and symmetric SIPG numerical fluxes rather than pure jump penalization.
 
-Taken together, the MMS results of Section~\ref{subsubsec:mms_driven_problem} and these interface-jump diagnostics clarify the variational boundary of the broken $\mathcal{P}^1$ formulation. Locally, $\mathcal{P}^1$ delivers first-order curl accuracy on regular and disordered clouds alike, and over-integrated regular lattices recover near-quadratic global $L^2$ convergence; on fine disordered source-driven problems, however, uncompensated interface residuals across $\mathcal{E}_h$ depend linearly on broken-operator consistency errors and impose a pre-asymptotic ceiling on the global broken $H(\mathbf{curl})$ semi-norm. By contrast, in the homogeneous $\tez$ cavity eigenvalue benchmarks of Section~\ref{subsec:cavity_eigenvalues} and the upcoming Sections~\ref{subsec:convergence_comparison}--\ref{subsec:spectral_irregular_clouds} (including non-square and curved cavities in Section~\ref{subsubsec:complex_geometries}), Rayleigh-quotient stationarity under homogeneous PEC traces renders eigenvalue errors quadratic in field perturbations, avoiding the MMS curl plateau and achieving clean $\mathcal{O}(h^2)$ to pre-asymptotic $\mathcal{O}(h^{2.4\text{--}2.9})$ convergence. Consequently, baseline VNMM omits penalty-only $\gamma_J\mathbf{K}_{\mathrm{jump}}$ on smooth homogeneous cavities to preserve accuracy and assembly efficiency, retaining Eq.~\eqref{eq:ipdg_jump_matrix} only as an optional reference construct.
+Taken together, the MMS results of Section~\ref{subsubsec:mms_driven_problem} and these interface-jump diagnostics clarify the variational boundary of the broken $\mathcal{P}^1$ formulation. Locally, $\mathcal{P}^1$ delivers first-order curl accuracy on regular and disordered clouds alike, and over-integrated regular lattices recover near-quadratic global $L^2$ convergence; on fine disordered source-driven problems, however, uncompensated interface residuals across $\mathcal{E}_h$ depend linearly on broken-operator consistency errors and impose a pre-asymptotic ceiling on the global broken $H(\mathbf{curl})$ semi-norm. By contrast, in the homogeneous $\tez$ cavity eigenvalue benchmarks of Section~\ref{subsec:cavity_eigenvalues} and the upcoming Sections~\ref{subsec:spectral_irregular_clouds}--\ref{subsec:convergence_comparison} (including non-square and curved cavities in Section~\ref{subsubsec:complex_geometries}), Rayleigh-quotient stationarity under homogeneous PEC traces renders eigenvalue errors quadratic in field perturbations, avoiding the MMS curl plateau and achieving clean $\mathcal{O}(h^2)$ to pre-asymptotic $\mathcal{O}(h^{2.4\text{--}2.9})$ convergence. Consequently, baseline VNMM omits penalty-only $\gamma_J\mathbf{K}_{\mathrm{jump}}$ on smooth homogeneous cavities to preserve accuracy and assembly efficiency, retaining Eq.~\eqref{eq:ipdg_jump_matrix} only as an optional reference construct.
 
 \begin{figure}[!htbp]
     \centering
@@ -1155,100 +1163,53 @@ Taken together, the MMS results of Section~\ref{subsubsec:mms_driven_problem} an
 \end{table}
 
 % ---------------------------------------------------------
-% SUBSECTION 5.7: COMPARATIVE CONVERGENCE AND COMPUTATIONAL COST
+% SUBSECTION 5.7: STATISTICAL ROBUSTNESS ACROSS MULTI-SEED, GRADED, AND ANISOTROPIC CLOUDS
 % ---------------------------------------------------------
-\subsection{Comparative Convergence and Accuracy--Cost Benchmarking: VNMM 2D vs. Edge FEM}
-\label{subsec:convergence_comparison}
+\subsection{Statistical Robustness Across Multi-Seed, Graded, and Anisotropic Clouds}
+\label{subsec:spectral_irregular_clouds}
 
-To evaluate both asymptotic accuracy and computational cost relative to the canonical CEM standard, we compare six matched DoF levels ($N_e \in \{8, 12, 16, 20, 24, 28\}$ elements per side for Whitney Edge FEM; equivalent VNMM grids $N_v = \operatorname{round}(\sqrt{3}\,N_e) + 1 \to \{15, 22, 29, 36, 43, 49\}$ via $N_{\mathrm{DoF}} \approx 3N_e^2$ from Euler's planar graph formula $E \approx 3V$ \cite{deberg2008computational}, tracking $h_{\mathrm{DoF}} = \sqrt{|\Omega|/N_{\mathrm{DoF}}}$). Both regular lattices and $25\%$-jittered VNMM clouds run with $\mathcal{P}^1$, $s_{\mathrm{div}} = 6.0$, $\widehat{\mathrm{Tol}} = 0.80$, and $3 \times 3$ Gauss points per cell.
-
-\begin{figure}[!htbp]
-    \centering
-    \includegraphics[width=0.90\linewidth]{figura_convergencia_vnmm_vs_fem.pdf}
-    \caption{Accuracy and computational-cost benchmark comparing Whitney Edge FEM and VNMM $\mathcal{P}^1$ across matched $N_{\mathrm{DoF}} \in [169, 2{,}296]$ ($s_{\mathrm{div}}=6.0$, $3\times 3$ Gauss quadrature):
-        (a) mean cutoff wavenumber $k_c$ error versus active degrees of freedom $N_{\mathrm{DoF}}$ (fitted $h_{\mathrm{DoF}}$ convergence rates: $\mathcal{O}(h_{\mathrm{DoF}}^{1.93})$ for Edge FEM and $\mathcal{O}(h_{\mathrm{DoF}}^{2.69})$ for regular VNMM);
-        (b) accuracy--wall-time Pareto trade-off comparing total runtime and eigensolver runtime.}
-    \label{fig:convergence_vnmm_fem}
-\end{figure}
+To address single-realization bias and test extreme spacing gradients across up to $N_{\mathrm{total}} = 2{,}401$ nodes with zero search fallbacks, we operate directly at the calibrated irregular-cloud penalty $s_{\mathrm{div}} = 8.0$ (Section~\ref{subsubsec:s_div_sensitivity}) and evaluate: (A) a 10-seed Monte Carlo campaign under $25\%$ jitter and random directors across $N_v \in \{15, 22, 29, 36, 43, 49\}$ (Table~\ref{tab:espectro_cavidade_aleatoria_fina}); and (B) seven non-uniformly graded ($\beta = 1.5, 2.0$, max-to-min spacing ratio up to $3.46\times$) and anisotropic ($2{:}1$ and $3{:}1$) clouds under Algorithm~\ref{alg:support_selection} with $K_{\max} = 24$ (Table~\ref{tab:graded_anisotropic_clouds}).
 
 \begin{table}[!htbp]
     \centering
     \small
-    \caption{Accuracy, clean wall-clock runtime (median without memory-profiling overhead, matching Table~\ref{tab:support_selection_cost}), sparsity ($\mathrm{nnz}/\mathrm{row}$), and peak memory comparison between Edge FEM and VNMM $\mathcal{P}^1$ ($s_{\mathrm{div}} = 6.0$, $3 \times 3$ Gauss quadrature).}
-    \label{tab:convergence_6_meshes}
+    \caption{Statistical convergence of the $25\%$-jittered square PEC cavity over 10 independent random seeds at $s_{\mathrm{div}} = 8.0$ ($K_{\max} = 24$, $h_{\mathrm{nom}} = \pi/(N_v - 1)$, zero starvation fallbacks throughout).}
+    \label{tab:espectro_cavidade_aleatoria_fina}
     \resizebox{\columnwidth}{!}{%
-        \begin{tabular}{@{} cc cccc ccccc cccc @{}}
+        \begin{tabular}{@{} l c c c c c c @{}}
             \toprule
-            \textbf{Edge FEM} & \textbf{VNMM} & \multicolumn{4}{c}{\textbf{Edge FEM (Whitney 1-Forms)}} & \multicolumn{5}{c}{\textbf{VNMM $\mathcal{P}^1$ (Regular Grid)}} & \multicolumn{4}{c}{\textbf{VNMM $\mathcal{P}^1$ (25\% Jittered)}} \\
-            \cmidrule(lr){3-6} \cmidrule(lr){7-11} \cmidrule(lr){12-15}
-            $N_e$ ($N_{\mathrm{DoF}}$) & $N_v$ ($N_{\mathrm{DoF}}$) & Err.\ $k_c$ & $t_{\mathrm{tot}}$ ($t_{\mathrm{sol}}$) & $\mathrm{nnz/row}$ & Peak MB & Err.\ $k_c$ & $t_{\mathrm{tot}}$ ($t_{\mathrm{sol}}$) & $\mathrm{nnz/row}$ & Peak MB & Bias\,(C/P) & Err.\ $k_c$ & $t_{\mathrm{tot}}$ ($t_{\mathrm{sol}}$) & $\mathrm{nnz/row}$ & Peak MB \\
+            $N_v$ ($N_{\mathrm{DoF}}$) & $h_{\mathrm{nom}}$ & \textbf{Err.\ $k_c$ ($s_{\mathrm{div}}=8.0$)} & \textbf{Clean \%} & $K_{\mathrm{avg}}$ & Worst $\kappa_2(\widehat{\mathbf{A}})$ & Fallbacks \\
             \midrule
-            8 (176)   & 15 (169)   & 0.810\% & 0.006s (0.001s) & 4.7 & 0.23 & 9.111\% & 0.129s (0.002s) & 17.9 & 2.90  & $-4.9/+24.2$\% & 12.230\% & 0.230s (0.002s) & 20.0 & 2.92  \\
-            12 (408)  & 22 (400)   & 0.367\% & 0.013s (0.002s) & 4.8 & 0.53 & 3.336\% & 0.275s (0.004s) & 19.4 & 6.65  & $+1.2/+5.6$\%  & 3.869\%  & 0.378s (0.005s) & 20.9 & 6.68  \\
-            16 (736)  & 29 (729)   & 0.208\% & 0.022s (0.003s) & 4.8 & 0.90 & 1.530\% & 0.470s (0.008s) & 19.7 & 11.72 & $+0.7/+2.4$\%  & 1.662\%  & 0.608s (0.008s) & 21.6 & 11.78 \\
-            20 (1{,}160) & 36 (1{,}156) & 0.133\% & 0.033s (0.004s) & 4.9 & 1.39 & 0.727\% & 0.716s (0.014s) & 15.7 & 18.24 & $+0.0/+1.4$\% & 1.523\% & 0.932s (0.015s) & 21.8 & 18.32 \\
-            24 (1{,}680) & 43 (1{,}681) & 0.093\% & 0.048s (0.006s) & 4.9 & 2.04 & 0.466\% & 1.035s (0.023s) & 20.9 & 26.25 & $-0.9/+1.4$\% & 1.504\% & 1.220s (0.023s) & 21.9 & 26.32 \\
-            28 (2{,}296) & 49 (2{,}209) & 0.068\% & 0.067s (0.007s) & 4.9 & 2.74 & 0.285\% & 1.328s (0.031s) & 20.2 & 34.18 & $-1.1/+0.6$\% & 2.127\% & 1.761s (0.035s) & 22.2 & 34.35 \\
+            15 (169)     & 0.2244 & $19.31 \pm 1.53\%$ & 0\%            & 7.99 & 51.8 & 0 \\
+            22 (400)     & 0.1496 & $7.12 \pm 0.50\%$  & 90\%           & 7.90 & 80.7 & 0 \\
+            29 (729)     & 0.1122 & $3.56 \pm 0.21\%$  & \textbf{100\%} & 7.82 & 91.0 & 0 \\
+            36 (1{,}156) & 0.0898 & $1.88 \pm 0.10\%$  & \textbf{100\%} & 7.80 & 58.2 & 0 \\
+            43 (1{,}681) & 0.0748 & $1.24 \pm 0.04\%$  & \textbf{100\%} & 7.78 & 85.8 & 0 \\
+            49 (2{,}209) & 0.0654 & $1.16 \pm 0.03\%$  & \textbf{100\%} & 7.75 & 99.9 & 0 \\
+            \midrule
+            \multicolumn{2}{@{}l}{\textbf{Fitted Rate (10 seeds):}} & \multicolumn{5}{l}{$\mathbf{p = 2.38 \pm 0.07}$, range $[2.28, 2.49]$ ($s_{\mathrm{div}} = 8.0$)} \\
             \bottomrule
         \end{tabular}%
     }
 \end{table}
 
-Figure~\ref{fig:convergence_vnmm_fem} and Table~\ref{tab:convergence_6_meshes} clarify both convergence mechanics and computational trade-offs:
-\begin{enumerate}
-    \item \textbf{Pre-Asymptotic Penalty Relief vs.\ Asymptotic Accuracy:} On regular grids, VNMM error drops from $9.111\%$ to $0.285\%$ (fitted slope $\mathcal{O}(h_{\mathrm{DoF}}^{2.69})$ vs.\ Edge FEM's $\mathcal{O}(h_{\mathrm{DoF}}^{1.93})$). As Rayleigh bias decomposition ($\lambda = \lambda_{\mathrm{curl}} + s_{\mathrm{div}}\lambda_{\mathrm{div}}$) shows, coarse error is dominated by divergence penalty stiffening ($+24.2\%$), which vanishes rapidly ($\to +0.6\%$) as $h \to 0$. This super-quadratic slope is a pre-asymptotic penalty-relief effect rather than higher formal asymptotic order: at $N_{\mathrm{DoF}} \approx 2{,}200$, Edge FEM remains $4.2\times$ more accurate ($0.068\%$ vs.\ $0.285\%$) due to exact simplicial conformity. On the $25\%$-jittered cloud at $s_{\mathrm{div}}=6.0$, error reaches $1.504\%$ at $N_v=43$ before rising slightly to $2.127\%$ at $N_v=49$ due to a spurious intruder near $\lambda=10.5$, demonstrating why multi-seed irregular operation requires $s_{\mathrm{div}}=8.0$ (Section~\ref{subsec:spectral_irregular_clouds}).
-    \item \textbf{Honest Accuracy--Cost Trade-Off:} Because VNMM requires combinatorial stencil qualification across $N_g \approx 10 N_{\mathrm{DoF}}$ quadrature points and yields denser matrices ($15.7\text{--}22.2$ vs.\ $4.7\text{--}4.9$ non-zeros/row), at $N_{\mathrm{DoF}} \approx 2{,}200$ Edge FEM is $19.7\times$ faster in total wall-clock time ($0.067\text{s}$ vs.\ $1.328\text{s}$ regular / $1.761\text{s}$ jittered), consumes $12.5\times$ less peak memory ($2.74$\,MB vs.\ $34.18$\,MB), and is $4.1\times$ sparser. Profiling confirms that $97.2\%$ of VNMM runtime ($1.291\text{s}$ assembly vs.\ $0.006\text{s}$ setup and $0.031\text{s}$ eigensolve, consistent with Table~\ref{tab:support_selection_cost}) lies in Python-level Gauss-point stencil assembly. Consequently, VNMM is not intended to outperform Edge FEM on static, easily meshed structured domains; its engineering value lies in connectivity-free workflows where avoiding remeshing under topological evolution or cloud perturbation compensates for higher per-step assembly cost.
-\end{enumerate}
-
-% ---------------------------------------------------------
-% SUBSECTION 5.8: MULTI-SEED, GRADED, AND COMPLEX GEOMETRY EXTENSIONS
-% ---------------------------------------------------------
-\subsection{Statistical Robustness Across Multi-Seed, Graded, and Anisotropic Clouds}
-\label{subsec:spectral_irregular_clouds}
-
-To address single-realization bias and test extreme spacing gradients across up to $N_{\mathrm{total}} = 2{,}401$ nodes with zero search fallbacks, we evaluate: (A) a 10-seed Monte Carlo campaign under $25\%$ jitter and random directors comparing $s_{\mathrm{div}} = 6.0$ vs.\ $s_{\mathrm{div}} = 8.0$ across $N_v \in \{15, 22, 29, 36, 43, 49\}$; and (B) seven non-uniformly graded ($\beta = 1.5, 2.0$, max-to-min spacing ratio up to $3.46\times$) and anisotropic ($2{:}1$ and $3{:}1$) clouds under Algorithm~\ref{alg:support_selection} with $K_{\max} = 24$ (Table~\ref{tab:espectro_cavidade_aleatoria_fina}, Fig.~\ref{fig:complex_geometries_eabe}a).
-
-\begin{figure}[!htbp]
-    \centering
-    \includegraphics[width=0.94\linewidth]{figura_complex_geometries_eabe.pdf}
-    \caption{Statistical cloud robustness and geometric transferability:
-        (a) 10-seed $25\%$-jittered square cavity convergence comparing $s_{\mathrm{div}}=6.0$ ($p=1.92\pm 0.10$) vs.\ $s_{\mathrm{div}}=8.0$ ($p=2.38\pm 0.07$, $100\%$ spurious-free for $N_v \ge 29$);
-        (b) $2{:}1$ rectangular cavity convergence ($\mu_1 = 5.0$, $\lambda_{10} = 17.0$, $s_{\mathrm{crit}} = 3.40$) and $s_{\mathrm{div}}$ clearance sweep;
-        (c) unit circular PEC disk ($R=1.0$, $\mu_1 \approx 5.783$, $\lambda_{10} \approx 28.42$, $s_{\mathrm{crit}} \approx 4.91$) showing convergence at $s_{\mathrm{div}}=6.0, 10.0$ and Bessel $\te{11}$ curved PEC trace decay.}
-    \label{fig:complex_geometries_eabe}
-\end{figure}
-
 \begin{table}[!htbp]
     \centering
     \small
-    \caption{Statistical cavity robustness over 10 independent $25\%$-jittered seeds ($s_{\mathrm{div}}=6.0$ vs.\ $8.0$) and seven graded/anisotropic clouds ($K_{\max}=24$, zero starvation fallbacks throughout).}
-    \label{tab:espectro_cavidade_aleatoria_fina}
+    \caption{Spectral accuracy, support conditioning, and modal fidelity on seven non-uniformly graded and anisotropic point clouds at $s_{\mathrm{div}} = 8.0$ ($K_{\max} = 24$, zero starvation fallbacks throughout).}
+    \label{tab:graded_anisotropic_clouds}
     \resizebox{\columnwidth}{!}{%
-        \begin{tabular}{@{} l c cccc cccc c @{}}
+        \begin{tabular}{@{} l c c c c c c c @{}}
             \toprule
-            \multicolumn{11}{@{}l}{\textbf{Panel A: 10-Seed Monte Carlo $25\%$-Jittered Square Cavity ($N_v = 15\text{--}49$, $h_{\mathrm{nom}} = \pi/(N_v-1)$)}} \\
+            \textbf{Cloud Configuration} & $N_{\mathrm{total}}$ & Ratio $h$ & \textbf{Err.\ $k_c$ (Spur.)} & $K_{\mathrm{avg}}$ & $K_{\max,\mathrm{used}}$ & Worst $\kappa_2(\widehat{\mathbf{A}})$ & \textbf{$\te{11}$ RMS} \\
             \midrule
-            $N_v$ ($N_{\mathrm{DoF}}$) & $h_{\mathrm{nom}}$ & \multicolumn{2}{c}{\textbf{Err.\ $k_c$ ($s_{\mathrm{div}}=6.0$)}} & \textbf{Clean \%} & \multicolumn{2}{c}{\textbf{Err.\ $k_c$ ($s_{\mathrm{div}}=8.0$)}} & \textbf{Clean \%} & $K_{\mathrm{avg}}$ & Worst $\kappa_2(\widehat{\mathbf{A}})$ & Fallbacks \\
-            \midrule
-            15 (169)   & 0.2244 & \multicolumn{2}{c}{$14.54 \pm 1.38\%$} & 0\%   & \multicolumn{2}{c}{$19.31 \pm 1.53\%$} & 0\%            & 7.99 & 51.8 & 0 \\
-            22 (400)   & 0.1496 & \multicolumn{2}{c}{$5.60 \pm 0.41\%$}  & 0\%   & \multicolumn{2}{c}{$7.12 \pm 0.50\%$}  & 90\%           & 7.90 & 80.7 & 0 \\
-            29 (729)   & 0.1122 & \multicolumn{2}{c}{$2.46 \pm 0.16\%$}  & 0\%   & \multicolumn{2}{c}{$3.56 \pm 0.21\%$}  & \textbf{100\%} & 7.82 & 91.0 & 0 \\
-            36 (1{,}156) & 0.0898 & \multicolumn{2}{c}{$1.48 \pm 0.08\%$} & 30\% & \multicolumn{2}{c}{$1.88 \pm 0.10\%$}  & \textbf{100\%} & 7.80 & 58.2 & 0 \\
-            43 (1{,}681) & 0.0748 & \multicolumn{2}{c}{$1.44 \pm 0.18\%$} & 20\% & \multicolumn{2}{c}{$1.24 \pm 0.04\%$}  & \textbf{100\%} & 7.78 & 85.8 & 0 \\
-            49 (2{,}209) & 0.0654 & \multicolumn{2}{c}{$1.67 \pm 0.10\%$} & 0\%  & \multicolumn{2}{c}{$1.16 \pm 0.03\%$}  & \textbf{100\%} & 7.75 & 99.9 & 0 \\
-            \multicolumn{2}{@{}l}{\textbf{Fitted Rate (10 seeds):}} & \multicolumn{3}{l}{$p = 1.92 \pm 0.10$ ($s=6$)} & \multicolumn{4}{l}{$\mathbf{p = 2.38 \pm 0.07}$, range $[2.28, 2.49]$ ($s=8$)} & \multicolumn{2}{c}{} \\
-            \midrule
-            \multicolumn{11}{@{}l}{\textbf{Panel B: Non-Uniform Graded and Anisotropic Point Clouds ($s_{\mathrm{div}}=6.0$ vs.\ $8.0$)}} \\
-            \midrule
-            \textbf{Cloud Configuration} & $N_{\mathrm{total}}$ & Ratio $h$ & \multicolumn{2}{c}{\textbf{$s_{\mathrm{div}}=6.0$ Err.\ (Spur.)}} & \multicolumn{2}{c}{\textbf{$s_{\mathrm{div}}=8.0$ Err.\ (Spur.)}} & $K_{\mathrm{avg}}$ & $K_{\max,\mathrm{used}}$ & Worst $\kappa_2(\widehat{\mathbf{A}})$ & \textbf{$\te{11}$ RMS} \\
-            \midrule
-            Graded $\beta=1.5$ (global $h$) & $25\times 25$ (625) & $2.22\times$ & \multicolumn{2}{c}{5.97\% (1)} & \multicolumn{2}{c}{8.16\% (1)} & 8.39 & 16 & 409.2 & $3.19 \times 10^{-2}$ \\
-            \textbf{Graded $\beta=1.5$ (local $h$)} & $25\times 25$ (625) & $2.22\times$ & \multicolumn{2}{c}{5.99\% (1)} & \multicolumn{2}{c}{\textbf{7.42\% (0)}} & \textbf{7.80} & 16 & \textbf{217.1} & $2.94 \times 10^{-2}$ \\
-            Graded $\beta=2.0$ (local $h$) & $25\times 25$ (625) & $3.46\times$ & \multicolumn{2}{c}{8.07\% (1)} & \multicolumn{2}{c}{\textbf{9.92\% (0)}} & 8.44 & 24 & 363.3 & $3.85 \times 10^{-2}$ \\
-            Graded $\beta=1.5$ fine (local $h$) & $35\times 35$ (1{,}225) & $2.26\times$ & \multicolumn{2}{c}{2.01\% (1)} & \multicolumn{2}{c}{\textbf{2.93\% (0)}} & 7.53 & 20 & 248.2 & $9.60 \times 10^{-3}$ \\
-            Aniso.\ $2{:}1$ (global $h$) & $29\times 15$ (435) & $2.00\times$ & \multicolumn{2}{c}{6.94\% (1)} & \multicolumn{2}{c}{9.14\% (0)} & 10.82 & 20 & 88.0 & $2.46 \times 10^{-2}$ \\
-            Aniso.\ $2{:}1$ (local $h$) & $29\times 15$ (435) & $2.00\times$ & \multicolumn{2}{c}{5.92\% (1)} & \multicolumn{2}{c}{8.13\% (1)} & 7.92 & 16 & 432.6 & $9.02 \times 10^{-2}$ \\
-            Aniso.\ $3{:}1$ (local $h$) & $37\times 13$ (481) & $3.00\times$ & \multicolumn{2}{c}{4.67\% (1)} & \multicolumn{2}{c}{\textbf{5.46\% (0)}} & 9.12 & 24 & 437.2 & $2.72 \times 10^{-2}$ \\
+            Graded $\beta=1.5$ (global $h$)      & $25\times 25$ (625)     & $2.22\times$ & 8.16\% (1)          & 8.39          & 16 & 409.2          & $3.19 \times 10^{-2}$ \\
+            \textbf{Graded $\beta=1.5$ (local $h$)} & $25\times 25$ (625)     & $2.22\times$ & \textbf{7.42\% (0)} & \textbf{7.80} & 16 & \textbf{217.1} & $2.94 \times 10^{-2}$ \\
+            Graded $\beta=2.0$ (local $h$)       & $25\times 25$ (625)     & $3.46\times$ & \textbf{9.92\% (0)} & 8.44          & 24 & 363.3          & $3.85 \times 10^{-2}$ \\
+            Graded $\beta=1.5$ fine (local $h$)  & $35\times 35$ (1{,}225) & $2.26\times$ & \textbf{2.93\% (0)} & 7.53          & 20 & 248.2          & $9.60 \times 10^{-3}$ \\
+            Aniso.\ $2{:}1$ (global $h$)         & $29\times 15$ (435)     & $2.00\times$ & 9.14\% (0)          & 10.82         & 20 & 88.0           & $2.46 \times 10^{-2}$ \\
+            Aniso.\ $2{:}1$ (local $h$)          & $29\times 15$ (435)     & $2.00\times$ & 8.13\% (1)          & 7.92          & 16 & 432.6          & $9.02 \times 10^{-2}$ \\
+            Aniso.\ $3{:}1$ (local $h$)          & $37\times 13$ (481)     & $3.00\times$ & \textbf{5.46\% (0)} & 9.12          & 24 & 437.2          & $2.72 \times 10^{-2}$ \\
             \bottomrule
         \end{tabular}%
     }
@@ -1256,19 +1217,31 @@ To address single-realization bias and test extreme spacing gradients across up 
 
 Critical multi-seed and anisotropic findings include:
 \begin{enumerate}
-    \item \textbf{Why Disordered Clouds Require $s_{\mathrm{div}} = 8.0$ Instead of $6.0$:} Across 10 random seeds at $s_{\mathrm{div}} = 6.0$, spatial and directional disorder depresses the discrete fundamental Dirichlet eigenvalue ($\mu_{1,h} < \mu_1 = 2.0$), causing one spurious state to linger near $\lambda \approx 10.2\text{--}10.5$ (clean rate only $0\text{--}30\%$) and spoiling $N_v=49$ convergence ($1.44\% \to 1.67\%$). Adopting $s_{\mathrm{div}} = 8.0$ (matching the practical safety bound $s_{\mathrm{div}} \ge 1.5\,\lambda_{\max}/\mu_1 = 7.74$) achieves \textbf{$100\%$ spurious-free clearance across all 10 seeds} for $N_v \ge 29$ ($90\%$ at $N_v = 22$), restoring monotonic statistical convergence to $1.16 \pm 0.03\%$ at $N_v = 49$ ($p = 2.38 \pm 0.07$, CI $[2.28, 2.49]$).
-    \item \textbf{Graded, Anisotropic, and $K_{\max}=24$ Protection:} On graded $\beta=1.5$ clouds ($2.22\times$ spacing ratio), local normalization $h_{\mathrm{local}}$~\eqref{eq:h_local_canonical} halves worst-case $\kappa_2(\widehat{\mathbf{A}})$ relative to fixed $h_{\mathrm{nom}}$ ($217.1$ vs.\ $409.2$) and achieves $0$ spurious modes at $s_{\mathrm{div}}=8.0$. Conversely, on the uniformly stretched $2{:}1$ anisotropic cloud ($29\times 15$, $h_y = 2h_x$), isotropic 6-NN normalization $h_{\mathrm{local}}$ is biased toward the denser $x$-spacing, inflating scaled $\hat{y}$ entries relative to fixed $h_{\mathrm{nom}} = \max(h_x,h_y)$, which elevates worst-case $\kappa_2(\widehat{\mathbf{A}})$ ($88.0 \to 432.6$) and $\te{11}$ RMS ($2.46\times 10^{-2} \to 9.02\times 10^{-2}$) and leaves one spurious mode at $s_{\mathrm{div}}=8.0$ (vs.\ $0$ with $h_{\mathrm{nom}}$); stretched aspect ratios therefore favor directionally scaled coordinates or global $h_{\max}$ scaling. Under severe $\beta=2.0$ grading ($3.46\times$ ratio) and $3{:}1$ anisotropy ($37\times 13$), capping progressive neighbor expansion at $K_{\max}=24$ prevents $\binom{K}{6}$ combinatorial blowup and eliminates all search-starvation fallbacks (zero fallbacks across all 7 cases), yielding $2.93\%$ ($35\times 35$ graded) and $5.46\%$ ($3{:}1$ anisotropic) mean $k_c$ error with zero spurious modes at $s_{\mathrm{div}} = 8.0$.
+    \item \textbf{Statistical Verification of the Disorder-Driven $s_{\mathrm{div}} = 8.0$ Requirement:} Confirming statistically the single-seed $\mu_{1,h} < \mu_1$ depression identified in Section~\ref{subsubsec:s_div_sensitivity}, once mesh refinement ($N_v \ge 29$) relieves the coarse $21\times 21$ stiffening of $\te{30}/\te{03}$ observed in Table~\ref{tab:s_div_sensitivity}, operating at $s_{\mathrm{div}} = 8.0$ (matching the practical safety bound $s_{\mathrm{div}} \ge 1.5\,\lambda_{\max}/\mu_1 = 7.74$) achieves \textbf{$100\%$ spurious-free clearance across all 10 seeds} for $N_v \ge 29$ ($90\%$ at $N_v = 22$) and monotonic statistical convergence to $1.16 \pm 0.03\%$ at $N_v = 49$ ($p = 2.38 \pm 0.07$, CI $[2.28, 2.49]$, Table~\ref{tab:espectro_cavidade_aleatoria_fina}). As a direct control confirming that grid refinement alone does not remove this shift at $s_{\mathrm{div}} = 6.0$, repeating both benchmarks (Tables~\ref{tab:espectro_cavidade_aleatoria_fina} and~\ref{tab:graded_anisotropic_clouds}) at $s_{\mathrm{div}}=6.0$ leaves clean rates at only $0\text{--}30\%$ across all 10 seeds up to $N_v=49$ (where error rebounds from $1.44 \pm 0.18\%$ to $1.67 \pm 0.10\%$) and retains $1$ spurious intruder across all seven graded and anisotropic configurations.
+    \item \textbf{Graded, Anisotropic, and $K_{\max}=24$ Protection:} On graded $\beta=1.5$ clouds ($2.22\times$ spacing ratio, Table~\ref{tab:graded_anisotropic_clouds}), local normalization $h_{\mathrm{local}}$~\eqref{eq:h_local_canonical} halves worst-case $\kappa_2(\widehat{\mathbf{A}})$ relative to fixed $h_{\mathrm{nom}}$ ($217.1$ vs.\ $409.2$) and achieves $0$ spurious modes at $s_{\mathrm{div}}=8.0$. Conversely, on the uniformly stretched $2{:}1$ anisotropic cloud ($29\times 15$, $h_y = 2h_x$), isotropic 6-NN normalization $h_{\mathrm{local}}$ is biased toward the denser $x$-spacing, inflating scaled $\hat{y}$ entries relative to fixed $h_{\mathrm{nom}} = \max(h_x,h_y)$, which elevates worst-case $\kappa_2(\widehat{\mathbf{A}})$ ($88.0 \to 432.6$) and $\te{11}$ RMS ($2.46\times 10^{-2} \to 9.02\times 10^{-2}$) and leaves one spurious mode at $s_{\mathrm{div}}=8.0$ (vs.\ $0$ with $h_{\mathrm{nom}}$); stretched aspect ratios therefore favor directionally scaled coordinates or global $h_{\max}$ scaling. Under severe $\beta=2.0$ grading ($3.46\times$ ratio) and $3{:}1$ anisotropy ($37\times 13$), capping progressive neighbor expansion at $K_{\max}=24$ prevents $\binom{K}{6}$ combinatorial blowup and eliminates all search-starvation fallbacks (zero fallbacks across all 7 cases), yielding $2.93\%$ ($35\times 35$ graded) and $5.46\%$ ($3{:}1$ anisotropic) mean $k_c$ error with zero spurious modes at $s_{\mathrm{div}} = 8.0$.
 \end{enumerate}
 
-\subsubsection{Extension to Non-Square and Curved Geometries: \textit{A Priori} \texorpdfstring{$s_{\mathrm{div}}$}{s(div)} Transferability}
+% ---------------------------------------------------------
+% SUBSECTION 5.8: EXTENSION TO NON-SQUARE AND CURVED GEOMETRIES
+% ---------------------------------------------------------
+\subsection{Extension to Non-Square and Curved Geometries: \textit{A Priori} \texorpdfstring{$s_{\mathrm{div}}$}{s(div)} Transferability}
 \label{subsubsec:complex_geometries}
 
-To validate geometry-independent transferability of the calibration law $s_{\mathrm{crit}} = \lambda_{\max}/\mu_1$ beyond $\Omega=[0,\pi]^2$, we evaluate two non-square/curved convex homogeneous PEC cavities (Fig.~\ref{fig:complex_geometries_eabe}b--c, Table~\ref{tab:complex_geometries}):
+To validate geometry-independent transferability of the calibration law $s_{\mathrm{crit}} = \lambda_{\max}/\mu_1$ beyond $\Omega=[0,\pi]^2$, we evaluate two non-square/curved convex homogeneous PEC cavities (Fig.~\ref{fig:complex_geometries_eabe}, Table~\ref{tab:complex_geometries}):
 \begin{enumerate}
     \item \textbf{Rectangular $2{:}1$ PEC Cavity ($\Omega = [0, \pi] \times [0, \pi/2]$):} Here the first 10 analytical $\te{mn}$ modes span $\lambda_{10} = 17.00$ while $\mu_1 = 1^2 + 2^2 = 5.0$, predicting $s_{\mathrm{crit}} = 17.0/5.0 = 3.40$. Sweeping $s_{\mathrm{div}} \in [0, 10]$ on a $33 \times 17$ grid confirms clean spurious clearance for all $s_{\mathrm{div}} \ge 4.0$ ($\lambda_{\mathrm{spur},1} = 19.60$, $\mathrm{MAC}_{\min} = 0.9724$). Under refinement at $s_{\mathrm{div}} = 6.0$ ($105$ to $1{,}081$ DoFs), regular errors decay from $15.33\%$ to $0.54\%$ ($\mathcal{O}(h^{2.94})$, $R^2=0.991$, zero spurious modes), and 5-seed $25\%$-jittered errors decay from $23.61\pm 3.32\%$ to $1.55\pm 0.03\%$ ($\mathcal{O}(h^{2.46})$, $R^2=0.999$, $0$ spurious modes for $N_x \ge 41$).
     \item \textbf{Circular Unit PEC Cavity ($R = 1.0$, Curved Boundary):} Nodes populate concentric polar rings with local tangential PEC boundary directors $\vec{t}_k = [-\sin\theta_k, \cos\theta_k]^T$, integrated over exact conforming polar-sector background cells ($N_r \times 4N_r$ cells in $(r,\theta)$ with $3\times 3$ Gauss--Legendre points per cell and radial Jacobian $r\,dr\,d\theta$). Analytical $\te{mn}$ resonances follow Bessel derivative roots $J_m'(k_c R) = 0$ ($\lambda_{10} \approx 28.42$, $\mu_1 = j_{0,1}^2 \approx 5.783$, $s_{\mathrm{crit}} \approx 4.91$). At $s_{\mathrm{div}} = 6.0$ ($1.22\times s_{\mathrm{crit}}$), regular errors decay smoothly from $27.97\%$ ($N_r=6$, $95$ DoFs) to $2.49\%$ ($N_r=18$, $963$ DoFs; $\mathcal{O}(h^{2.20})$), and 5-seed $20\%$-jittered errors drop from $30.04\pm 4.22\%$ to $2.11\pm 0.04\%$ ($\mathcal{O}(h^{2.38})$), while the continuous curved PEC trace error $\varepsilon_{\mathrm{PEC}}$ of $\te{11}$ falls monotonically from $0.177\% \to 0.011\%$ regular ($0.290\% \to 0.028\%$ jittered). However, because curved non-conforming boundaries depress discrete $\mu_{1,h} < \mu_1$, $s_{\mathrm{div}} = 6.0$ still admits one spurious intruder ($\lambda_{\mathrm{spur},1} = 24.29\text{--}27.16 < 28.42$). Sweeping $s_{\mathrm{div}}$ at $N_r = 12$ identifies a temporary avoided crossing at $s_{\mathrm{div}}=10.0$ ($\mathrm{MAC}_{\min} = 0.213$, $R_{\mathrm{div}}=18.81\%$) followed by complete 5-seed clearance at $s_{\mathrm{div}}=12.0$ ($\lambda_{\mathrm{spur},1} = 48.44$, $\mathrm{MAC}_{\min} = 0.882$ reg., $12.72\pm 0.32\%$ across 5 irregular seeds); on finer circular discretizations ($N_r = 15, 18$), $s_{\mathrm{div}} = 10.0$ ($\approx 2.0\times s_{\mathrm{crit}}$) delivers zero spurious modes across all regular and 5-seed irregular realizations ($6.73\%$ reg.\ / $6.63\pm 0.24\%$ jit.\ at $N_r=15$; $4.43\%$ reg.\ / $4.11\pm 0.24\%$ jit.\ at $N_r=18$; worst $\mathrm{MAC}_{\min} \ge 0.726$ reg., $\ge 0.752$ jit.).
 \end{enumerate}
-Together with the 10-seed square results, these benchmarks establish the practical engineering calibration rule $s_{\mathrm{div}} \ge 1.5\,\lambda_{\max}/\mu_1$ (rising to $\approx 2.0\,\lambda_{\max}/\mu_1$ on curved geometries) to accommodate discrete $\mu_{1,h} < \mu_1$ without sacrificing $\mathrm{MAC}$ fidelity.
+Together with the 10-seed square results of Section~\ref{subsec:spectral_irregular_clouds}, these benchmarks establish the practical engineering calibration rule $s_{\mathrm{div}} \ge 1.5\,\lambda_{\max}/\mu_1$ (rising to $\approx 2.0\,\lambda_{\max}/\mu_1$ on curved geometries) to accommodate discrete $\mu_{1,h} < \mu_1$ without sacrificing $\mathrm{MAC}$ fidelity.
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.92\linewidth]{figura_complex_geometries_eabe.pdf}
+    \caption{Geometric transferability of the \textit{a priori} $s_{\mathrm{div}}$ criterion beyond the unit square:
+        (a) $2{:}1$ rectangular cavity convergence ($\mu_1 = 5.0$, $\lambda_{10} = 17.0$, $s_{\mathrm{crit}} = 3.40$) at $s_{\mathrm{div}} = 6.0$;
+        (b) unit circular PEC disk ($R=1.0$, $\mu_1 \approx 5.783$, $\lambda_{10} \approx 28.42$, $s_{\mathrm{crit}} \approx 4.91$) showing convergence at $s_{\mathrm{div}}=6.0, 10.0$ and Bessel $\te{11}$ curved PEC trace decay (inset).}
+    \label{fig:complex_geometries_eabe}
+\end{figure}
 
 \begin{table}[!htbp]
     \centering
@@ -1292,13 +1265,72 @@ Together with the 10-seed square results, these benchmarks establish the practic
             Disk $R=1$ ($N_r=15$) & 661 & 6.0 / 10.0 & 4.17\% / 6.73\% & 1 / \textbf{0} & 0.019\% & 6.0 / 10.0 & $3.56 \pm 0.18\%$ / $6.63 \pm 0.24\%$ & 1 / \textbf{0} & 0.049\% \\
             Disk $R=1$ ($N_r=18$) & 963 & 6.0 / 10.0 & \textbf{2.49\%} / 4.43\% & 1 / \textbf{0} & \textbf{0.011\%} & 6.0 / 10.0 & \textbf{2.11 $\pm$ 0.04\%} / $4.11 \pm 0.24\%$ & 1 / \textbf{0} & \textbf{0.028\%} \\
             \bottomrule
-            \multicolumn{10}{@{}l}{\footnotesize 2:1 Rect.\ rates $p=2.94$ (reg), $2.46$ (jit); Disk ($s_{\mathrm{div}}=6.0$) rates $p=2.20$ (reg), $2.38$ (jit); clean $s_{\mathrm{div}}=10.0$ runs satisfy $\mathrm{MAC}_{\min} \ge 0.726$ (reg) and $\ge 0.752$ (5-seed worst jit.) for $N_r\ge 15$.}
+        \end{tabular}%
+    }
+    \par\vspace{3pt}
+    \begin{minipage}{\columnwidth}
+        \footnotesize
+        \emph{Notes:} 2:1 Rect.\ rates $p=2.94$ (reg), $2.46$ (jit); Disk ($s_{\mathrm{div}}=6.0$) rates $p=2.20$ (reg), $2.38$ (jit); clean $s_{\mathrm{div}}=10.0$ runs satisfy $\mathrm{MAC}_{\min} \ge 0.726$ (reg) and $\ge 0.752$ (5-seed worst jit.) for $N_r\ge 15$.
+    \end{minipage}
+\end{table}
+
+% ---------------------------------------------------------
+% SUBSECTION 5.9: COMPARATIVE CONVERGENCE AND COMPUTATIONAL COST
+% ---------------------------------------------------------
+\subsection{Comparative Convergence and Accuracy--Cost Benchmarking: VNMM 2D vs. Edge FEM}
+\label{subsec:convergence_comparison}
+
+To evaluate both asymptotic accuracy and computational cost relative to the canonical CEM standard, we compare the $\tez$ resonant spectrum over $\Omega = [0, \pi]^2$ across six refinement levels using two solvers: (i) conforming Whitney Edge FEM (1-forms) \cite{monk2003finite} on structured triangular meshes with $N_e \times N_e$ subdivisions ($2N_e^2$ triangles), associating one circuital degree of freedom with each interior edge; and (ii) regularized VNMM 2D ($\mathcal{P}^1$, $\widehat{\mathrm{Tol}} = 0.80$, $3 \times 3$ Gauss quadrature, Table~\ref{tab:baseline_computational_setup}) on both regular lattices ($s_{\mathrm{div}} = 6.0$) and $25\%$-jittered clouds ($s_{\mathrm{div}} = 8.0$, following the irregular-cloud calibration established in Sections~\ref{subsubsec:s_div_sensitivity} and~\ref{subsec:spectral_irregular_clouds}), associating one directional degree of freedom with each interior node.
+
+On a two-dimensional structured triangular mesh of $N_e \times N_e$ squares ($V = (N_e + 1)^2$ vertices), Euler's planar graph relation $E \approx 3V$ \cite{deberg2008computational} yields $N_{\mathrm{DoF}}^{\mathrm{EFEM}} = 3N_e^2 - 2N_e \approx 3N_e^2$ active interior edges after eliminating boundary PEC edges. By contrast, an $N_v \times N_v$ VNMM nodal grid carries $N_{\mathrm{DoF}}^{\mathrm{VNMM}} = (N_v - 2)^2$ active interior DoFs (roughly one-third as many for the same vertex count). To ensure an equal-DoF comparison with matched spatial DoF density ($\rho_{\mathrm{node}} \approx \rho_{\mathrm{edge}}$) and comparable eigenproblem dimension, we pair each Edge FEM resolution $N_e \in \{8, 12, 16, 20, 24, 28\}$ with the edge-equivalent nodal count $N_v$ and measure convergence against the common characteristic DoF spacing $h_{\mathrm{DoF}}$:
+\begin{equation}
+    N_v = \operatorname{round}\!\bigl(\sqrt{3}\,N_e\bigr) + 1 \;\in\; \{15, 22, 29, 36, 43, 49\},
+    \qquad
+    h_{\mathrm{DoF}} = \sqrt{\frac{|\Omega|}{N_{\mathrm{DoF}}}},
+    \label{eq:dof_equivalence_efem_vnmm}
+\end{equation}
+matching $N_{\mathrm{DoF}}^{\mathrm{VNMM}}$ to $N_{\mathrm{DoF}}^{\mathrm{EFEM}}$ within $0.1\%\text{--}3.9\%$ across all six levels ($169\text{--}2{,}209$ vs.\ $176\text{--}2{,}296$, Table~\ref{tab:convergence_6_meshes}).
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.90\linewidth]{figura_convergencia_vnmm_vs_fem.pdf}
+    \caption{Accuracy and computational-cost benchmark comparing Whitney Edge FEM and VNMM $\mathcal{P}^1$ across matched $N_{\mathrm{DoF}} \in [169, 2{,}296]$ ($s_{\mathrm{div}}=6.0$ regular, $s_{\mathrm{div}}=8.0$ jittered, $3\times 3$ Gauss quadrature):
+        (a) mean cutoff wavenumber $k_c$ error versus active degrees of freedom $N_{\mathrm{DoF}}$ (fitted $h_{\mathrm{DoF}}$ convergence rates: $\mathcal{O}(h_{\mathrm{DoF}}^{1.93})$ for Edge FEM, $\mathcal{O}(h_{\mathrm{DoF}}^{2.69})$ for regular VNMM, and $\mathcal{O}(h_{\mathrm{DoF}}^{2.16})$ for $25\%$-jittered VNMM);
+        (b) accuracy--wall-time Pareto trade-off comparing total runtime and eigensolver runtime.}
+    \label{fig:convergence_vnmm_fem}
+\end{figure}
+
+\begin{table}[!htbp]
+    \centering
+    \small
+    \caption{Accuracy, clean wall-clock runtime (median without memory-profiling overhead, matching Table~\ref{tab:support_selection_cost}), sparsity ($\mathrm{nnz}/\mathrm{row}$), and peak memory comparison between Edge FEM and VNMM $\mathcal{P}^1$ ($s_{\mathrm{div}} = 6.0$ regular, $s_{\mathrm{div}} = 8.0$ jittered, $3 \times 3$ Gauss quadrature).}
+    \label{tab:convergence_6_meshes}
+    \resizebox{\columnwidth}{!}{%
+        \begin{tabular}{@{} cc cccc ccccc cccc @{}}
+            \toprule
+            \textbf{Edge FEM} & \textbf{VNMM} & \multicolumn{4}{c}{\textbf{Edge FEM (Whitney 1-Forms)}} & \multicolumn{5}{c}{\textbf{VNMM $\mathcal{P}^1$ (Regular, $s_{\mathrm{div}}=6$)}} & \multicolumn{4}{c}{\textbf{VNMM $\mathcal{P}^1$ (25\% Jittered, $s_{\mathrm{div}}=8$)}} \\
+            \cmidrule(lr){3-6} \cmidrule(lr){7-11} \cmidrule(lr){12-15}
+            $N_e$ ($N_{\mathrm{DoF}}$) & $N_v$ ($N_{\mathrm{DoF}}$) & Err.\ $k_c$ & $t_{\mathrm{tot}}$ ($t_{\mathrm{sol}}$) & $\mathrm{nnz/row}$ & Peak MB & Err.\ $k_c$ & $t_{\mathrm{tot}}$ ($t_{\mathrm{sol}}$) & $\mathrm{nnz/row}$ & Peak MB & Bias\,(C/P) & Err.\ $k_c$ & $t_{\mathrm{tot}}$ ($t_{\mathrm{sol}}$) & $\mathrm{nnz/row}$ & Peak MB \\
+            \midrule
+            8 (176)   & 15 (169)   & 0.810\% & 0.006s (0.001s) & 4.7 & 0.23 & 9.111\% & 0.129s (0.002s) & 17.9 & 2.90  & $-4.9/+24.2$\% & 16.480\% & 0.220s (0.002s) & 20.0 & 2.92  \\
+            12 (408)  & 22 (400)   & 0.367\% & 0.013s (0.002s) & 4.8 & 0.53 & 3.336\% & 0.275s (0.004s) & 19.4 & 6.65  & $+1.2/+5.6$\%  & 7.040\%  & 0.388s (0.005s) & 20.9 & 6.68  \\
+            16 (736)  & 29 (729)   & 0.208\% & 0.022s (0.003s) & 4.8 & 0.90 & 1.530\% & 0.470s (0.008s) & 19.7 & 11.72 & $+0.7/+2.4$\%  & 3.870\%  & 0.622s (0.009s) & 21.6 & 11.78 \\
+            20 (1{,}160) & 36 (1{,}156) & 0.133\% & 0.033s (0.004s) & 4.9 & 1.39 & 0.727\% & 0.716s (0.014s) & 15.7 & 18.24 & $+0.0/+1.4$\% & 1.946\% & 0.942s (0.014s) & 21.8 & 18.32 \\
+            24 (1{,}680) & 43 (1{,}681) & 0.093\% & 0.048s (0.006s) & 4.9 & 2.04 & 0.466\% & 1.035s (0.023s) & 20.9 & 26.25 & $-0.9/+1.4$\% & 1.262\% & 1.249s (0.023s) & 21.9 & 26.32 \\
+            28 (2{,}296) & 49 (2{,}209) & 0.068\% & 0.067s (0.007s) & 4.9 & 2.74 & 0.285\% & 1.328s (0.031s) & 20.2 & 34.18 & $-1.1/+0.6$\% & 1.190\% & 1.804s (0.033s) & 22.2 & 34.35 \\
+            \bottomrule
         \end{tabular}%
     }
 \end{table}
 
+Figure~\ref{fig:convergence_vnmm_fem} and Table~\ref{tab:convergence_6_meshes} clarify both convergence mechanics and computational trade-offs:
+\begin{enumerate}
+    \item \textbf{Pre-Asymptotic Penalty Relief vs.\ Asymptotic Accuracy:} On regular grids ($s_{\mathrm{div}}=6.0$), VNMM error drops from $9.111\%$ to $0.285\%$ (fitted slope $\mathcal{O}(h_{\mathrm{DoF}}^{2.69})$ vs.\ Edge FEM's $\mathcal{O}(h_{\mathrm{DoF}}^{1.93})$). As Rayleigh bias decomposition ($\lambda = \lambda_{\mathrm{curl}} + s_{\mathrm{div}}\lambda_{\mathrm{div}}$) shows, coarse error is dominated by divergence penalty stiffening ($+24.2\%$), which vanishes rapidly ($\to +0.6\%$) as $h \to 0$. This super-quadratic slope is a pre-asymptotic penalty-relief effect rather than higher formal asymptotic order: at $N_{\mathrm{DoF}} \approx 2{,}200$, Edge FEM remains $4.2\times$ more accurate ($0.068\%$ vs.\ $0.285\%$) due to exact simplicial conformity. On the $25\%$-jittered cloud using the calibrated irregular safety margin $s_{\mathrm{div}}=8.0$ (Sections~\ref{subsubsec:s_div_sensitivity} and~\ref{subsec:spectral_irregular_clouds}), spurious intrusions are eliminated across the fine meshes and error decays monotonically from $16.480\%$ ($N_v=15$) to $1.190\%$ ($N_v=49$, $\mathcal{O}(h_{\mathrm{DoF}}^{2.16})$).
+    \item \textbf{Honest Accuracy--Cost Trade-Off:} Because VNMM requires combinatorial stencil qualification across $N_g \approx 10 N_{\mathrm{DoF}}$ quadrature points and yields denser matrices ($15.7\text{--}22.2$ vs.\ $4.7\text{--}4.9$ non-zeros/row), at $N_{\mathrm{DoF}} \approx 2{,}200$ Edge FEM is $19.7\times$ faster in total wall-clock time ($0.067\text{s}$ vs.\ $1.328\text{s}$ regular / $1.804\text{s}$ jittered), consumes $12.5\times$ less peak memory ($2.74$\,MB vs.\ $34.18$\,MB), and is $4.1\times$ sparser. Profiling confirms that $97.2\%$ of VNMM runtime ($1.291\text{s}$ assembly vs.\ $0.006\text{s}$ setup and $0.031\text{s}$ eigensolve, consistent with Table~\ref{tab:support_selection_cost}) lies in Python-level Gauss-point stencil assembly. Consequently, VNMM is not intended to outperform Edge FEM on static, easily meshed structured domains; its engineering value lies in connectivity-free workflows where avoiding remeshing under topological evolution or cloud perturbation compensates for higher per-step assembly cost.
+\end{enumerate}
+
 % ---------------------------------------------------------
-% SUBSECTION 5.9: LIMITATIONS AND SCOPE OF APPLICABILITY
+% SUBSECTION 5.10: LIMITATIONS AND SCOPE OF APPLICABILITY
 % ---------------------------------------------------------
 \subsection{Limitations and Scope of Applicability}
 \label{subsec:limitations_scope}
