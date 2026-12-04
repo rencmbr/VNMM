@@ -1,24 +1,43 @@
 {
   "latex-workshop.latex.tools": [
     {
-      "name": "tectonic",
-      "command": "/home/renato/.local/bin/tectonic",
+      "name": "pdflatex",
+      "command": "pdflatex",
       "args": [
-        "--synctex",
-        "%DOC%.tex"
+        "-synctex=1",
+        "-interaction=nonstopmode",
+        "-file-line-error",
+        "%DOC%"
+      ],
+      "env": {}
+    },
+    {
+      "name": "bibtex",
+      "command": "bibtex",
+      "args": [
+        "%DOCFILE%"
       ],
       "env": {}
     }
   ],
   "latex-workshop.latex.recipes": [
     {
-      "name": "tectonic",
+      "name": "pdflatex -> bibtex -> pdflatex*2",
       "tools": [
-        "tectonic"
+        "pdflatex",
+        "bibtex",
+        "pdflatex",
+        "pdflatex"
+      ]
+    },
+    {
+      "name": "pdflatex",
+      "tools": [
+        "pdflatex"
       ]
     }
   ],
-  "latex-workshop.latex.recipe.default": "tectonic",
+  "latex-workshop.latex.recipe.default": "pdflatex -> bibtex -> pdflatex*2",
   "latex-workshop.latex.autoBuild.run": "onSave",
   "latex-workshop.view.pdf.viewer": "tab",
   "latex-workshop.view.pdf.tab.editorGroup": "right",
