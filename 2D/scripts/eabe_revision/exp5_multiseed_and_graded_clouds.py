@@ -281,13 +281,16 @@ def main():
     print("\n--- Part B: Graded & Anisotropic Clouds (Local 6-NN h_local vs Global h_nom) ---")
     graded_rows = []
     for label, Nx, Ny, beta, h_mode in [
-        ("Graded_beta1.5_global_h", 25, 25, 1.5, "global"),
-        ("Graded_beta1.5_local_h",  25, 25, 1.5, "local"),
-        ("Graded_beta2.0_local_h",  25, 25, 2.0, "local"),
-        ("Graded_beta1.5_local_h_fine", 35, 35, 1.5, "local"),
-        ("Aniso_2to1_global_h", 29, 15, 0.0, "global"),
-        ("Aniso_2to1_local_h",  29, 15, 0.0, "local"),
-        ("Aniso_3to1_local_h",  37, 13, 0.0, "local"),
+        ("Graded_beta1.5_global_h",      25, 25, 1.5, "global"),
+        ("Graded_beta1.5_local_h",       25, 25, 1.5, "local"),
+        ("Graded_beta2.0_global_h",      25, 25, 2.0, "global"),
+        ("Graded_beta2.0_local_h",       25, 25, 2.0, "local"),
+        ("Graded_beta1.5_global_h_fine", 35, 35, 1.5, "global"),
+        ("Graded_beta1.5_local_h_fine",  35, 35, 1.5, "local"),
+        ("Aniso_2to1_global_h",          29, 15, 0.0, "global"),
+        ("Aniso_2to1_local_h",           29, 15, 0.0, "local"),
+        ("Aniso_3to1_global_h",          37, 13, 0.0, "global"),
+        ("Aniso_3to1_local_h",           37, 13, 0.0, "local"),
     ]:
         coords, vecs, is_bnd, sp_ratio = generate_sinh_graded_mesh(Nx, Ny, beta=beta, interior_type="random", seed=42)
         h_loc_arg = max(np.pi / (Nx - 1), np.pi / (Ny - 1)) if h_mode == "global" else None

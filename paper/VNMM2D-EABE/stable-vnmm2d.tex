@@ -1163,63 +1163,76 @@ Taken together, the MMS results of Section~\ref{subsubsec:mms_driven_problem} an
 \end{table}
 
 % ---------------------------------------------------------
-% SUBSECTION 5.7: STATISTICAL ROBUSTNESS ACROSS MULTI-SEED, GRADED, AND ANISOTROPIC CLOUDS
+% SUBSECTION 5.7: SPECTRAL ROBUSTNESS ON IRREGULAR POINT CLOUDS
 % ---------------------------------------------------------
-\subsection{Statistical Robustness Across Multi-Seed, Graded, and Anisotropic Clouds}
+\subsection{Spectral Robustness on Irregular Point Clouds}
 \label{subsec:spectral_irregular_clouds}
 
-To address single-realization bias and test extreme spacing gradients across up to $N_{\mathrm{total}} = 2{,}401$ nodes with zero search fallbacks, we operate directly at the calibrated irregular-cloud penalty $s_{\mathrm{div}} = 8.0$ (Section~\ref{subsubsec:s_div_sensitivity}) and evaluate: (A) a 10-seed Monte Carlo campaign under $25\%$ jitter and random directors across $N_v \in \{15, 22, 29, 36, 43, 49\}$ (Table~\ref{tab:espectro_cavidade_aleatoria_fina}); and (B) seven non-uniformly graded ($\beta = 1.5, 2.0$, max-to-min spacing ratio up to $3.46\times$) and anisotropic ($2{:}1$ and $3{:}1$) clouds under Algorithm~\ref{alg:support_selection} with $K_{\max} = 24$ (Table~\ref{tab:graded_anisotropic_clouds}).
+The preceding cavity studies in Sections~\ref{subsec:cavity_eigenvalues} and~\ref{subsubsec:jumps_and_ipdg} established two baseline properties on structured and single-seed perturbed clouds: first, tangential interface jumps converge smoothly without penalty-only jump augmentation, and second, cloud disorder depresses the discrete Dirichlet floor ($\mu_{1,h} < \mu_1$), requiring a higher divergence penalty ($s_{\mathrm{div}} = 8.0$) than on uniform grids (Section~\ref{subsubsec:s_div_sensitivity}). Before extending the formulation to non-square and curved domains in Section~\ref{subsubsec:complex_geometries}, two robustness questions remain open on the square PEC cavity $\Omega = [0,\pi]^2$: whether this calibrated penalty yields statistically repeatable, spurious-free convergence across independent random cloud realizations (eliminating single-seed bias), and whether Algorithm~\ref{alg:support_selection} with local spacing normalization $h_{\mathrm{local}}$~\eqref{eq:h_local_canonical} maintains accuracy when nodal density varies sharply in space or along different coordinate directions. We address these two questions sequentially below at $s_{\mathrm{div}} = 8.0$, retaining $s_{\mathrm{div}} = 6.0$ as a direct control.
+
+\subsubsection{Multi-Seed Stochastic Clouds}
+\label{subsubsec:multiseed_stochastic}
+
+To assess statistical repeatability under random cloud perturbations, we perform a ten-seed Monte Carlo refinement campaign on $\Omega = [0, \pi]^2$ across six discretization levels ($N_v = 15$ to $49$, corresponding to $N_{\mathrm{DoF}} = 169$ to $2{,}209$, for $60$ solves in total) using $25\%$ spatial jitter and uniformly random interior directors, with expansion capped at $K_{\max} = 24$ and global nominal spacing $h_{\mathrm{nom}} = \pi/(N_v - 1)$. Table~\ref{tab:espectro_cavidade_aleatoria_fina} reports the mean and standard deviation of the cutoff error ($\textbf{Err.\ } k_c$), the \textbf{Clean \%} rate---defined as the percentage of the 10 independent seeds achieving zero spurious modes among the first 10 computed resonances---alongside the mean support size $K_{\mathrm{avg}}$ and the worst-case normalized placement-matrix condition number $\kappa_2(\widehat{\mathbf{A}})$ observed across all seeds and quadrature points.
 
 \begin{table}[!htbp]
     \centering
     \small
+    \setlength{\tabcolsep}{4.5pt}
     \caption{Statistical convergence of the $25\%$-jittered square PEC cavity over 10 independent random seeds at $s_{\mathrm{div}} = 8.0$ ($K_{\max} = 24$, $h_{\mathrm{nom}} = \pi/(N_v - 1)$, zero starvation fallbacks throughout).}
     \label{tab:espectro_cavidade_aleatoria_fina}
-    \resizebox{\columnwidth}{!}{%
-        \begin{tabular}{@{} l c c c c c c @{}}
-            \toprule
-            $N_v$ ($N_{\mathrm{DoF}}$) & $h_{\mathrm{nom}}$ & \textbf{Err.\ $k_c$ ($s_{\mathrm{div}}=8.0$)} & \textbf{Clean \%} & $K_{\mathrm{avg}}$ & Worst $\kappa_2(\widehat{\mathbf{A}})$ & Fallbacks \\
-            \midrule
-            15 (169)     & 0.2244 & $19.31 \pm 1.53\%$ & 0\%            & 7.99 & 51.8 & 0 \\
-            22 (400)     & 0.1496 & $7.12 \pm 0.50\%$  & 90\%           & 7.90 & 80.7 & 0 \\
-            29 (729)     & 0.1122 & $3.56 \pm 0.21\%$  & \textbf{100\%} & 7.82 & 91.0 & 0 \\
-            36 (1{,}156) & 0.0898 & $1.88 \pm 0.10\%$  & \textbf{100\%} & 7.80 & 58.2 & 0 \\
-            43 (1{,}681) & 0.0748 & $1.24 \pm 0.04\%$  & \textbf{100\%} & 7.78 & 85.8 & 0 \\
-            49 (2{,}209) & 0.0654 & $1.16 \pm 0.03\%$  & \textbf{100\%} & 7.75 & 99.9 & 0 \\
-            \midrule
-            \multicolumn{2}{@{}l}{\textbf{Fitted Rate (10 seeds):}} & \multicolumn{5}{l}{$\mathbf{p = 2.38 \pm 0.07}$, range $[2.28, 2.49]$ ($s_{\mathrm{div}} = 8.0$)} \\
-            \bottomrule
-        \end{tabular}%
-    }
+    \begin{tabular}{@{} l c c c c c @{}}
+        \toprule
+        $N_v$ ($N_{\mathrm{DoF}}$) & $h_{\mathrm{nom}}$ & \textbf{Err.\ $k_c$ ($s_{\mathrm{div}}=8.0$)} & \textbf{Clean \%} & $K_{\mathrm{avg}}$ & Worst $\kappa_2(\widehat{\mathbf{A}})$ \\
+        \midrule
+        15 (169)     & 0.2244 & $19.31 \pm 1.53\%$ & 0\%            & 7.99 & 51.8 \\
+        22 (400)     & 0.1496 & $7.12 \pm 0.50\%$  & 90\%           & 7.90 & 80.7 \\
+        29 (729)     & 0.1122 & $3.56 \pm 0.21\%$  & \textbf{100\%} & 7.82 & 91.0 \\
+        36 (1{,}156) & 0.0898 & $1.88 \pm 0.10\%$  & \textbf{100\%} & 7.80 & 58.2 \\
+        43 (1{,}681) & 0.0748 & $1.24 \pm 0.04\%$  & \textbf{100\%} & 7.78 & 85.8 \\
+        49 (2{,}209) & 0.0654 & $1.16 \pm 0.03\%$  & \textbf{100\%} & 7.75 & 99.9 \\
+        \midrule
+        \multicolumn{2}{@{}l}{\textbf{Fitted Rate (10 seeds):}} & \multicolumn{4}{l}{$\mathbf{p = 2.38 \pm 0.07}$, range $[2.28, 2.49]$ ($s_{\mathrm{div}} = 8.0$)} \\
+        \bottomrule
+    \end{tabular}
 \end{table}
+
+Confirming statistically the single-seed $\mu_{1,h} < \mu_1$ depression identified in Section~\ref{subsubsec:s_div_sensitivity}, once mesh refinement ($N_v \ge 29$) relieves the coarse $21\times 21$ stiffening of $\te{30}/\te{03}$ observed in Table~\ref{tab:s_div_sensitivity}, operating at $s_{\mathrm{div}} = 8.0$ (matching the practical safety bound $s_{\mathrm{div}} \ge 1.5\,\lambda_{\max}/\mu_1 = 7.74$) drives \textbf{Clean \%} from $0\%$ at $N_v = 15$ and $90\%$ at $N_v = 22$ to \textbf{$100\%$ across all 10 seeds} for $N_v \ge 29$, yielding monotonic convergence to $1.16 \pm 0.03\%$ at $N_v = 49$ ($p = 2.38 \pm 0.07$, range $[2.28, 2.49]$). Across all 60 stochastic solves, Algorithm~\ref{alg:support_selection} keeps local supports uniformly compact without refinement dilation ($K_{\mathrm{avg}}$ decreases monotonically from $7.99$ to $7.75$), caps worst-case $\kappa_2(\widehat{\mathbf{A}}) \le 99.9$, and qualifies every quadrature point with zero starvation fallbacks. As a direct control confirming that grid refinement alone does not remove this shift at $s_{\mathrm{div}} = 6.0$, repeating the 10-seed campaign at $s_{\mathrm{div}}=6.0$ leaves \textbf{Clean \%} at only $0\text{--}30\%$ up to $N_v=49$, where the mean error rebounds from $1.44 \pm 0.18\%$ to $1.67 \pm 0.10\%$.
+
+\subsubsection{Smoothly Graded and Anisotropic Clouds}
+\label{subsubsec:graded_anisotropic}
+
+To test robustness against spatially non-uniform nodal densities and directional stretching on $\Omega = [0, \pi]^2$, we evaluate ten paired cloud configurations with uniformly random interior directors comparing local 6-NN spacing normalization $h_{\mathrm{local}}$~\eqref{eq:h_local_canonical} against fixed global spacing $h_{\mathrm{nom}} = \max(h_x, h_y)$ at $s_{\mathrm{div}} = 8.0$ and $K_{\max} = 24$. The smoothly graded clouds apply the hyperbolic-sine coordinate mapping $x(\xi) = \frac{\pi}{2}\bigl[1 + \sinh(\beta(2\xi - 1))/\sinh(\beta)\bigr]$ ($\xi \in [0,1]$, identically for $y$), where the dimensionless grading parameter $\beta > 0$ concentrates nodes toward the cavity center and increases the maximum-to-minimum spacing ratio (recovering a uniform lattice as $\beta \to 0$); we test $\beta = 1.5$ and $\beta = 2.0$ on $25\times 25$ clouds (ratios $2.22\times$ and $3.46\times$) as well as a refined $35\times 35$ cloud at $\beta = 1.5$ ($2.26\times$). The anisotropic clouds stretch the aspect ratio by assigning unequal nodal resolutions along $x$ and $y$, namely $2{:}1$ ($29\times 15$, $h_y = 2h_x$) and $3{:}1$ ($37\times 13$, $h_y = 3h_x$). Table~\ref{tab:graded_anisotropic_clouds} summarizes the mean cutoff error, spurious-mode count, support statistics ($K_{\mathrm{avg}}$, $K_{\max,\mathrm{used}}$, and worst-case $\kappa_2(\widehat{\mathbf{A}})$), and local $\te{11}$ field RMS error across all five pairs.
 
 \begin{table}[!htbp]
     \centering
     \small
-    \caption{Spectral accuracy, support conditioning, and modal fidelity on seven non-uniformly graded and anisotropic point clouds at $s_{\mathrm{div}} = 8.0$ ($K_{\max} = 24$, zero starvation fallbacks throughout).}
+    \caption{Spectral accuracy, support conditioning, and modal fidelity on ten paired non-uniformly graded and anisotropic point clouds ($h_{\mathrm{nom}}$ vs.\ $h_{\mathrm{local}}$) at $s_{\mathrm{div}} = 8.0$ ($K_{\max} = 24$; zero starvation fallbacks across all graded and $h_{\mathrm{local}}$ runs; $^\dagger$six fallbacks out of $6{,}480$ quadrature points).}
     \label{tab:graded_anisotropic_clouds}
     \resizebox{\columnwidth}{!}{%
         \begin{tabular}{@{} l c c c c c c c @{}}
             \toprule
             \textbf{Cloud Configuration} & $N_{\mathrm{total}}$ & Ratio $h$ & \textbf{Err.\ $k_c$ (Spur.)} & $K_{\mathrm{avg}}$ & $K_{\max,\mathrm{used}}$ & Worst $\kappa_2(\widehat{\mathbf{A}})$ & \textbf{$\te{11}$ RMS} \\
             \midrule
-            Graded $\beta=1.5$ (global $h$)      & $25\times 25$ (625)     & $2.22\times$ & 8.16\% (1)          & 8.39          & 16 & 409.2          & $3.19 \times 10^{-2}$ \\
-            \textbf{Graded $\beta=1.5$ (local $h$)} & $25\times 25$ (625)     & $2.22\times$ & \textbf{7.42\% (0)} & \textbf{7.80} & 16 & \textbf{217.1} & $2.94 \times 10^{-2}$ \\
-            Graded $\beta=2.0$ (local $h$)       & $25\times 25$ (625)     & $3.46\times$ & \textbf{9.92\% (0)} & 8.44          & 24 & 363.3          & $3.85 \times 10^{-2}$ \\
-            Graded $\beta=1.5$ fine (local $h$)  & $35\times 35$ (1{,}225) & $2.26\times$ & \textbf{2.93\% (0)} & 7.53          & 20 & 248.2          & $9.60 \times 10^{-3}$ \\
-            Aniso.\ $2{:}1$ (global $h$)         & $29\times 15$ (435)     & $2.00\times$ & 9.14\% (0)          & 10.82         & 20 & 88.0           & $2.46 \times 10^{-2}$ \\
-            Aniso.\ $2{:}1$ (local $h$)          & $29\times 15$ (435)     & $2.00\times$ & 8.13\% (1)          & 7.92          & 16 & 432.6          & $9.02 \times 10^{-2}$ \\
-            Aniso.\ $3{:}1$ (local $h$)          & $37\times 13$ (481)     & $3.00\times$ & \textbf{5.46\% (0)} & 9.12          & 24 & 437.2          & $2.72 \times 10^{-2}$ \\
+            Graded $\beta=1.5$ ($h_{\mathrm{nom}}$)                  & $25\times 25$ (625)     & $2.22\times$ & 8.16\% (1)          & 8.39          & 16 & 409.2          & $3.19 \times 10^{-2}$ \\
+            \textbf{Graded $\beta=1.5$ ($h_{\mathrm{local}}$)}      & $25\times 25$ (625)     & $2.22\times$ & \textbf{7.42\% (0)} & \textbf{7.80} & 16 & \textbf{217.1} & $2.94 \times 10^{-2}$ \\
+            Graded $\beta=2.0$ ($h_{\mathrm{nom}}$)                  & $25\times 25$ (625)     & $3.46\times$ & 11.09\% (1)         & 8.99          & 24 & 457.5          & $5.22 \times 10^{-2}$ \\
+            \textbf{Graded $\beta=2.0$ ($h_{\mathrm{local}}$)}      & $25\times 25$ (625)     & $3.46\times$ & \textbf{9.92\% (0)} & \textbf{8.44} & 24 & \textbf{363.3} & $3.85 \times 10^{-2}$ \\
+            Graded $\beta=1.5$ fine ($h_{\mathrm{nom}}$)             & $35\times 35$ (1{,}225) & $2.26\times$ & 3.22\% (0)          & 8.07          & 20 & 345.7          & $1.07 \times 10^{-2}$ \\
+            \textbf{Graded $\beta=1.5$ fine ($h_{\mathrm{local}}$)} & $35\times 35$ (1{,}225) & $2.26\times$ & \textbf{2.93\% (0)} & \textbf{7.53} & 20 & \textbf{248.2} & $9.64 \times 10^{-3}$ \\
+            \midrule
+            \textbf{Aniso.\ $2{:}1$ ($h_{\mathrm{nom}}$)}            & $29\times 15$ (435)     & $2.00\times$ & \textbf{9.14\% (0)} & 10.82         & 20 & \textbf{88.0}  & $2.46 \times 10^{-2}$ \\
+            Aniso.\ $2{:}1$ ($h_{\mathrm{local}}$)                  & $29\times 15$ (435)     & $2.00\times$ & 8.13\% (1)          & 7.92          & 16 & 432.6          & $9.02 \times 10^{-2}$ \\
+            Aniso.\ $3{:}1$ ($h_{\mathrm{nom}}$)$^\dagger$           & $37\times 13$ (481)     & $3.00\times$ & 12.96\% (1)         & 12.35         & 24 & 399.9          & $9.14 \times 10^{-2}$ \\
+            \textbf{Aniso.\ $3{:}1$ ($h_{\mathrm{local}}$)}         & $37\times 13$ (481)     & $3.00\times$ & \textbf{5.46\% (0)} & \textbf{9.12} & 24 & 437.2          & $2.72 \times 10^{-2}$ \\
             \bottomrule
         \end{tabular}%
     }
 \end{table}
 
-Critical multi-seed and anisotropic findings include:
-\begin{enumerate}
-    \item \textbf{Statistical Verification of the Disorder-Driven $s_{\mathrm{div}} = 8.0$ Requirement:} Confirming statistically the single-seed $\mu_{1,h} < \mu_1$ depression identified in Section~\ref{subsubsec:s_div_sensitivity}, once mesh refinement ($N_v \ge 29$) relieves the coarse $21\times 21$ stiffening of $\te{30}/\te{03}$ observed in Table~\ref{tab:s_div_sensitivity}, operating at $s_{\mathrm{div}} = 8.0$ (matching the practical safety bound $s_{\mathrm{div}} \ge 1.5\,\lambda_{\max}/\mu_1 = 7.74$) achieves \textbf{$100\%$ spurious-free clearance across all 10 seeds} for $N_v \ge 29$ ($90\%$ at $N_v = 22$) and monotonic statistical convergence to $1.16 \pm 0.03\%$ at $N_v = 49$ ($p = 2.38 \pm 0.07$, CI $[2.28, 2.49]$, Table~\ref{tab:espectro_cavidade_aleatoria_fina}). As a direct control confirming that grid refinement alone does not remove this shift at $s_{\mathrm{div}} = 6.0$, repeating both benchmarks (Tables~\ref{tab:espectro_cavidade_aleatoria_fina} and~\ref{tab:graded_anisotropic_clouds}) at $s_{\mathrm{div}}=6.0$ leaves clean rates at only $0\text{--}30\%$ across all 10 seeds up to $N_v=49$ (where error rebounds from $1.44 \pm 0.18\%$ to $1.67 \pm 0.10\%$) and retains $1$ spurious intruder across all seven graded and anisotropic configurations.
-    \item \textbf{Graded, Anisotropic, and $K_{\max}=24$ Protection:} On graded $\beta=1.5$ clouds ($2.22\times$ spacing ratio, Table~\ref{tab:graded_anisotropic_clouds}), local normalization $h_{\mathrm{local}}$~\eqref{eq:h_local_canonical} halves worst-case $\kappa_2(\widehat{\mathbf{A}})$ relative to fixed $h_{\mathrm{nom}}$ ($217.1$ vs.\ $409.2$) and achieves $0$ spurious modes at $s_{\mathrm{div}}=8.0$. Conversely, on the uniformly stretched $2{:}1$ anisotropic cloud ($29\times 15$, $h_y = 2h_x$), isotropic 6-NN normalization $h_{\mathrm{local}}$ is biased toward the denser $x$-spacing, inflating scaled $\hat{y}$ entries relative to fixed $h_{\mathrm{nom}} = \max(h_x,h_y)$, which elevates worst-case $\kappa_2(\widehat{\mathbf{A}})$ ($88.0 \to 432.6$) and $\te{11}$ RMS ($2.46\times 10^{-2} \to 9.02\times 10^{-2}$) and leaves one spurious mode at $s_{\mathrm{div}}=8.0$ (vs.\ $0$ with $h_{\mathrm{nom}}$); stretched aspect ratios therefore favor directionally scaled coordinates or global $h_{\max}$ scaling. Under severe $\beta=2.0$ grading ($3.46\times$ ratio) and $3{:}1$ anisotropy ($37\times 13$), capping progressive neighbor expansion at $K_{\max}=24$ prevents $\binom{K}{6}$ combinatorial blowup and eliminates all search-starvation fallbacks (zero fallbacks across all 7 cases), yielding $2.93\%$ ($35\times 35$ graded) and $5.46\%$ ($3{:}1$ anisotropic) mean $k_c$ error with zero spurious modes at $s_{\mathrm{div}} = 8.0$.
-\end{enumerate}
+Across all three smoothly graded pairs ($\beta=1.5$, $\beta=2.0$, and fine $35\times 35$ $\beta=1.5$), local normalization $h_{\mathrm{local}}$ consistently outperforms fixed $h_{\mathrm{nom}}$ across every metric: it reduces worst-case $\kappa_2(\widehat{\mathbf{A}})$ ($409.2 \to 217.1$, $457.5 \to 363.3$, and $345.7 \to 248.2$), shrinks mean support sizes $K_{\mathrm{avg}}$, improves $\te{11}$ field accuracy (reaching $9.64\times 10^{-3}$ RMS and $2.93\%$ mean $k_c$ error on the $35\times 35$ cloud), and eliminates the single spurious mode that persists under $h_{\mathrm{nom}}$ on both $25\times 25$ graded clouds with zero starvation fallbacks throughout.
+
+By contrast, the two anisotropic pairs ($2{:}1$ and $3{:}1$) expose the limits of any scalar isotropic length scale under directional stretching. On the $2{:}1$ cloud ($29\times 15$, $h_y = 2h_x$), 6-NN $h_{\mathrm{local}}$ is biased toward the denser $x$-spacing and inflates scaled $\hat{y}$ entries relative to $h_{\mathrm{nom}} = \max(h_x,h_y)$, degrading worst-case $\kappa_2(\widehat{\mathbf{A}})$ ($88.0 \to 432.6$) and $\te{11}$ RMS ($2.46\times 10^{-2} \to 9.02\times 10^{-2}$) and leaving one spurious mode (vs.\ $0$ with $h_{\mathrm{nom}}$). Under stronger $3{:}1$ anisotropy ($37\times 13$), however, fixed $h_{\mathrm{nom}} = 3h_x$ over-compresses the $\hat{x}$-coordinates, inflating $K_{\mathrm{avg}}$ to $12.35$, triggering six starvation fallbacks out of $6{,}480$ quadrature points, and degrading spectral accuracy to $12.96\%$ with $1$ spurious mode, whereas $h_{\mathrm{local}}$ bounded at $K_{\max}=24$ eliminates all fallbacks and recovers $5.46\%$ error with zero spurious modes. Strongly stretched aspect ratios therefore favor directionally scaled coordinates over either scalar isotropic choice ($h_{\mathrm{nom}}$ or 6-NN $h_{\mathrm{local}}$). Finally, consistent with the multi-seed control above, repeating all ten graded and anisotropic configurations at $s_{\mathrm{div}} = 6.0$ retains $1$ spurious intruder in every case.
 
 % ---------------------------------------------------------
 % SUBSECTION 5.8: EXTENSION TO NON-SQUARE AND CURVED GEOMETRIES
@@ -1340,7 +1353,7 @@ The expanded verification benchmarks define five clear operational boundaries fo
     \item \textbf{Background Quadrature and Runtime Overhead:} Weak integration relies on background quadrature cells ($N_g/N_{\mathrm{DoF}} \approx 10$), and combinatorial stencil assembly accounts for $\approx 97.2\%$ of clean wall-clock runtime, making pure Edge FEM $19.7\times$ faster and $12.5\times$ more memory-efficient on static structured domains (Section~\ref{subsec:convergence_comparison}). Avoiding this bottleneck requires compiled/vectorized assembly or cell-free nodal integration (SCNI \cite{chen2001stabilized}, MLPG \cite{atluri2002meshless}).
     \item \textbf{Non-Conforming Variational Error Floor on Disordered Clouds:} Even though penalty-only $\gamma_J\mathbf{K}_{\mathrm{jump}}$ is optional for homogeneous spectra and $J_t \sim \mathcal{O}(h^{3/2})$ ($p \approx 1.65$ on regular grids; $p \approx 1.23$ jittered, Section~\ref{subsubsec:jumps_and_ipdg}), unpenalized tangential jumps across $\mathcal{E}_h$ explain the sub-unitary global $H(\mathbf{curl})$ convergence rate ($p \approx 0.53$) observed in random MMS runs (Section~\ref{subsubsec:mms_driven_problem}) and cannot be eliminated without penalty locking under penalty-only $\gamma_J\mathbf{K}_{\mathrm{jump}}$ in the absence of consistent SIPG interface fluxes (Section~\ref{subsubsec:jumps_and_ipdg}); uniform mathematical error bounds for arbitrary point clouds remain open.
     \item \textbf{Safety Margin in $s_{\mathrm{div}}$ and Eigenvalue Drift:} Because discrete non-conformity lowers $\mu_{1,h} < \mu_1$, practical operation on irregular or curved clouds requires a $1.5\times$--$2.0\times$ safety margin above $\lambda_{\max}/\mu_1$, trading modest Hellmann--Feynman $k_c$ drift (typically $+1\text{--}3\%$ on refined discretizations, and up to $\approx 4\%$ on coarse clouds; Table~\ref{tab:s_div_sensitivity}) for reliable spurious-mode clearance.
-    \item \textbf{Convex Corner Search, Anisotropy, and High-Frequency Scaling:} Under $3{:}1$ anisotropy or acute corners, bounding expansion at $K_{\max}=24$ prevents combinatorial blowup while keeping zero fallbacks; strongly stretched lattices favor directional scaling over isotropic 6-NN normalization, and electrically large domains ($kh \gg 1$) still require Nyquist sampling ($h \le \lambda_{\mathrm{EM}}/10$).
+    \item \textbf{Convex Corner Search, Anisotropy, and High-Frequency Scaling:} Under $3{:}1$ anisotropy or acute corners, bounding expansion at $K_{\max}=24$ prevents combinatorial blowup while keeping zero fallbacks under $h_{\mathrm{local}}$ (whereas fixed $h_{\mathrm{nom}}$ incurs six fallbacks at $3{:}1$); strongly stretched lattices favor directional scaling over scalar isotropic normalization ($h_{\mathrm{nom}}$ or 6-NN $h_{\mathrm{local}}$), and electrically large domains ($kh \gg 1$) still require Nyquist sampling ($h \le \lambda_{\mathrm{EM}}/10$).
     \item \textbf{2D Convex/Smooth Homogeneous Benchmark Scope:} All numerical benchmarks in this work are restricted to 2D convex polygonal or $C^2$-smooth homogeneous ($\epsilon_r = \mu_r = 1$) cavities; non-convex re-entrant corners (where $X_N(\Omega) \not\hookrightarrow [H^1(\Omega)]^2$ and Costabel--Dauge weighted penalties \cite{costabel2002weighted} are needed) and heterogeneous dielectric discontinuities ($\epsilon_{r1} \neq \epsilon_{r2}$, requiring subdomain-partitioned $k$-d trees \cite{parreira2006efficient}) remain open for dedicated validation, alongside 3D $\mathcal{P}_1^3$ extensions ($N_{\mathrm{supp}} = 12$) \cite{goncalves2023vector}.
 \end{enumerate}
 
