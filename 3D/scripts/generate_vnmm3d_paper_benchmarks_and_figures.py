@@ -166,13 +166,12 @@ def run_section_5_1_equivalence():
         [0, 4, 6, 7]
     ]
 
-    # Fixed 10x10x10 = 1000 evaluation points in [0.06*pi, 0.94*pi]^3
-    pts_1d = np.linspace(0.06 * np.pi, 0.94 * np.pi, 10)
-    Xg, Yg, Zg = np.meshgrid(pts_1d, pts_1d, pts_1d, indexing="ij")
-    eval_pts = np.column_stack([Xg.ravel(), Yg.ravel(), Zg.ravel()])
+    # 1000 random interior evaluation points in [0.06*pi, 0.94*pi]^3 (avoids fixed-grid resonance at N=10)
+    rng_eval = np.random.default_rng(123)
+    eval_pts = rng_eval.uniform(0.06 * np.pi, 0.94 * np.pi, size=(1000, 3))
     E_ex_all, curl_ex_all = exact_te101_3d(eval_pts)
 
-    N_list = [3, 4, 6, 8, 10, 12, 16]
+    N_list = [5, 7, 9, 10, 14, 20, 28]
     results = []
 
     for N in N_list:
@@ -304,7 +303,6 @@ def run_section_5_1_equivalence():
         ax1.scatter(*vv, color="k", s=25)
         ax1.text(vv[0], vv[1], vv[2] - 0.09, f"$V_{idx_v+1}$", fontsize=9, fontweight="bold")
     ax1.set_title("(a) 3D Whitney Tetrahedral Element ($\\Omega_e$, 6 Edges)", fontsize=10, fontweight="bold")
-    ax1.set_xlabel("$x$ [m]", labelpad=-4); ax1.set_ylabel("$y$ [m]", labelpad=-4); ax1.set_zlabel("$z$ [m]", labelpad=-4)
     ax1.view_init(elev=22, azim=-48)
 
     ax2 = fig.add_subplot(gs[0, 1], projection="3d")
@@ -314,12 +312,11 @@ def run_section_5_1_equivalence():
         t_vec = (v_tet[j] - v_tet[i]) / np.linalg.norm(v_tet[j] - v_tet[i]) * 0.25
         col = COLOR_CRIMSON if k == 0 else COLOR_TEAL
         ax2.scatter(*mid, color=col, s=36, zorder=5)
-        ax2.quiver(mid[0], mid[1], mid[2], t_vec[0], t_vec[1], t_vec[2], color=col, linewidth=2.0, arrow_length_ratio=0.35)
+        ax2.quiver(mid[0], mid[1], mid[2], t_vec[0], t_vec[1], t_vec[2], color=col, linewidth=1.1, arrow_length_ratio=0.35)
         ax2.text(mid[0], mid[1], mid[2] + 0.05, f"$(P_{k+1},\\vec{{t}}_{k+1})$", fontsize=8.0, color=col)
     P_c = np.mean(v_tet, axis=0)
     ax2.scatter(*P_c, color="purple", marker="*", s=90, label="Eval. Point $P$")
     ax2.set_title("(b) VNMM 3D $\\mathcal{L}^1$ Support Stencil (6 Vector Nodes)", fontsize=10, fontweight="bold")
-    ax2.set_xlabel("$x$ [m]", labelpad=-4); ax2.set_ylabel("$y$ [m]", labelpad=-4); ax2.set_zlabel("$z$ [m]", labelpad=-4)
     ax2.view_init(elev=22, azim=-48)
 
     # Sample interior points of reference tetrahedron for (c) and (d)
@@ -345,19 +342,39 @@ def run_section_5_1_equivalence():
     ax3 = fig.add_subplot(gs[1, 0], projection="3d")
     ax3.add_collection3d(Poly3DCollection(faces, alpha=0.07, facecolor="gray", edgecolor="k", linewidth=0.7))
     ax3.plot([v_tet[0, 0], v_tet[1, 0]], [v_tet[0, 1], v_tet[1, 1]], [v_tet[0, 2], v_tet[1, 2]], color=COLOR_CRIMSON, lw=3.0, label="Active Edge $e_1$")
-    ax3.quiver(sample_pts[:, 0], sample_pts[:, 1], sample_pts[:, 2], W1_vecs[:, 0]*0.15, W1_vecs[:, 1]*0.15, W1_vecs[:, 2]*0.15, color=COLOR_NAVY, linewidth=1.2)
+    ax3.quiver(sample_pts[:, 0], sample_pts[:, 1], sample_pts[:, 2], W1_vecs[:, 0]*0.15, W1_vecs[:, 1]*0.15, W1_vecs[:, 2]*0.15, color=COLOR_NAVY, linewidth=0.45, arrow_length_ratio=0.48)
     ax3.set_title("(c) Tetrahedral Whitney 1-Form $\\vec{w}_1(\\mathbf{x})$", fontsize=10, fontweight="bold")
-    ax3.set_xlabel("$x$ [m]", labelpad=-4); ax3.set_ylabel("$y$ [m]", labelpad=-4); ax3.set_zlabel("$z$ [m]", labelpad=-4)
     ax3.view_init(elev=22, azim=-48)
 
     ax4 = fig.add_subplot(gs[1, 1], projection="3d")
     ax4.add_collection3d(Poly3DCollection(faces, alpha=0.07, facecolor="gray", edgecolor="k", linewidth=0.7))
     mid1 = 0.5 * (v_tet[0] + v_tet[1])
+    t1_vec = (v_tet[1] - v_tet[0]) / np.linalg.norm(v_tet[1] - v_tet[0]) * 0.25
     ax4.scatter(*mid1, color=COLOR_CRIMSON, s=55, label="Active Node $(P_1,\\vec{t}_1)$")
-    ax4.quiver(sample_pts[:, 0], sample_pts[:, 1], sample_pts[:, 2], N1_vecs[:, 0]*0.15, N1_vecs[:, 1]*0.15, N1_vecs[:, 2]*0.15, color=COLOR_TEAL, linewidth=1.2)
+    ax4.quiver(mid1[0], mid1[1], mid1[2], t1_vec[0], t1_vec[1], t1_vec[2], color=COLOR_CRIMSON, linewidth=1.1, arrow_length_ratio=0.35)
+    ax4.quiver(sample_pts[:, 0], sample_pts[:, 1], sample_pts[:, 2], N1_vecs[:, 0]*0.15, N1_vecs[:, 1]*0.15, N1_vecs[:, 2]*0.15, color=COLOR_TEAL, linewidth=0.45, arrow_length_ratio=0.48)
     ax4.set_title("(d) Normalized VNMM 3D $\\mathcal{L}^1$ Basis $\\vec{N}_1(\\mathbf{x})/L_1$", fontsize=10, fontweight="bold")
-    ax4.set_xlabel("$x$ [m]", labelpad=-4); ax4.set_ylabel("$y$ [m]", labelpad=-4); ax4.set_zlabel("$z$ [m]", labelpad=-4)
     ax4.view_init(elev=22, azim=-48)
+
+    ticks_3d = [0.25, 0.50, 0.75, 1.00]
+    for ax_sub in (ax1, ax2, ax3, ax4):
+        ax_sub.set_xlim(0.05, 1.15)
+        ax_sub.set_ylim(0.05, 1.10)
+        ax_sub.set_zlim(0.05, 1.10)
+        ax_sub.set_xticks(ticks_3d)
+        ax_sub.set_yticks(ticks_3d)
+        ax_sub.set_zticks(ticks_3d)
+        ax_sub.tick_params(axis="x", pad=-4)
+        ax_sub.tick_params(axis="y", pad=-4)
+        ax_sub.tick_params(axis="z", pad=-1)
+        for lbl in ax_sub.get_xticklabels():
+            lbl.set_rotation(55)
+            lbl.set_horizontalalignment("right")
+            lbl.set_verticalalignment("top")
+        for lbl in ax_sub.get_yticklabels():
+            lbl.set_rotation(-55)
+            lbl.set_horizontalalignment("left")
+            lbl.set_verticalalignment("top")
 
     save_fig(fig, "fig1_dual_equivalence_3d")
 
@@ -404,29 +421,44 @@ def run_section_5_1_equivalence():
     save_fig(fig3, "fig3_conforming_tetrahedral_mesh_3d")
 
     # Generate Figure 4: Log-log convergence of VNMM 3D L1 vs 3D Whitney EFEM
+    import matplotlib.ticker as mticker
+    def _fmt_sci(val):
+        mant, exp = f"{val:.1e}".split("e")
+        return f"{mant} \\times 10^{{{int(exp)}}}"
+
     fig4, (ax_a, ax_b) = plt.subplots(2, 1, figsize=(6.2, 6.8))
     ax_a.loglog(h_arr, [r["rms_E_vnmm"] for r in results], "o-", color=COLOR_NAVY, label=f"VNMM 3D $\\mathcal{{L}}^1$ (6 nodes): $\\mathcal{{O}}(h^{{{slope_E:.2f}}})$")
     ax_a.loglog(h_arr, [r["rms_E_efem"] for r in results], "s--", color=COLOR_CRIMSON, fillstyle="none", markersize=8, label=f"3D Whitney EFEM (6 edges): $\\mathcal{{O}}(h^{{{slope_E:.2f}}})$")
     ref_E = results[0]["rms_E_vnmm"] * (h_arr / h_arr[0]) ** 1.0
     ax_a.loglog(h_arr, ref_E, ":", color=COLOR_GRAY, label="Theoretical $\\mathcal{O}(h^1)$ slope")
-    ax_a.set_xlabel("Characteristic Average Edge Length $h_{\\mathrm{avg}}$ [m]")
+    ax_a.set_xlabel("Characteristic Average Mesh Size $h_{\\mathrm{avg}}$ [m]")
     ax_a.set_ylabel("Electric Field Error $\\|\\vec{E}-\\vec{E}^h\\|_{\\mathrm{RMS}}$")
     ax_a.set_title("(a) 3D Electric Field Convergence ($\\vec{E}$)", fontweight="bold")
+    ax_a.set_xlim(0.095, 1.05)
+    ax_a.set_xticks([0.1, 1.0])
+    ax_a.xaxis.set_minor_formatter(mticker.NullFormatter())
+    ax_a.set_yticks([0.1])
+    ax_a.yaxis.set_minor_formatter(mticker.NullFormatter())
     ax_a.grid(True, which="both")
     ax_a.legend(loc="upper left")
-    ax_a.text(0.42, 0.14, f"Machine Precision Identity:\n$\\|\\vec{{E}}^{{\\mathrm{{VNMM}}}}-\\vec{{E}}^{{\\mathrm{{EFEM}}}}\\|_{{\\mathrm{{RMS}}}} \\leq {max_diff_E:.1e}$",
+    ax_a.text(0.40, 0.14, f"Machine Precision Identity:\n$\\|\\vec{{E}}^{{\\mathrm{{VNMM}}}}-\\vec{{E}}^{{\\mathrm{{EFEM}}}}\\|_{{\\mathrm{{RMS}}}} \\leq {_fmt_sci(max_diff_E)}$",
               transform=ax_a.transAxes, fontsize=8.8, bbox=dict(boxstyle="round,pad=0.35", facecolor="#eef6ff", edgecolor=COLOR_NAVY))
 
     ax_b.loglog(h_arr, [r["rms_c_vnmm"] for r in results], "o-", color=COLOR_NAVY, label=f"VNMM 3D $\\mathcal{{L}}^1$ (6 nodes): $\\mathcal{{O}}(h^{{{slope_c:.2f}}})$")
     ax_b.loglog(h_arr, [r["rms_c_efem"] for r in results], "^--", color=COLOR_TEAL, fillstyle="none", markersize=8, label=f"3D Whitney EFEM (6 edges): $\\mathcal{{O}}(h^{{{slope_c:.2f}}})$")
     ref_c = results[0]["rms_c_vnmm"] * (h_arr / h_arr[0]) ** slope_c
     ax_b.loglog(h_arr, ref_c, ":", color=COLOR_GRAY, label=f"Fitted slope $\\approx \\mathcal{{O}}(h^{{{slope_c:.2f}}})$")
-    ax_b.set_xlabel("Characteristic Average Edge Length $h_{\\mathrm{avg}}$ [m]")
+    ax_b.set_xlabel("Characteristic Average Mesh Size $h_{\\mathrm{avg}}$ [m]")
     ax_b.set_ylabel("3D Curl Error $\\|\\nabla\\times\\vec{E}-\\nabla\\times\\vec{E}^h\\|_{\\mathrm{RMS}}$")
     ax_b.set_title("(b) 3D Curl Vector Operator Convergence ($\\nabla\\times\\vec{E}$)", fontweight="bold")
+    ax_b.set_xlim(0.095, 1.05)
+    ax_b.set_xticks([0.1, 1.0])
+    ax_b.xaxis.set_minor_formatter(mticker.NullFormatter())
+    ax_b.set_yticks([0.1])
+    ax_b.yaxis.set_minor_formatter(mticker.NullFormatter())
     ax_b.grid(True, which="both")
     ax_b.legend(loc="upper left")
-    ax_b.text(0.40, 0.14, f"Identical 3D Curl Vectors:\n$\\|(\\nabla\\times\\vec{{E}})^{{\\mathrm{{VNMM}}}}-(\\nabla\\times\\vec{{E}})^{{\\mathrm{{EFEM}}}}\\|_{{\\mathrm{{RMS}}}} \\leq {max_diff_c:.1e}$",
+    ax_b.text(0.38, 0.14, f"Identical 3D Curl Vectors:\n$\\|(\\nabla\\times\\vec{{E}})^{{\\mathrm{{VNMM}}}}-(\\nabla\\times\\vec{{E}})^{{\\mathrm{{EFEM}}}}\\|_{{\\mathrm{{RMS}}}} \\leq {_fmt_sci(max_diff_c)}$",
               transform=ax_b.transAxes, fontsize=8.8, bbox=dict(boxstyle="round,pad=0.35", facecolor="#eefaf6", edgecolor=COLOR_TEAL))
     fig4.tight_layout()
     save_fig(fig4, "fig4_efem_vs_vnmm_l1_3d")
@@ -555,84 +587,104 @@ def run_section_5_2_point_clouds():
 def run_section_5_3_conditioning():
     print("\n--- Running Section 5.3: 3D Stencil Conditioning & Qualification Sensitivity ---")
     # Generate Figure 2: 3D Singularity Configurations & Support Qualification
-    fig2 = plt.figure(figsize=(8.6, 5.6))
-    gs2 = fig2.add_gridspec(2, 3, hspace=0.35, wspace=0.25)
+    fig2 = plt.figure(figsize=(11.4, 5.6))
+    gs2 = fig2.add_gridspec(2, 4, hspace=0.36, wspace=0.22, left=0.02, right=0.98, top=0.92, bottom=0.04)
 
     titles_2 = [
-        "(a) Global 3D Parallelism ($\\vec{t}_1 \\parallel \\dots \\parallel \\vec{t}_6$)",
+        "(a) Global 3D Parallelism ($\\vec{t}_1 \\parallel \\dots \\parallel \\vec{t}_{12}$)",
         "(b) Coplanar Directors ($\\vec{t}_k \\cdot \\hat{n}_p = 0$)",
         "(c) Concurrent Lines at $P_c \\in \\mathbb{R}^3$",
         "(d) Coplanar Nodes ($\\mathrm{Vol}(T) = 0$)",
-        "(e) 3D Null-Space Manifold $\\det(\\mathbf{A})=0$",
-        "(f) Qualified 12-Node 3D Stencil ($|\\det(\\widehat{\\mathbf{A}})| \\geq \\widehat{\\mathrm{Tol}}$)"
+        "(e) 3D Null-Space Manifold ($\\det(\\mathbf{A})=0$)",
+        "(f) Sub-Stencil Coplanarity ($\\vec{e}_x$ on $\\Pi_x$)",
+        "(g) Qualified 12-Node Stencil ($|\\det(\\widehat{\\mathbf{A}})| \\geq \\widehat{\\mathrm{Tol}}$)"
     ]
     np.random.seed(7)
-    pts6 = np.array([[0.2, 0.2, 0.2], [0.8, 0.2, 0.3], [0.3, 0.8, 0.2], [0.5, 0.5, 0.9], [0.8, 0.8, 0.5], [0.2, 0.5, 0.7]])
+    pts12 = np.random.uniform(0.15, 0.85, size=(12, 3))
 
-    # (a) Parallel
+    # (a) Parallel (12 nodes)
     ax = fig2.add_subplot(gs2[0, 0], projection="3d")
-    ax.scatter(pts6[:, 0], pts6[:, 1], pts6[:, 2], color=COLOR_CRIMSON, s=30)
-    for p in pts6:
-        ax.quiver(p[0], p[1], p[2], 0, 0, 0.3, color=COLOR_CRIMSON, lw=1.6)
-    ax.set_title(titles_2[0], fontsize=8.8, fontweight="bold")
+    ax.scatter(pts12[:, 0], pts12[:, 1], pts12[:, 2], color=COLOR_CRIMSON, s=26)
+    for p in pts12:
+        ax.quiver(p[0], p[1], p[2], 0, 0, 0.26, color=COLOR_CRIMSON, lw=1.4)
+    ax.set_title(titles_2[0], fontsize=8.4, fontweight="bold")
     ax.set_xlim(0, 1); ax.set_ylim(0, 1); ax.set_zlim(0, 1.1)
     ax.set_xticklabels([]); ax.set_yticklabels([]); ax.set_zticklabels([])
 
-    # (b) Coplanar directors
+    # (b) Coplanar directors (12 nodes)
     ax = fig2.add_subplot(gs2[0, 1], projection="3d")
-    ax.scatter(pts6[:, 0], pts6[:, 1], pts6[:, 2], color=COLOR_AMBER, s=30)
-    for k, p in enumerate(pts6):
-        ang = k * np.pi / 3
-        ax.quiver(p[0], p[1], p[2], 0.28*np.cos(ang), 0.28*np.sin(ang), 0.0, color=COLOR_AMBER, lw=1.6)
-    ax.set_title(titles_2[1], fontsize=8.8, fontweight="bold")
+    ax.scatter(pts12[:, 0], pts12[:, 1], pts12[:, 2], color=COLOR_AMBER, s=26)
+    for k, p in enumerate(pts12):
+        ang = k * np.pi / 6
+        ax.quiver(p[0], p[1], p[2], 0.25*np.cos(ang), 0.25*np.sin(ang), 0.0, color=COLOR_AMBER, lw=1.4)
+    ax.set_title(titles_2[1], fontsize=8.4, fontweight="bold")
     ax.set_xlim(0, 1); ax.set_ylim(0, 1); ax.set_zlim(0, 1.1)
     ax.set_xticklabels([]); ax.set_yticklabels([]); ax.set_zticklabels([])
 
-    # (c) Concurrent at Pc
+    # (c) Concurrent at Pc (12 nodes)
     ax = fig2.add_subplot(gs2[0, 2], projection="3d")
     Pc = np.array([0.5, 0.5, 0.5])
-    ax.scatter(*Pc, color="k", marker="X", s=70)
-    ax.scatter(pts6[:, 0], pts6[:, 1], pts6[:, 2], color=COLOR_CRIMSON, s=30)
-    for p in pts6:
-        v = (Pc - p) / np.linalg.norm(Pc - p) * 0.3
-        ax.quiver(p[0], p[1], p[2], v[0], v[1], v[2], color=COLOR_CRIMSON, lw=1.6)
-    ax.set_title(titles_2[2], fontsize=8.8, fontweight="bold")
+    ax.scatter(*Pc, color="k", marker="X", s=65)
+    ax.scatter(pts12[:, 0], pts12[:, 1], pts12[:, 2], color=COLOR_CRIMSON, s=26)
+    for p in pts12:
+        v = (Pc - p) / max(np.linalg.norm(Pc - p), 1e-6) * 0.25
+        ax.quiver(p[0], p[1], p[2], v[0], v[1], v[2], color=COLOR_CRIMSON, lw=1.4)
+    ax.set_title(titles_2[2], fontsize=8.4, fontweight="bold")
     ax.set_xlim(0, 1); ax.set_ylim(0, 1); ax.set_zlim(0, 1.1)
     ax.set_xticklabels([]); ax.set_yticklabels([]); ax.set_zticklabels([])
 
-    # (d) Coplanar nodes z=0.5
-    ax = fig2.add_subplot(gs2[1, 0], projection="3d")
+    # (d) Coplanar nodes z=0.5 (12 nodes)
+    ax = fig2.add_subplot(gs2[0, 3], projection="3d")
     xx, yy = np.meshgrid([0.1, 0.9], [0.1, 0.9])
     ax.plot_surface(xx, yy, 0.5*np.ones_like(xx), alpha=0.2, color=COLOR_CRIMSON)
-    pts_flat = pts6.copy(); pts_flat[:, 2] = 0.5
-    ax.scatter(pts_flat[:, 0], pts_flat[:, 1], pts_flat[:, 2], color=COLOR_CRIMSON, s=30)
+    pts_flat = pts12.copy(); pts_flat[:, 2] = 0.5
+    ax.scatter(pts_flat[:, 0], pts_flat[:, 1], pts_flat[:, 2], color=COLOR_CRIMSON, s=26)
     for k, p in enumerate(pts_flat):
-        ax.quiver(p[0], p[1], p[2], 0.2*((k%2)*2-1), 0.2*(((k+1)%2)*2-1), 0.2, color=COLOR_NAVY, lw=1.5)
-    ax.set_title(titles_2[3], fontsize=8.8, fontweight="bold")
+        ax.quiver(p[0], p[1], p[2], 0.18*((k%2)*2-1), 0.18*(((k+1)%2)*2-1), 0.18, color=COLOR_NAVY, lw=1.4)
+    ax.set_title(titles_2[3], fontsize=8.4, fontweight="bold")
     ax.set_xlim(0, 1); ax.set_ylim(0, 1); ax.set_zlim(0, 1.1)
     ax.set_xticklabels([]); ax.set_yticklabels([]); ax.set_zticklabels([])
 
-    # (e) Orthogonal to affine vortex field [-y, x, 0]
-    ax = fig2.add_subplot(gs2[1, 1], projection="3d")
-    ax.scatter(pts6[:, 0], pts6[:, 1], pts6[:, 2], color=COLOR_AMBER, s=30)
-    for p in pts6:
+    # (e) Orthogonal to affine vortex field [-y, x, 0] (12 nodes)
+    ax = fig2.add_subplot(gs2[1, 0], projection="3d")
+    ax.scatter(pts12[:, 0], pts12[:, 1], pts12[:, 2], color=COLOR_AMBER, s=26)
+    for p in pts12:
         r_vec = np.array([p[0] - 0.5, p[1] - 0.5, 0.0])
-        r_vec = r_vec / max(np.linalg.norm(r_vec), 1e-6) * 0.28
-        ax.quiver(p[0], p[1], p[2], r_vec[0], r_vec[1], r_vec[2], color=COLOR_AMBER, lw=1.6)
-    ax.set_title(titles_2[4], fontsize=8.8, fontweight="bold")
+        r_vec = r_vec / max(np.linalg.norm(r_vec), 1e-6) * 0.25
+        ax.quiver(p[0], p[1], p[2], r_vec[0], r_vec[1], r_vec[2], color=COLOR_AMBER, lw=1.4)
+    ax.set_title(titles_2[4], fontsize=8.4, fontweight="bold")
     ax.set_xlim(0, 1); ax.set_ylim(0, 1); ax.set_zlim(0, 1.1)
     ax.set_xticklabels([]); ax.set_yticklabels([]); ax.set_zticklabels([])
 
-    # (f) Admissible 12-node 3D stencil
+    # (f) Component-wise sub-stencil coplanarity (12 nodes: 4 e_x on z=0.5, 4 e_y + 4 e_z off-plane)
+    ax = fig2.add_subplot(gs2[1, 1], projection="3d")
+    xx_f, yy_f = np.meshgrid([0.1, 0.9], [0.1, 0.9])
+    ax.plot_surface(xx_f, yy_f, 0.5*np.ones_like(xx_f), alpha=0.18, color=COLOR_CRIMSON)
+    pts_ex = np.array([[0.2, 0.2, 0.5], [0.8, 0.2, 0.5], [0.25, 0.8, 0.5], [0.78, 0.75, 0.5]])
+    pts_other = np.array([
+        [0.22, 0.28, 0.16], [0.76, 0.32, 0.84], [0.28, 0.72, 0.86], [0.72, 0.78, 0.16],
+        [0.45, 0.20, 0.82], [0.55, 0.80, 0.20], [0.18, 0.55, 0.78], [0.82, 0.48, 0.22]
+    ])
+    ax.scatter(pts_ex[:, 0], pts_ex[:, 1], pts_ex[:, 2], color=COLOR_CRIMSON, s=26)
+    for p in pts_ex:
+        ax.quiver(p[0], p[1], p[2], 0.24, 0, 0, color=COLOR_CRIMSON, lw=1.4)
+    ax.scatter(pts_other[:, 0], pts_other[:, 1], pts_other[:, 2], color=COLOR_TEAL, s=24)
+    for k, p in enumerate(pts_other):
+        dv = np.array([0, 0.24, 0]) if k % 2 == 0 else np.array([0, 0, 0.24])
+        ax.quiver(p[0], p[1], p[2], dv[0], dv[1], dv[2], color=COLOR_NAVY, lw=1.3)
+    ax.set_title(titles_2[5], fontsize=8.4, fontweight="bold")
+    ax.set_xlim(0, 1); ax.set_ylim(0, 1); ax.set_zlim(0, 1.1)
+    ax.set_xticklabels([]); ax.set_yticklabels([]); ax.set_zticklabels([])
+
+    # (g) Admissible 12-node 3D stencil
     ax = fig2.add_subplot(gs2[1, 2], projection="3d")
-    pts12 = np.random.uniform(0.15, 0.85, size=(12, 3))
-    ax.scatter(pts12[:, 0], pts12[:, 1], pts12[:, 2], color=COLOR_TEAL, s=30)
+    ax.scatter(pts12[:, 0], pts12[:, 1], pts12[:, 2], color=COLOR_TEAL, s=26)
     ax.scatter(0.5, 0.5, 0.5, color="purple", marker="*", s=95)
-    dirs3 = [np.array([0.26, 0, 0]), np.array([0, 0.26, 0]), np.array([0, 0, 0.26])]
+    dirs3 = [np.array([0.24, 0, 0]), np.array([0, 0.24, 0]), np.array([0, 0, 0.24])]
     for k, p in enumerate(pts12):
         dv = dirs3[k % 3]
-        ax.quiver(p[0], p[1], p[2], dv[0], dv[1], dv[2], color=COLOR_NAVY, lw=1.5)
-    ax.set_title(titles_2[5], fontsize=8.8, fontweight="bold")
+        ax.quiver(p[0], p[1], p[2], dv[0], dv[1], dv[2], color=COLOR_NAVY, lw=1.4)
+    ax.set_title(titles_2[6], fontsize=8.4, fontweight="bold")
     ax.set_xlim(0, 1); ax.set_ylim(0, 1); ax.set_zlim(0, 1.1)
     ax.set_xticklabels([]); ax.set_yticklabels([]); ax.set_zticklabels([])
 
@@ -1193,11 +1245,11 @@ def run_section_5_5_to_5_7_cavity():
     ax_b.set_xticklabels(m_labels, fontsize=8.5)
     ax_b.set_ylabel("Discrete Eigenvalue $\\lambda = k_0^2$")
     ax_b.set_ylim(0, 6.8)
-    ax_b.set_title("(b) Div-Curl Regularized 3D Formulation ($s_{\\mathrm{div}} = 6.0$): Purified Operational Spectrum", fontweight="bold")
+    ax_b.set_title("(b) Div-Curl Regularized 3D Formulation ($s_{\\mathrm{div}} = 6.0$): Out-of-Band Spurious Modes", fontweight="bold")
     ax_b.legend(loc="upper left")
     ax_b.grid(True, axis="y")
     mean_kc_b = float(np.mean([m["err_kc"] for m in table8_modes]))
-    ax_b.text(0.38, 0.56, f"Zero Spurious Modes in $\\Lambda_{{\\mathrm{{op}}}} = (0, 6.0]$:\nLowest spurious $\\lambda_{{\\mathrm{{spur}}}} \\approx 3.0 s_{{\\mathrm{{div}}}} = 18.0 > 6.0$\nMean $k_c$ error across 11 modes = {mean_kc_b:.2f}%",
+    ax_b.text(0.36, 0.56, f"Spurious Modes Out of Band $\\Lambda_{{\\mathrm{{op}}}} = (0, 6.0]$:\nLowest spurious $\\lambda_{{\\mathrm{{spur}}}} \\approx 3.0 s_{{\\mathrm{{div}}}} = 18.0 > 6.0$\nMean $k_c$ error across 11 modes = {mean_kc_b:.2f}%",
               transform=ax_b.transAxes, fontsize=8.5, bbox=dict(boxstyle="round,pad=0.35", facecolor="#eefaf6", edgecolor=COLOR_TEAL))
 
     fig7.tight_layout()
@@ -1207,12 +1259,13 @@ def run_section_5_5_to_5_7_cavity():
     # (A) Cubic Cavity [0, pi]^3: 3D Edge FEM vs VNMM 3D Regular (1 DoF/node) vs VNMM 3D Irregular (15% jitter, 1 DoF/node)
     print("\n--- Running Section 5.6 & 5.7: Multi-Level 3D Cavity Convergence (Edge FEM vs VNMM Regular & Irregular) ---")
     levels_cube = [7, 9, 11, 13, 15]
+    efem_levels = [4, 5, 6, 7, 8]  # Matching DoFs: [117, 316, 665, 1206, 1981] vs VNMM [125, 343, 729, 1331, 2197]
     cube_conv = []
     support_cost_table = []
 
     for idx_lvl, N in enumerate(levels_cube):
-        # 1. 3D Edge FEM on matching N_fem
-        N_fem = max(4, N - 3)
+        # 1. 3D Edge FEM on closest DoF-matched N_fem
+        N_fem = efem_levels[idx_lvl]
         ev_fem, dofs_fem = solve_3d_tet_edge_fem_cavity(N_fem, Lx=np.pi, Ly=np.pi, Lz=np.pi, num_modes=5)
         ex5_kc = np.array([np.sqrt(2.0), np.sqrt(2.0), np.sqrt(2.0), np.sqrt(3.0), np.sqrt(3.0)])
         err_fem_kc = float(np.mean(np.abs(np.sqrt(ev_fem[:5]) - ex5_kc) / ex5_kc * 100.0))
@@ -1321,9 +1374,20 @@ def run_section_5_5_to_5_7_cavity():
         cube_conv.append(row_c)
         print(f"  N={N:2d} (DoFs={dofs_vnmm:4d}): EFEM={err_fem_kc:.2f}% | VNMM_Reg={err_vnmm_reg_kc:.2f}% | VNMM_Irr={err_vnmm_irr_kc:.2f}% | t={t_ass:.2f}s")
 
-    # Also include the Rectangular PEC Cavity (a=1.00, b=0.50, c=0.75 cm) from Section 6.2 of the thesis!
-    from scripts.cavity_convergence_analysis_3d import run_cavity_convergence_analysis_3d
-    rect_res = run_cavity_convergence_analysis_3d(grid_sizes=[5, 7, 9, 11], Lx=1.00, Ly=0.50, Lz=0.75, s_div=2.0, verbose=False)
+    # Also include the Rectangular PEC Cavity (a=1.00, b=0.50, c=0.75 cm)
+    from src.eigen_solver_cavity_3d import solve_cavity_eigenvalues_3d
+    rect_levels = []
+    for Nr in [5, 7, 9, 11]:
+        r_rect = solve_cavity_eigenvalues_3d(
+            Nx=Nr, Ny=Nr, Nz=Nr, Lx=1.00, Ly=0.50, Lz=0.75,
+            num_eigenvalues=8, s_div=2.0, points_per_dir=2, support_mode="gauss_point"
+        )
+        rect_levels.append({
+            "N": Nr,
+            "active_dofs": r_rect["active_dofs"],
+            "mean_rel_error_kc_pct": r_rect["mean_error_kc_pct"],
+        })
+    rect_res = {"levels": rect_levels}
 
     # Generate Figure 8: VNMM 3D vs 3D Edge FEM Convergence
     fig8, (ax_a, ax_b) = plt.subplots(2, 1, figsize=(6.2, 6.8))
@@ -1360,21 +1424,67 @@ def run_section_5_5_to_5_7_cavity():
     fig8.tight_layout()
     save_fig(fig8, "fig8_vnmm_vs_efem_cavity_convergence_3d")
 
+    # Also evaluate larger perturbations for Section 5.7 (25% jitter + sigma=0.15, and 25% jitter + random S^2 directors)
+    err_irr_25_15 = []
+    err_irr_25_rand = []
+    for N in levels_cube:
+        for mode_tag, target_list in [("sig15", err_irr_25_15), ("rand", err_irr_25_rand)]:
+            coords_p, vecs_p, bnd_p = generate_cavity_mesh_3d(
+                Nx=N, Ny=N, Nz=N, Lx=np.pi, Ly=np.pi, Lz=np.pi, interior_type="cartesian", jitter_frac=0.25, seed=42
+            )
+            rng_p = np.random.default_rng(42 + N)
+            idx_p_i = np.where(~bnd_p)[0]
+            if mode_tag == "sig15":
+                for ii in idx_p_i:
+                    vp = vecs_p[ii] + rng_p.normal(0.0, 0.15, size=3)
+                    vecs_p[ii] = vp / np.linalg.norm(vp)
+            else:
+                vr = rng_p.normal(size=(len(idx_p_i), 3))
+                vr /= np.linalg.norm(vr, axis=1, keepdims=True)
+                vecs_p[idx_p_i] = vr
+            _, M_p, Kc_p, Kd_p = assemble_vnmm_matrices_3d(
+                coords_p, vecs_p, basis="P1", s_div=6.0,
+                Ncx=N-1, Ncy=N-1, Ncz=N-1, Lx=np.pi, Ly=np.pi, Lz=np.pi,
+                points_per_dir=2, support_mode="cell_center", sri_div=True, return_components=True
+            )
+            K_p_red = (Kc_p + 6.0 * Kd_p)[idx_p_i, :][:, idx_p_i]
+            M_p_red = M_p[idx_p_i, :][:, idx_p_i]
+            Kc_p_red = Kc_p[idx_p_i, :][:, idx_p_i]
+            Kd_p_red = Kd_p[idx_p_i, :][:, idx_p_i]
+            ev_p, vec_p = eigsh(K_p_red, k=15, M=M_p_red, sigma=1.5, which="LM")
+            ord_p = np.argsort(np.real(ev_p))
+            ev_p = np.real(ev_p[ord_p]); vec_p = np.real(vec_p[:, ord_p])
+            phys_p = []
+            for m in range(len(ev_p)):
+                v = vec_p[:, m]
+                ec = float(v.T @ (Kc_p_red @ v)); ed = float(v.T @ (Kd_p_red @ v))
+                if ed / max(ec, 1e-12) < 0.25 and ev_p[m] > 1.2:
+                    phys_p.append(ev_p[m])
+            if len(phys_p) < 5:
+                phys_p = list(ev_p[:5])
+            target_list.append(float(np.mean(np.abs(np.sqrt(phys_p[:5]) - ex5_kc) / ex5_kc * 100.0)))
+
     # Generate Figure 9: Regular vs Irregular 3D Point Cloud Spectral Convergence
     fig9, (ax_a, ax_b) = plt.subplots(2, 1, figsize=(6.2, 6.8))
     err_irr = [r["err_vnmm_irr_kc"] for r in cube_conv]
     slope_irr = float(np.polyfit(np.log(h_v), np.log(err_irr), 1)[0])
+    slope_irr_25_15 = float(np.polyfit(np.log(h_v), np.log(err_irr_25_15), 1)[0])
+    slope_irr_25_rand = float(np.polyfit(np.log(h_v), np.log(err_irr_25_rand), 1)[0])
 
-    ax_a.loglog(dofs_v, err_v, "o-", color=COLOR_NAVY, label="Pure VNMM 3D: Regular 3-Color Lattice")
-    ax_a.loglog(dofs_v, err_irr, "s-", color=COLOR_CRIMSON, label="Pure VNMM 3D: Irregular 3D Cloud (Spatial + Angular Jitter)")
+    ax_a.loglog(dofs_v, err_v, "o-", color=COLOR_NAVY, label="Regular 3-Color Lattice")
+    ax_a.loglog(dofs_v, err_irr, "s-", color=COLOR_TEAL, label="Irregular ($10\\%$ jitter, $\\sigma_t = 0.04$)")
+    ax_a.loglog(dofs_v, err_irr_25_15, "^--", color=COLOR_AMBER, label="Irregular ($25\\%$ jitter, $\\sigma_t = 0.15$)")
+    ax_a.loglog(dofs_v, err_irr_25_rand, "d-.", color=COLOR_CRIMSON, label="Irregular ($25\\%$ jitter, random $S^2$ directors)")
     ax_a.set_xlabel("Number of Active Degrees of Freedom ($N_{\\mathrm{DoF}}$)")
     ax_a.set_ylabel("Mean Relative Error in $k_c$ (%)")
     ax_a.set_title("(a) 3D Cavity Spectral Convergence: Regular vs. Irregular Point Clouds", fontweight="bold")
     ax_a.grid(True, which="both")
-    ax_a.legend(loc="upper right")
+    ax_a.legend(loc="lower left", fontsize=8.3)
 
-    ax_b.loglog(h_v, err_v, "o-", color=COLOR_NAVY, label=f"Regular 3D Lattice: $\\mathcal{{O}}(h_{{\\mathrm{{DoF}}}}^{{{slope_vnmm:.2f}}})$")
-    ax_b.loglog(h_v, err_irr, "s-", color=COLOR_CRIMSON, label=f"Irregular 3D Point Cloud: $\\mathcal{{O}}(h_{{\\mathrm{{DoF}}}}^{{{slope_irr:.2f}}})$")
+    ax_b.loglog(h_v, err_v, "o-", color=COLOR_NAVY, label=f"Regular 3-Color: $\\mathcal{{O}}(h_{{\\mathrm{{DoF}}}}^{{{slope_vnmm:.2f}}})$")
+    ax_b.loglog(h_v, err_irr, "s-", color=COLOR_TEAL, label=f"$10\\%$ jitter, $\\sigma_t=0.04$: $\\mathcal{{O}}(h_{{\\mathrm{{DoF}}}}^{{{slope_irr:.2f}}})$")
+    ax_b.loglog(h_v, err_irr_25_15, "^--", color=COLOR_AMBER, label=f"$25\\%$ jitter, $\\sigma_t=0.15$: $\\mathcal{{O}}(h_{{\\mathrm{{DoF}}}}^{{{slope_irr_25_15:.2f}}})$")
+    ax_b.loglog(h_v, err_irr_25_rand, "d-.", color=COLOR_CRIMSON, label=f"$25\\%$ jitter, random $S^2$: $\\mathcal{{O}}(h_{{\\mathrm{{DoF}}}}^{{{slope_irr_25_rand:.2f}}})$")
     ax_b.loglog(h_v, err_v[0] * (h_v / h_v[0]) ** 2.0, ":", color=COLOR_GRAY, label="Reference $\\mathcal{O}(h_{\\mathrm{DoF}}^2)$ slope")
     ax_b.set_xlabel("Characteristic 3D DoF Spacing $h_{\\mathrm{DoF}} = (|\\Omega|/N_{\\mathrm{DoF}})^{1/3}$ [m]")
     ax_b.set_ylabel("Mean Relative Error in $k_c$ (%)")

@@ -53,11 +53,11 @@
             country={Brazil}}
 
 \begin{abstract}
-Solving the three-dimensional (3D) vector Helmholtz and curl-curl Maxwell equations on unstructured point clouds without global tetrahedral mesh generation remains a major challenge in computational electromagnetics (CEM). Conventional scalar meshless methods that interpolate Cartesian components $(E_x, E_y, E_z)$ independently violate tangential continuity across material and Perfectly Electric Conducting (PEC) boundaries and suffer from severe spectral pollution by spurious non-physical gradient modes. Conversely, migrating from 2D to 3D exposes the Vector Nodal Meshless Method (VNMM) to two critical mathematical and algorithmic bottlenecks. First, the classical 6-node incomplete 3D linear vector basis $\mathcal{L}^1$---which mimics the six edge degrees of freedom of a N\'{e}d\'{e}lec tetrahedral element---controls only the 3 antisymmetric curl components of the 9-parameter 3D spatial Jacobian tensor $\mathbf{J} = \nabla\vec{E}$, leaving the 6 symmetric strain and divergence components unconstrained. On arbitrary 3D point clouds with disordered nodal directors, these six unmodeled derivative modes cross-couple into the curl channels, causing catastrophic $\mathcal{O}(1)$ derivative aliasing and non-convergence of the discrete 3D curl operator. Second, restoring full first-order polynomial completeness in $\mathbb{R}^3$ requires a 12-parameter affine vector space $\mathcal{P}^1 = (\mathcal{P}_1(\mathbb{R}^3))^3$, for which brute-force combinatorial stencil qualification across a $K=24$ nearest-neighbor $k$-d tree pool entails $\binom{24}{12} = 2{,}704{,}156$ determinant evaluations per quadrature point, while raw dimensional determinants collapse as $\det(\mathbf{A}) \sim \mathcal{O}(h^9)$ under grid refinement. This paper establishes a complete, mathematically rigorous 3D stabilized VNMM formulation that resolves these obstacles while preserving a strictly scalar single-degree-of-freedom ($e_i = \vec{E}(P_i)\cdot\vec{t}_i$, 1 DoF/node) architecture: (i) we prove a constructive 3D Local Dual Equivalence Theorem showing that the 6-node $\mathcal{L}^1$ VNMM basis is point-wise identical to 3D tetrahedral Whitney 1-forms when evaluated on a dual conforming tetrahedral topology, and analytically derive the $\mathcal{O}(1)$ curl aliasing mechanism on general 3D clouds; (ii) we introduce a complete 12-node 3D polynomial basis $\mathcal{P}^1$ paired with a scale-invariant dimensionless placement matrix $\widehat{\mathbf{A}} \in \mathbb{R}^{12\times 12}$ and a distance-weighted column-pivoted QR support selection algorithm that eliminates the $\binom{24}{12}$ combinatorial bottleneck in a single $\mathcal{O}(K d^2)$ pass; and (iii) we formulate a div-curl regularized 3D Galerkin eigenvalue solver with Selective Reduced Integration (SRI) that shifts all irrotational gradient modes out of the operational spectrum according to the 3D analytical scaling law $\lambda_{\text{spur}} \approx \mu_{1,1,1} s_{\text{div}} = 3.0\,s_{\text{div}}$. Comprehensive 3D numerical benchmarks---including local tetrahedral equivalence, disordered 3D cloud interpolation, the 8-mode 3D Galerkin Patch Test, the Method of Manufactured Solutions (achieving $\mathcal{O}(h^{2.09})$ in $L^2(\Omega)$ and $\mathcal{O}(h^{1.21})$ in $\Hcurl$), and 3D PEC resonant cavities on canonical cubic $[0,\pi]^3$ and rectangular ($1.00 \times 0.50 \times 0.75\text{ cm}$) domains---confirm complete elimination of spurious modes and monotonic spectral convergence on both regular lattices and irregular 3D point clouds.
+Solving the three-dimensional (3D) vector Helmholtz and curl-curl Maxwell equations on unstructured point clouds without global tetrahedral mesh generation remains a major challenge in computational electromagnetics (CEM). Conventional scalar meshless methods that interpolate Cartesian components $(E_x, E_y, E_z)$ independently violate tangential continuity across material and Perfectly Electric Conducting (PEC) boundaries and suffer from severe spectral pollution by spurious non-physical gradient modes. Conversely, migrating from 2D to 3D exposes the Vector Nodal Meshless Method (VNMM) to two critical mathematical and algorithmic bottlenecks. First, the classical 6-node incomplete 3D linear vector basis $\mathcal{L}^1$---which mimics the six edge degrees of freedom of a N\'{e}d\'{e}lec tetrahedral element---controls only the 3 antisymmetric curl components of the 9-parameter 3D spatial Jacobian tensor $\mathbf{J} = \nabla\vec{E}$, leaving the 6 symmetric strain and divergence components unconstrained. On arbitrary 3D point clouds with disordered nodal directors, these six unmodeled derivative modes cross-couple into the curl channels, causing $\mathcal{O}(1)$ derivative aliasing and non-convergence of the discrete 3D curl operator. Second, restoring full first-order polynomial completeness in $\mathbb{R}^3$ requires a 12-parameter affine vector space $\mathcal{P}^1 = (\mathcal{P}_1(\mathbb{R}^3))^3$, for which distance-ordered sequential combination testing with early stopping stalls whenever degeneracies occur among the innermost neighbors (requiring many outer-neighbor substitutions across a $\binom{24}{12} = 2{,}704{,}156$ worst-case search space), while raw dimensional determinants collapse as $\det(\mathbf{A}) \sim \mathcal{O}(h^9)$ under grid refinement. This paper establishes a 3D stabilized VNMM formulation that resolves these obstacles while preserving a strictly scalar single-degree-of-freedom ($e_i = \vec{E}(P_i)\cdot\vec{t}_i$, 1 DoF/node) architecture: (i) we prove a constructive 3D Local Dual Equivalence Theorem showing that the 6-node $\mathcal{L}^1$ VNMM basis is point-wise identical to 3D tetrahedral Whitney 1-forms when evaluated on a dual conforming tetrahedral topology, and analytically derive the $\mathcal{O}(1)$ curl aliasing mechanism on general 3D clouds; (ii) we introduce a complete 12-node 3D polynomial basis $\mathcal{P}^1$ paired with a scale-invariant dimensionless placement matrix $\widehat{\mathbf{A}} \in \mathbb{R}^{12\times 12}$ and a distance-weighted column-pivoted QR support selection algorithm that eliminates the $\binom{24}{12}$ combinatorial bottleneck in a single $\mathcal{O}(K d^2)$ pass; and (iii) we formulate a div-curl regularized 3D Galerkin eigenvalue solver with Selective Reduced Integration (SRI) that shifts all irrotational gradient modes out of the operational spectrum according to the 3D analytical scaling law $\lambda_{\text{spur}} \approx \mu_{1,1,1} s_{\text{div}} = 3.0\,s_{\text{div}}$. Comprehensive 3D numerical benchmarks---including local tetrahedral equivalence, disordered 3D cloud interpolation, the 8-mode 3D Galerkin Patch Test, the Method of Manufactured Solutions (achieving $\mathcal{O}(h^{2.09})$ in $L^2(\Omega)$ and $\mathcal{O}(h^{1.21})$ in $\Hcurl$), and 3D PEC resonant cavities on canonical cubic $[0,\pi]^3$ and rectangular ($1.00 \times 0.50 \times 0.75\text{ cm}$) domains---confirm that spurious gradient modes are shifted out of the operational passband, yielding monotonic spectral convergence on both regular lattices and irregular 3D point clouds.
 \end{abstract}
 
 \begin{keyword}
-3D Computational Electromagnetics \sep Vector Nodal Meshless Method (VNMM) \sep $H(\mathbf{curl})$ Soboloev Space \sep Whitney 1-Forms \sep Spurious Modes \sep Distance-Weighted Column-Pivoted QR \sep Div-Curl Regularization
+3D Computational Electromagnetics \sep Vector Nodal Meshless Method (VNMM) \sep $H(\mathbf{curl})$ Sobolev Space \sep Whitney 1-Forms \sep Spurious Modes \sep Distance-Weighted Column-Pivoted QR \sep Div-Curl Regularization
 \end{keyword}
 
 \end{frontmatter}
@@ -68,22 +68,22 @@ Solving the three-dimensional (3D) vector Helmholtz and curl-curl Maxwell equati
 \section{Introduction}
 \label{sec:intro}
 
-The numerical solution of three-dimensional (3D) boundary value and eigenvalue problems governed by the double-curl Maxwell operator $\curl(\mu^{-1}\curl\vec{E})$ is the cornerstone of modern radio-frequency (RF), microwave, and photonic engineering \cite{Jin2014, Monk2003, Bossavit1998}. In three dimensions, the Conforming Edge Finite Element Method (EFEM), built upon N\'{e}d\'{e}lec's $\Hcurl$-conforming curl-conforming elements \cite{Nedelec1980, Nedelec1986} and Bossavit's differential-geometric Whitney 1-forms \cite{Bossavit1988, Hiptmair2002}, represents the state of the art. By assigning scalar degrees of freedom (DoFs) to the tangential circulation of the electric field along the six edges of each tetrahedron, 3D Edge FEM exactly satisfies the continuous de Rham exact sequence:
+The numerical solution of three-dimensional (3D) boundary value and eigenvalue problems governed by the double-curl Maxwell operator $\curl(\mu^{-1}\curl\vec{E})$ is the cornerstone of modern radio-frequency (RF), microwave, and photonic engineering \cite{Jin2014, Monk2003, Bossavit1998}. In three dimensions, the Conforming Edge Finite Element Method (EFEM), built upon N\'{e}d\'{e}lec's $\Hcurl$-conforming elements \cite{Nedelec1980, Nedelec1986} and Bossavit's differential-geometric Whitney 1-forms \cite{Bossavit1988, Hiptmair2002}, represents the state of the art. By assigning scalar degrees of freedom (DoFs) to the tangential circulation of the electric field along the six edges of each tetrahedron, 3D Edge FEM exactly satisfies the continuous de Rham exact sequence:
 \begin{equation}
     H^1(\Omega) \xrightarrow{\;\;\grad\;\;} \Hcurl \xrightarrow{\;\;\curl\;\;} \Hdiv \xrightarrow{\;\;\divg\;\;} L^2(\Omega),
     \label{eq:derham_3d}
 \end{equation}
 guaranteeing that the discrete gradient space $\grad V_h$ lies identically within the nullspace of the discrete curl operator ($\curl(\grad\phi_h) \equiv \mathbf{0}$). Consequently, the infinite-dimensional electrostatic gradient kernel at $\lambda = k_0^2 = 0$ is prevented from polluting the positive electromagnetic spectrum with non-physical spurious modes \cite{Sun1995, Boffi2010}.
 
-Despite its mathematical elegance, 3D Edge FEM remains tightly bound to the generation and maintenance of a globally conforming tetrahedral mesh. For complex 3D CAD assemblies containing thin dielectric layers, curved metallic enclosures, or moving components, generating high-quality tetrahedral meshes free of sliver elements (whose dihedral angles approach $0^\circ$ or $180^\circ$, degrading the conditioning of the elemental curl-curl matrix) often consumes the majority of the engineering workflow \cite{Belytschko1996, Nguyen2008}. Meshless (or mesh-free) methods---such as the Element-Free Galerkin (EFG) method \cite{Belytschko1994}, the Reproducing Kernel Particle Method (RKPM) \cite{Liu1995}, and the Radial Point Interpolation Method (RPIM) \cite{Liu2005, Kaufmann2010}---replace global simplicial connectivity with unstructured point clouds and local support domains identified via spatial search structures ($k$-d trees).
+Despite its mathematical elegance, 3D Edge FEM remains tightly bound to the generation and maintenance of a globally conforming tetrahedral mesh. For complex 3D CAD assemblies containing thin dielectric layers, curved metallic enclosures, or moving components, generating high-quality tetrahedral meshes free of sliver elements (whose dihedral angles approach $0^\circ$ or $180^\circ$, degrading the conditioning of the elemental curl-curl matrix) often consumes the majority of the engineering workflow \cite{Belytschko1996, Nguyen2008}. Meshless (or mesh-free) methods---such as the Element-Free Galerkin (EFG) method \cite{Belytschko1994}, the Reproducing Kernel Particle Method (RKPM) \cite{Liu1995}, and the Radial Point Interpolation Method (RPIM) \cite{Liu2005, Kaufmann2010}---replace global simplicial connectivity with unstructured point clouds and local support domains identified via spatial search structures ($k$-d trees) \cite{bentley1975multidimensional, parreira2006efficient}.
 
 However, applying conventional scalar meshless approximations independently to the three Cartesian components $(E_x, E_y, E_z)$ in $\R^3$ is fundamentally incompatible with the variational structure of $\Hcurl$:
 \begin{enumerate}
     \item \textbf{Boundary Over-Constraint at Curved and Corner PEC Interfaces:} Enforcing the Perfect Electric Conductor (PEC) boundary condition $\hat{n} \times \vec{E} = \mathbf{0}$ when three independent Cartesian DoFs are stored per node requires algebraic multipoint constraints or penalty terms whenever the surface normal $\hat{n}$ does not align with a global coordinate axis, and leads to Artificial Locking ($\vec{E} = \mathbf{0}$) at edges and corners of polyhedral cavities \cite{Costabel2000, Jin2014}.
-    \item \textbf{3D Gradient Nullspace Leakage and Spectral Pollution:} Because meshless shape functions are rational or piecewise polynomial functions constructed over overlapping local support clouds rather than a globally conforming simplicial complex, the discrete exterior derivative identity fails ($\nabla_h \times (\nabla_h \phi_h) \neq \mathbf{0}$). In 3D eigenvalue analyses, the $(N_{\text{int}})$-dimensional discrete gradient subspace leaks into the positive spectrum, flooding the operational passband with dozens of non-physical spurious eigenvalues \cite{Boffi2010, Fernandes2012}.
+    \item \textbf{3D Gradient Nullspace Leakage and Spectral Pollution:} Because meshless shape functions are rational or piecewise polynomial functions constructed over overlapping local support clouds rather than a globally conforming simplicial complex, the discrete exterior derivative identity fails ($\nabla_h \times (\nabla_h \phi_h) \neq \mathbf{0}$). In 3D eigenvalue analyses, the $(N_{\text{int}})$-dimensional discrete gradient subspace leaks into the positive spectrum, populating the operational passband with numerous non-physical spurious eigenvalues \cite{Boffi2010, Fernandes2012}.
 \end{enumerate}
 
-To reconcile meshless geometric flexibility with vector tangential conformity, Fonseca et al.\ \cite{Fonseca2008} and Gonçalves et al.\ \cite{Goncalves2020, Goncalves2021} introduced the Edgeless Meshless Method (EMM), subsequently formalized as the \textbf{Vector Nodal Meshless Method (VNMM)}. Rather than assigning three Cartesian components to each node, VNMM associates each node $P_i \in \Omega \subset \R^3$ with a single unit director vector $\vec{t}_i \in S^2$ and a single scalar degree of freedom:
+To reconcile meshless geometric flexibility with vector tangential conformity, Lima and Mesquita~\cite{lima2017edge, lima2016metodos} introduced the Edge Meshless Method (EMM), which was subsequently formalized as the \textbf{Vector Nodal Meshless Method (VNMM)} by Ortiz et al.~\cite{ortiz2021nodal, ortiz2023tese} and extended to three-dimensional problems by Gonçalves et al.~\cite{goncalves2023vector, goncalves2025tese}. Rather than assigning three Cartesian components to each node, VNMM associates each node $P_i \in \Omega \subset \R^3$ with a single unit director vector $\vec{t}_i \in S^2$ and a single scalar degree of freedom:
 \begin{equation}
     e_i = \vec{E}(P_i) \cdot \vec{t}_i, \qquad \|\vec{t}_i\|_2 = 1.
     \label{eq:nodal_dof_3d}
@@ -105,24 +105,26 @@ Local Polynomial Space & $[\mathcal{P}_1(\R^3)]^3$ (12 params) & $\mathcal{ND}_1
 3D Jacobian Control ($\mathbf{J} \in \R^{3\times 3}$) & All 9 derivatives & 3 curl only (conformal) & 3 curl only ($\mathcal{O}(1)$ aliasing on clouds) & All 9 derivatives (3 curl + 6 strain/div) \\
 3D Curl Consistency on Clouds & Convergent $\mathcal{O}(h)$ & Mesh-bound only & \textbf{Fails} ($\mathcal{O}(1)$ stagnation) & \textbf{Convergent} $\mathcal{O}(h)$ \\
 PEC Boundary ($\hat{n}\times\vec{E}=\mathbf{0}$) & Coupled multipoint constraints & Exact ($e_k=0$ on $\partial\Omega$) & Exact ($e_i=0$ on $\partial\Omega$) & Exact ($e_i=0$ on $\partial\Omega$) \\
-Spurious Eigenvalues & Severe pollution & Free ($\curl\grad\equiv\mathbf{0}$) & Severe pollution & Eliminated ($\lambda_{\text{spur}}\approx 3 s_{\text{div}}$) \\
+Spurious Eigenvalues & Severe pollution & Free ($\curl\grad\equiv\mathbf{0}$) & Severe pollution & Shifted ($\lambda_{\text{spur}}\approx 3 s_{\text{div}}$) \\
 \bottomrule
 \end{tabular}
 \end{table}
 
+
+
 In our companion two-dimensional study \cite{Mesquita2026VNMM2D}, we analyzed the mathematical properties of the 2D VNMM on planar point clouds $\Omega \subset \R^2$. However, extending the method from two to three dimensions introduces fundamental mathematical, algebraic, and combinatorial challenges that do not exist in 2D:
 \begin{enumerate}
-    \item \textbf{Explosion of Unmodeled Jacobian Modes in 3D ($6$ vs.\ $3$ Missing Derivatives):} In 2D, the spatial Jacobian $\mathbf{J}_{2\text{D}} = \nabla\vec{E} \in \R^{2\times 2}$ possesses $4$ first-order partial derivatives, of which the 3-node $\mathcal{L}^1_{2\text{D}}$ basis captures $1$ scalar curl component and omits $3$ symmetric strain/divergence components. In 3D, the full spatial Jacobian $\mathbf{J}_{3\text{D}} = \nabla\vec{E} \in \R^{3\times 3}$ possesses $9$ independent first-order partial derivatives, which decompose orthogonally into a 3-parameter antisymmetric rotational tensor $\mathbf{J}_{\text{rot}}$ (representing the 3D vector curl $\curl\vec{E}$), a 1-parameter isotropic divergence trace $\mathbf{J}_{\text{div}}$, and a 5-parameter traceless symmetric deviatoric strain tensor $\mathbf{J}_{\text{shear}}$. The classical 6-node 3D incomplete linear basis $\mathcal{L}^1(\R^3)$ retains only the 3 translational constants and the 3 antisymmetric curl components ($3+3=6$ parameters), enforcing $\mathbf{J}_{\text{div}} = \mathbf{0}$ and $\mathbf{J}_{\text{shear}} = \mathbf{0}$ point-wise. On arbitrary 3D point clouds with unstructured nodal directors, the $6$ omitted symmetric derivative components leak into the $3$ curl channels, inducing catastrophic $\mathcal{O}(1)$ curl error stagnation.
-    \item \textbf{Combinatorial Explosion of 3D Support Selection ($\binom{24}{12} = 2{,}704{,}156$ vs.\ $\binom{12}{6} = 924$):} Restoring complete first-order polynomial consistency in 3D requires spanning the 12-dimensional affine vector space $\mathcal{P}^1(\R^3) = [\mathcal{P}_1(\R^3)]^3$, which demands $N_s = 12$ support nodes per evaluation point $P_0$. In 2D, selecting $N_s = 6$ nodes from a $k$-d tree pool of $K=12$ nearest neighbors involves at most $\binom{12}{6} = 924$ candidate combinations, making sequential exhaustive combination testing feasible. In 3D, selecting $N_s = 12$ nodes from an isotropic neighborhood of $K=24$ candidates yields $\binom{24}{12} = 2{,}704{,}156$ subsets per Gauss point. With $8{,}000$ to $27{,}000$ quadrature points in a 3D domain, combinatorial search requires billions of $12\times 12$ determinant evaluations and is computationally intractable.
+    \item \textbf{Increase in Unmodeled Jacobian Modes in 3D ($6$ vs.\ $3$ Missing Derivatives):} In 2D, the spatial Jacobian $\mathbf{J}_{2\text{D}} = \nabla\vec{E} \in \R^{2\times 2}$ possesses $4$ first-order partial derivatives, of which the 3-node $\mathcal{L}^1_{2\text{D}}$ basis captures $1$ scalar curl component and omits $3$ symmetric strain/divergence components. In 3D, the full spatial Jacobian $\mathbf{J}_{3\text{D}} = \nabla\vec{E} \in \R^{3\times 3}$ possesses $9$ independent first-order partial derivatives, which decompose orthogonally into a 3-parameter antisymmetric rotational tensor $\mathbf{J}_{\text{rot}}$ (representing the 3D vector curl $\curl\vec{E}$), a 1-parameter isotropic divergence trace $\mathbf{J}_{\text{div}}$, and a 5-parameter traceless symmetric deviatoric strain tensor $\mathbf{J}_{\text{shear}}$. The classical 6-node 3D incomplete linear basis $\mathcal{L}^1(\R^3)$ retains only the 3 translational constants and the 3 antisymmetric curl components ($3+3=6$ parameters), enforcing $\mathbf{J}_{\text{div}} = \mathbf{0}$ and $\mathbf{J}_{\text{shear}} = \mathbf{0}$ point-wise. On arbitrary 3D point clouds with unstructured nodal directors, the $6$ omitted symmetric derivative components leak into the $3$ curl channels, inducing $\mathcal{O}(1)$ curl error stagnation.
+    \item \textbf{Inefficiency of Sequential Combination Search in 3D ($\binom{24}{12} = 2{,}704{,}156$ vs.\ $\binom{12}{6} = 924$):} Restoring complete first-order polynomial consistency in 3D requires spanning the 12-dimensional affine vector space $\mathcal{P}^1(\R^3) = [\mathcal{P}_1(\R^3)]^3$, which demands $M_{\text{supp}} = 12$ support nodes per evaluation point $P_0$. In 2D, support selection queries a $k$-d tree pool of $K=12$ nearest neighbors and tests distance-ordered candidate sextets sequentially with an early-stopping criterion ($|\det(\widehat{\mathbf{A}})| \ge \widehat{\text{Tol}}$), typically terminating after only a few determinant checks (with a worst-case space of $\binom{12}{6} = 924$). In 3D, a neighborhood of $K=24$ candidates spans a worst-case search space of $\binom{24}{12} = 2{,}704{,}156$ subsets; more importantly, the real bottleneck is \emph{how} sequential combination enumeration fails when the innermost $12$ nodes are singular or ill-conditioned (e.g., due to coplanar nodes, sub-stencil color deficits, or boundary alignment). Because lexicographical distance-ordered enumeration keeps the innermost nodes fixed while cycling through outer-neighbor substitutions, it can evaluate thousands of redundant singular subsets containing the same degenerate inner core before swapping out the offending inner nodes. Distance-weighted column-pivoted QR resolves this directly by inspecting the linear independence of all $K$ candidate rows simultaneously in a single $\mathcal{O}(K d^2)$ factorization, skipping dependent inner nodes immediately while preserving spatial locality.
     \item \textbf{Ninth-Power Scale Collapse of the 3D Placement Determinant ($\det(\mathbf{A}) \sim \mathcal{O}(h^9)$):} In the 12-node 3D placement matrix $\mathbf{A} \in \R^{12\times 12}$, columns 1--3 are $\mathcal{O}(1)$ translational components while columns 4--12 are $\mathcal{O}(h)$ linear spatial products. Consequently, the raw determinant scales as $\det(\mathbf{A}) = h^9 \det(\widehat{\mathbf{A}})$ (compared to $h^4$ in 2D). On refined 3D clouds ($h \le 0.05$), $h^9 \le 1.95 \times 10^{-12}$, causing any fixed dimensional singularity threshold $|\det(\mathbf{A})| \ge \text{Tol}$ to falsely reject well-conditioned 3D stencils.
-    \item \textbf{3-Color Orthogonal Nodal Director Topology for 1-DoF-per-Node Efficiency:} In 2D, alternating the two diagonal unit vectors $[\pm 1/\sqrt{2}, 1/\sqrt{2}]^T$ provides mutually orthogonal directors ($\vec{t}_1 \cdot \vec{t}_2 = 0$) across adjacent nodes. In 3D, the eight cubic body diagonals $[\pm 1, \pm 1, \pm 1]^T/\sqrt{3}$ are \emph{not} mutually orthogonal ($\vec{t}_a \cdot \vec{t}_b = \pm 1/3 \neq 0$), degrading the conditioning of the local $12\times 12$ moment matrix.
+    \item \textbf{Arbitrary vs.\ Structured 3D Nodal Director Assignment for 1-DoF-per-Node Efficiency:} In 3D, interior unit directors $\vec{t}_i \in S^2$ can be chosen arbitrarily (including randomly on the unit sphere $S^2$ or along cubic diagonals) without impairing stability or convergence when paired with the complete $\mathcal{P}^1$ basis and distance-weighted pivoted QR selection. While random $S^2$ directors yield higher local condition numbers $\kappa_2(\widehat{\mathbf{A}})$ than deterministic orthogonal triads, double-precision arithmetic preserves accuracy and spectral convergence; nevertheless, a deterministic 3-color Cartesian assignment remains useful as a reproducible baseline on structured grids.
 \end{enumerate}
 
 The main scientific contributions of this work are fourfold:
 \begin{enumerate}
-    \item \textbf{3D Local Dual Equivalence Theorem and $\mathcal{O}(1)$ Curl Aliasing Proof (Section~\ref{sec:formulation}):} We prove constructively that the 6-node 3D $\mathcal{L}^1$ VNMM shape functions are algebraically identical to 3D tetrahedral Whitney 1-forms when evaluated on a conforming dual tetrahedral complex, and prove via a $3\times 3$ Jacobian tensor decomposition why $\mathcal{L}^1$ suffers $\mathcal{O}(1)$ curl non-convergence on general 3D point clouds, necessitating the 12-node complete linear space $\mathcal{P}^1(\R^3)$.
+    \item \textbf{3D Local Dual Equivalence Theorem and $\mathcal{O}(1)$ Curl Aliasing Analysis (Section~\ref{sec:formulation}):} We prove constructively that the 6-node 3D $\mathcal{L}^1$ VNMM shape functions are algebraically identical to 3D tetrahedral Whitney 1-forms when evaluated on a conforming dual tetrahedral complex, and show via a $3\times 3$ Jacobian tensor decomposition and asymptotic scaling analysis why $\mathcal{L}^1$ suffers $\mathcal{O}(1)$ curl non-convergence on general 3D point clouds, necessitating the 12-node complete linear space $\mathcal{P}^1(\R^3)$.
     \item \textbf{Scale-Invariant Distance-Weighted Column-Pivoted QR Support Selection (Section~\ref{sec:conditioning}):} We formulate the 3D Null-Space Orthogonality Principle in $\R^{12\times 12}$, introduce a dimensionless normalization $\widehat{\mathbf{A}}$ that removes the $\mathcal{O}(h^9)$ determinant collapse, and design a single-pass distance-weighted column-pivoted QR factorization that selects locally compact, well-conditioned 12-node 3D stencils in $\mathcal{O}(K d^2)$ operations without combinatorial search.
-    \item \textbf{3-Color Cyclic Orthogonal Director Lattice and Div-Curl Regularized 3D Variational Formulation (Section~\ref{sec:variational}):} We introduce a 3-color cyclic orthogonal director assignment based on $(i+j+k)\bmod 3$ that preserves strict 1-DoF-per-node scalar efficiency while ensuring pairwise orthogonal directors in every $2\times 2\times 2$ cell neighborhood, and combine it with a div-curl penalized Galerkin formulation with Selective Reduced Integration (SRI) governed by the 3D spectral shift law $\lambda_{\text{spur}} \approx \mu_{1,1,1}s_{\text{div}} = 3.0\,s_{\text{div}}$.
+    \item \textbf{Flexible 3D Director Topologies and Div-Curl Regularized 3D Variational Formulation (Section~\ref{sec:variational}):} We validate both arbitrary/random $S^2$ interior directors and a deterministic 3-color cyclic orthogonal assignment based on $(i+j+k)\bmod 3$ that preserves strict 1-DoF-per-node scalar efficiency, and combine them with a div-curl penalized Galerkin formulation with Selective Reduced Integration (SRI) governed by the 3D spectral shift law $\lambda_{\text{spur}} \approx \mu_{1,1,1}s_{\text{div}} = 3.0\,s_{\text{div}}$.
     \item \textbf{Comprehensive 3D Verification and Spectral Validation (Section~\ref{sec:results}):} We validate the 3D framework across point-wise tetrahedral equivalence, disordered 3D cloud interpolation, the 8-mode 3D Galerkin Patch Test, the 3D Method of Manufactured Solutions (MMS), and 3D PEC resonant cavities on both canonical cubic ($[0,\pi]^3$) and physical rectangular ($1.00 \times 0.50 \times 0.75\text{ cm}$) waveguides.
 \end{enumerate}
 
@@ -148,19 +150,19 @@ On a Perfect Electric Conductor (PEC) boundary $\Gamma_{\text{PEC}} \subset \par
 \end{equation}
 For nodes located on sharp dihedral edges where two PEC faces with normals $\hat{n}_1$ and $\hat{n}_2$ intersect, choosing $\vec{t}_i = (\hat{n}_1 \times \hat{n}_2)/\|\hat{n}_1 \times \hat{n}_2\|_2$ satisfies $\vec{t}_i \cdot \hat{n}_1 = \vec{t}_i \cdot \hat{n}_2 = 0$ simultaneously. Thus, homogeneous PEC boundary conditions are enforced exactly by eliminating the boundary rows and columns ($e_i = 0$) from the global algebraic system, without penalty parameters, Lagrange multipliers, or corner locking.
 
-In the interior $\Omega \setminus \partial\Omega$, to maximize directional observability across all three spatial axes while maintaining a strictly scalar 1-DoF-per-node model ($N_{\text{DoF}} = N_{\text{int}}$), we introduce a \textbf{3-color cyclic orthogonal lattice} on structured grids:
+In the interior $\Omega \setminus \partial\Omega$, the complete $\mathcal{P}^1$ formulation allows interior unit directors $\vec{t}_i \in S^2$ to be oriented arbitrarily---including randomly on the unit sphere $S^2$---while maintaining a strictly scalar 1-DoF-per-node model ($N_{\text{DoF}} = N_{\text{int}}$). As a deterministic, reproducible baseline on structured grids, we also employ a \textbf{3-color cyclic orthogonal lattice}:
 \begin{equation}
     \vec{t}_{i,j,k} = \vec{e}_c, \qquad c = (i + j + k) \bmod 3 \in \{0, 1, 2\},
     \label{eq:three_color_lattice}
 \end{equation}
-where $\vec{e}_0 = [1, 0, 0]^T$, $\vec{e}_1 = [0, 1, 0]^T$, and $\vec{e}_2 = [0, 0, 1]^T$. Unlike the eight cubic body diagonals $[\pm 1, \pm 1, \pm 1]^T/\sqrt{3}$---whose pairwise inner products equal $\pm 1/3 \neq 0$---the 3-color cyclic assignment guarantees that every $2\times 2\times 2$ cell neighborhood contains balanced, mutually orthogonal unit directors ($\vec{e}_a \cdot \vec{e}_b = \delta_{ab}$). For unstructured or perturbed 3D point clouds, interior directors $\vec{t}_i \in S^2$ may be oriented arbitrarily on the unit sphere.
+where $\vec{e}_0 = [1, 0, 0]^T$, $\vec{e}_1 = [0, 1, 0]^T$, and $\vec{e}_2 = [0, 0, 1]^T$. This cyclic assignment guarantees that every $2\times 2\times 2$ cell neighborhood contains balanced, mutually orthogonal unit directors ($\vec{e}_a \cdot \vec{e}_b = \delta_{ab}$), keeping local placement condition numbers $\kappa_2(\widehat{\mathbf{A}})$ low, whereas random $S^2$ and unstructured director distributions remain equally viable and convergent under the distance-weighted pivoted QR selector.
 
 \subsection{The Incomplete 6-Node 3D Linear Basis ($\mathcal{L}^1$) and N\'{e}d\'{e}lec Polynomial Structure}
 \label{subsec:incomplete_l1_3d}
 
-To approximate the electric field $\vec{E}(\mathbf{x})$ in the neighborhood of an evaluation (or Gauss quadrature) point $P_0 = (x_0, y_0, z_0)^T \in \Omega$, we introduce shifted local coordinates $\Delta\mathbf{x} = (\Delta x, \Delta y, \Delta z)^T = (x - x_0, y - y_0, z - z_0)^T$. The classical 3D VNMM formulation \cite{Goncalves2020} adopts the first-order N\'{e}d\'{e}lec space of the first kind \cite{Nedelec1980}:
+To approximate the electric field $\vec{E}(\mathbf{x})$ in the neighborhood of an evaluation (or Gauss quadrature) point $P_0 = (x_0, y_0, z_0)^T \in \Omega$, we introduce shifted local coordinates $\Delta\mathbf{x} = (\Delta x, \Delta y, \Delta z)^T = (x - x_0, y - y_0, z - z_0)^T$. The classical 3D VNMM formulation \cite{goncalves2023vector, goncalves2025tese} adopts the first-order N\'{e}d\'{e}lec space of the first kind \cite{Nedelec1980}:
 \begin{equation}
-    \mathcal{L}^1(\R^3) \equiv \mathcal{ND}_1(\R^3) = \left\{ \vec{E}^h(\mathbf{x}) = \mathbf{a}_0 + \mathbf{b} \times \Delta\mathbf{x} \;\middle|\; \mathbf{a}_0 = \begin{bmatrix} a_{x0} \\ a_{y0} \\ a_{z0} \end{bmatrix} \in \R^3, \; \mathbf{b} = \begin{bmatrix} a_{\text{rot},yz} \\ a_{\text{rot},zx} \\ a_{\text{rot},xy} \end{bmatrix} \in \R^3 \right\}.
+    \mathcal{L}^1(\R^3) \equiv \mathcal{ND}_1(\R^3) = \left\{ \vec{E}^h(\mathbf{x}) = \mathbf{a}_0 + \mathbf{b} \times \Delta\mathbf{x} \;\middle|\; \mathbf{a}_0 = \begin{bmatrix} a_{x0} \\ a_{y0} \\ a_{z0} \end{bmatrix}, \; \mathbf{b} = \begin{bmatrix} a_{\text{rot},yz} \\ a_{\text{rot},zx} \\ a_{\text{rot},xy} \end{bmatrix} \in \R^3 \right\}.
     \label{eq:nedelec_space_3d}
 \end{equation}
 Expanding the cross product $\mathbf{b} \times \Delta\mathbf{x}$ yields the 6-parameter polynomial representation:
@@ -190,15 +192,18 @@ Taking the curl and divergence of Eq.~\eqref{eq:l1_expansion_3d} directly yields
     \label{eq:l1_curl_div_3d}
 \end{equation}
 
-Selecting a local support stencil of $N_s = 6$ nodes $\{P_{s_1}, \dots, P_{s_6}\}$ around $P_0$ and enforcing the directional interpolation conditions $\vec{E}^h_{\mathcal{L}^1}(P_{s_k}) \cdot \vec{t}_{s_k} = e_{s_k}$ for $k = 1, \dots, 6$ leads to the $6\times 6$ linear system $\mathbf{A}_{\mathcal{L}^1} \mathbf{a}_{\mathcal{L}^1} = \mathbf{e}_s$, where the $k$-th row of the placement matrix $\mathbf{A}_{\mathcal{L}^1} \in \R^{6\times 6}$ is:
+Selecting a local support stencil of $M_{\text{supp}} = 6$ nodes $\{P_{s_1}, \dots, P_{s_6}\}$ around $P_0$ and enforcing the directional interpolation conditions $\vec{E}^h_{\mathcal{L}^1}(P_{s_k}) \cdot \vec{t}_{s_k} = e_{s_k}$ for $k = 1, \dots, 6$ leads to the $6\times 6$ linear system $\mathbf{A}_{\mathcal{L}^1} \mathbf{a}_{\mathcal{L}^1} = \mathbf{e}_s$, where the $k$-th row of the placement matrix $\mathbf{A}_{\mathcal{L}^1} \in \R^{6\times 6}$ is:
 \begin{equation}
-    \text{ row}_k(\mathbf{A}_{\mathcal{L}^1}) = \vec{t}_{s_k}^{\,T} \mathbf{P}_{\mathcal{L}^1}(\Delta\mathbf{x}_k) = \Big[\; t_{xk}, \;\; t_{yk}, \;\; t_{zk}, \;\; (t_{zk}\Delta y_k - t_{yk}\Delta z_k), \;\; (t_{xk}\Delta z_k - t_{zk}\Delta x_k), \;\; (t_{yk}\Delta x_k - t_{xk}\Delta y_k) \;\Big].
+\begin{aligned}
+    \text{row}_k(\mathbf{A}_{\mathcal{L}^1}) = \vec{t}_{s_k}^{\,T} \mathbf{P}_{\mathcal{L}^1}(\Delta\mathbf{x}_k) = \Big[\; & t_{xk}, \;\; t_{yk}, \;\; t_{zk}, \;\; (t_{zk}\Delta y_k - t_{yk}\Delta z_k), \\
+    & (t_{xk}\Delta z_k - t_{zk}\Delta x_k), \;\; (t_{yk}\Delta x_k - t_{xk}\Delta y_k) \;\Big].
+\end{aligned}
     \label{eq:row_A_L1_3d}
 \end{equation}
-Notice that the first three entries of Eq.~\eqref{eq:row_A_L1_3d} are the direction cosines $\vec{t}_{s_k}^T$, while the last three entries are precisely the moment vector $\Delta\mathbf{x}_k \times \vec{t}_{s_k}$. Thus, each row of $\mathbf{A}_{\mathcal{L}^1}$ is the 6-component \textbf{Pl\"{u}cker line coordinate} $(\vec{t}_{s_k}, \Delta\mathbf{x}_k \times \vec{t}_{s_k})$ of the directed 3D line passing through $P_{s_k}$ along $\vec{t}_{s_k}$ \cite{Pottmann2001}. When $\mathbf{A}_{\mathcal{L}^1}$ is non-singular ($\bm{\beta}_{\mathcal{L}^1} = \mathbf{A}_{\mathcal{L}^1}^{-1}$), the 3D vector shape functions $\vec{\Phi}_k(\mathbf{x})$ and their curls at $\mathbf{x} = P_0$ ($\Delta\mathbf{x} = \mathbf{0}$) reduce to:
+Notice that the first three entries of Eq.~\eqref{eq:row_A_L1_3d} are the direction cosines $\vec{t}_{s_k}^T$, while the last three entries are precisely the moment vector $\Delta\mathbf{x}_k \times \vec{t}_{s_k}$. Thus, each row of $\mathbf{A}_{\mathcal{L}^1}$ is the 6-component \textbf{Pl\"{u}cker line coordinate} $(\vec{t}_{s_k}, \Delta\mathbf{x}_k \times \vec{t}_{s_k})$ of the directed 3D line passing through $P_{s_k}$ along $\vec{t}_{s_k}$ \cite{Pottmann2001}. When $\mathbf{A}_{\mathcal{L}^1}$ is non-singular, solving $\mathbf{a}_{\mathcal{L}^1} = \mathbf{A}_{\mathcal{L}^1}^{-1}\mathbf{e}_s$ defines the 3D vector shape functions $\vec{N}_k(\mathbf{x}) = \mathbf{P}_{\mathcal{L}^1}(\Delta\mathbf{x})\operatorname{col}_k(\mathbf{A}_{\mathcal{L}^1}^{-1})$ such that $\vec{E}^h_{\mathcal{L}^1}(\mathbf{x}) = \sum_{k=1}^{6}\vec{N}_k(\mathbf{x})\,e_{s_k}$. Evaluating Eqs.~\eqref{eq:l1_expansion_3d} and \eqref{eq:l1_curl_div_3d} at $\mathbf{x} = P_0$ ($\Delta\mathbf{x} = \mathbf{0}$) gives:
 \begin{equation}
-    \vec{E}^h_{\mathcal{L}^1}(P_0) = \sum_{k=1}^{6} \begin{bmatrix} \beta_{1,k} \\ \beta_{2,k} \\ \beta_{3,k} \end{bmatrix} e_{s_k}, \qquad
-    \curl\vec{E}^h_{\mathcal{L}^1}(P_0) = 2 \sum_{k=1}^{6} \begin{bmatrix} \beta_{4,k} \\ \beta_{5,k} \\ \beta_{6,k} \end{bmatrix} e_{s_k}.
+    \vec{E}^h_{\mathcal{L}^1}(P_0) = \mathbf{a}_0 = \sum_{k=1}^{6} \vec{N}_k(P_0)\,e_{s_k}, \qquad
+    \curl\vec{E}^h_{\mathcal{L}^1}(P_0) = 2\mathbf{b} = \sum_{k=1}^{6} \curl\vec{N}_k(P_0)\,e_{s_k}.
     \label{eq:l1_eval_p0_3d}
 \end{equation}
 
@@ -213,12 +218,12 @@ Let $T \subset \R^3$ be a non-degenerate tetrahedron with vertices $\mathbf{r}_1
 \begin{enumerate}
     \item The $6\times 6$ VNMM placement matrix $\mathbf{A}_{\mathcal{L}^1}$ is unconditionally non-singular for every non-degenerate tetrahedron ($\operatorname{Vol}(T) > 0$).
     \item Every vector field $\vec{w} \in \mathcal{L}^1(\R^3)$ is linear along each edge $e_k$, so its circulation along $e_k$ satisfies the exact midpoint identity $\int_{e_k} \vec{w}\cdot d\vec{\ell} = \ell_k (\vec{w}(P_k)\cdot\vec{t}_k) = \ell_k e_k^{\text{VNMM}}$.
-    \item The six 3D VNMM vector shape functions $\vec{\Phi}_k^{\text{VNMM}}(\mathbf{x})$ ($k=1,\dots,6$) are point-wise identical throughout $T$ to the length-normalized 3D Whitney 1-form basis functions $\vec{W}_k(\mathbf{x})$:
+    \item The six 3D VNMM vector shape functions $\vec{N}_k^{\text{VNMM}}(\mathbf{x})$ ($k=1,\dots,6$) are point-wise identical throughout $T$ to the length-normalized 3D Whitney 1-form basis functions $\vec{w}_k(\mathbf{x})$:
     \begin{equation}
-        \vec{\Phi}_k^{\text{VNMM}}(\mathbf{x}) \equiv \ell_k \vec{W}_k(\mathbf{x}) = \ell_k \left( \lambda_{a_k}(\mathbf{x})\nabla\lambda_{b_k} - \lambda_{b_k}(\mathbf{x})\nabla\lambda_{a_k} \right), \qquad \forall \mathbf{x} \in T,
+        \vec{N}_k^{\text{VNMM}}(\mathbf{x}) \equiv \ell_k \vec{w}_k(\mathbf{x}) = \ell_k \left( \lambda_{a_k}(\mathbf{x})\nabla\lambda_{b_k} - \lambda_{b_k}(\mathbf{x})\nabla\lambda_{a_k} \right), \qquad \forall \mathbf{x} \in T,
         \label{eq:whitney_vnmm_identity_3d}
     \end{equation}
-    and their curls are identically equal: $\curl\vec{\Phi}_k^{\text{VNMM}}(\mathbf{x}) \equiv 2\ell_k (\nabla\lambda_{a_k} \times \nabla\lambda_{b_k})$.
+    and their curls are identically equal: $\curl\vec{N}_k^{\text{VNMM}}(\mathbf{x}) \equiv 2\ell_k (\nabla\lambda_{a_k} \times \nabla\lambda_{b_k})$.
 \end{enumerate}
 \end{theorem}
 
@@ -228,12 +233,12 @@ The complete five-step constructive proof is provided in \ref{app:proof_equivale
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=0.92\textwidth]{fig1_dual_equivalence_3d.pdf}
+    \includegraphics[width=\textwidth]{fig1_dual_equivalence_3d.pdf}
     \caption{Geometric duality between (a) the 3D N\'{e}d\'{e}lec Tetrahedral Edge Finite Element ($\mathcal{W}_1$, 6 edge circulation DoFs) and (b) the 3D Dual VNMM $\mathcal{L}^1$ Stencil (6 edge-midpoint nodes with unit tangent directors $\vec{t}_k$, 1 DoF/node). By Theorem~\ref{thm:dual_equiv_3d}, both spaces span the exact same 6-dimensional vector field $\mathcal{L}^1(T)$ and produce identical field and curl approximations to machine precision ($\le 10^{-15}$).}
     \label{fig:dual_equivalence_3d}
 \end{figure}
 
-Figure~\ref{fig:dual_equivalence_3d} illustrates this geometric duality on a 3D tetrahedral simplex. Theorem~\ref{thm:dual_equiv_3d} explains why the 6-node $\mathcal{L}^1$ basis succeeds when restricted to a conforming tetrahedral mesh: on a tetrahedron $T$, the six directed lines $(\vec{t}_k, P_k)$ form a closed simplicial 1-skeleton whose tangential circulations uniquely determine the constant element curl via Stokes' theorem on each of the four triangular faces.
+Figure~\ref{fig:dual_equivalence_3d} illustrates this geometric duality on a 3D tetrahedral simplex. Theorem~\ref{thm:dual_equiv_3d} explains why the 6-node $\mathcal{L}^1$ basis succeeds when restricted to a conforming tetrahedral mesh: on a tetrahedron $T$, the six directed lines $(\vec{t}_k, P_k)$ form a closed simplicial 1-skeleton whose tangential circulations uniquely determine the constant element curl via Stokes' theorem on each of the four triangular faces \cite{Nedelec1980, Bossavit1988, Monk2003}.
 
 \subsection{3D Jacobian Tensor Decomposition and the $\mathcal{O}(1)$ Curl Aliasing Mechanism on Point Clouds}
 \label{subsec:jacobian_aliasing_3d}
@@ -268,22 +273,33 @@ where:
     \end{bmatrix}, \quad d = \varepsilon_{xx} + \varepsilon_{yy} + \varepsilon_{zz}. \label{eq:J_shear_3d}
 \end{align}
 
-Denoting the 6 symmetric strain/divergence parameters collectively as $\mathbf{a}_{\text{sym}} = [\varepsilon_{xx}, \varepsilon_{yy}, \varepsilon_{zz}, \varepsilon_{xy}, \varepsilon_{yz}, \varepsilon_{zx}]^T \in \R^6$ (where $\varepsilon_{\alpha\beta} = \frac{1}{2}(\partial_\beta E_\alpha + \partial_\alpha E_\beta)$), the exact nodal directional projection at support node $P_{s_k}$ ($k=1,\dots,6$) is:
+Denoting the 6 symmetric strain/divergence parameters collectively as $\mathbf{a}_{\text{sym}} = [\varepsilon_{xx}, \varepsilon_{yy}, \varepsilon_{zz},$ $\varepsilon_{xy}, \varepsilon_{yz}, \varepsilon_{zx}]^T \in \R^6$ (where $\varepsilon_{\alpha\beta} = \frac{1}{2}(\partial_\beta E_\alpha + \partial_\alpha E_\beta)$), the exact nodal directional projection at support node $P_{s_k}$ ($k=1,\dots,6$) is:
 \begin{equation}
-    e_{s_k} = \vec{t}_{s_k}^{\,T}\vec{E}(P_{s_k}) = \underbrace{\vec{t}_{s_k}^{\,T}\vec{E}(P_0) + \vec{t}_{s_k}^{\,T}\mathbf{J}_{\text{rot}}(P_0)\Delta\mathbf{x}_k}_{\text{Row } k \text{ of } \mathbf{A}_{\mathcal{L}^1}\mathbf{a}_{\mathcal{L}^1}} + \underbrace{\vec{t}_{s_k}^{\,T}\left(\mathbf{J}_{\text{div}}(P_0) + \mathbf{J}_{\text{shear}}(P_0)\right)\Delta\mathbf{x}_k}_{\text{Row } k \text{ of } \mathbf{B}_{\text{sym}}\mathbf{a}_{\text{sym}} \sim \mathcal{O}(h)} + \mathcal{O}(h^2).
+\begin{aligned}
+    e_{s_k} = \vec{t}_{s_k}^{\,T}\vec{E}(P_{s_k}) &= \underbrace{\vec{t}_{s_k}^{\,T}\vec{E}(P_0) + \vec{t}_{s_k}^{\,T}\mathbf{J}_{\text{rot}}(P_0)\Delta\mathbf{x}_k}_{\text{Row } k \text{ of } \mathbf{A}_{\mathcal{L}^1}\mathbf{a}_{\mathcal{L}^1}} \\
+    &\quad + \underbrace{\vec{t}_{s_k}^{\,T}\left(\mathbf{J}_{\text{div}}(P_0) + \mathbf{J}_{\text{shear}}(P_0)\right)\Delta\mathbf{x}_k}_{\text{Row } k \text{ of } \mathbf{B}_{\text{sym}}\mathbf{a}_{\text{sym}} \sim \mathcal{O}(h)} + \mathcal{O}(h^2).
+\end{aligned}
     \label{eq:nodal_projection_aliasing_3d}
+\end{equation}
+where the $k$-th row of the symmetric strain/divergence coupling matrix $\mathbf{B}_{\text{sym}} \in \R^{6\times 6}$ associated with $\mathbf{a}_{\text{sym}}$ is given explicitly by:
+\begin{equation}
+\begin{aligned}
+    \text{row}_k(\mathbf{B}_{\text{sym}}) = \Big[\; & t_{xk}\Delta x_k, \;\; t_{yk}\Delta y_k, \;\; t_{zk}\Delta z_k, \;\; (t_{xk}\Delta y_k + t_{yk}\Delta x_k), \\
+    & (t_{yk}\Delta z_k + t_{zk}\Delta y_k), \;\; (t_{zk}\Delta x_k + t_{xk}\Delta z_k) \;\Big].
+\end{aligned}
+    \label{eq:row_B_sym_3d}
 \end{equation}
 In matrix form across the 6 support nodes, the exact vector of nodal values satisfies $\mathbf{e}_s = \mathbf{A}_{\mathcal{L}^1}\mathbf{a}_{\mathcal{L}^1}^* + \mathbf{B}_{\text{sym}}\mathbf{a}_{\text{sym}}^* + \mathcal{O}(h^2)$. When the incomplete 6-node $\mathcal{L}^1$ solver inverts $\mathbf{A}_{\mathcal{L}^1}$, the recovered coefficient vector $\mathbf{a}_{\mathcal{L}^1}^h = \mathbf{A}_{\mathcal{L}^1}^{-1}\mathbf{e}_s$ is corrupted by the aliasing matrix $\mathbf{A}_{\mathcal{L}^1}^{-1}\mathbf{B}_{\text{sym}}$:
 \begin{equation}
     \mathbf{a}_{\mathcal{L}^1}^h - \mathbf{a}_{\mathcal{L}^1}^* = \mathbf{A}_{\mathcal{L}^1}^{-1} \mathbf{B}_{\text{sym}}\,\mathbf{a}_{\text{sym}}^* + \mathbf{A}_{\mathcal{L}^1}^{-1}\mathcal{O}(h^2).
     \label{eq:aliasing_equation_3d}
 \end{equation}
-As proved in \ref{app:aliasing_proof_3d}, because rows 4--6 of $\mathbf{A}_{\mathcal{L}^1}^{-1}$ scale as $\mathcal{O}(h^{-1})$ while $\mathbf{B}_{\text{sym}}$ scales as $\mathcal{O}(h)$, their product for the three curl components $\mathbf{b}^h = [a_{\text{rot},yz}^h, a_{\text{rot},zx}^h, a_{\text{rot},xy}^h]^T$ scales as $\mathcal{O}(h^{-1}) \cdot \mathcal{O}(h) = \mathcal{O}(1)$:
+As shown by the scaling estimate in \ref{app:aliasing_proof_3d}, because rows 4--6 of $\mathbf{A}_{\mathcal{L}^1}^{-1}$ scale as $\mathcal{O}(h^{-1})$ while $\mathbf{B}_{\text{sym}}$ scales as $\mathcal{O}(h)$, their product for the three curl components $\mathbf{b}^h = [a_{\text{rot},yz}^h, a_{\text{rot},zx}^h, a_{\text{rot},xy}^h]^T$ scales as $\mathcal{O}(h^{-1}) \cdot \mathcal{O}(h) = \mathcal{O}(1)$:
 \begin{equation}
     \left\| \curl\vec{E}^h_{\mathcal{L}^1}(P_0) - \curl\vec{E}(P_0) \right\|_2 = \left\| \widehat{\mathbf{C}}_{\text{alias}}\,\mathbf{a}_{\text{sym}}^*(P_0) \right\|_2 + \mathcal{O}(h) = \mathcal{O}(1) \quad \text{as } h \to 0.
     \label{eq:curl_stagnation_3d}
 \end{equation}
-Crucially, even for divergence-free electromagnetic modes ($\divg\vec{E} = 0 \implies \mathbf{J}_{\text{div}} = \mathbf{0}$), the 5-dimensional deviatoric strain tensor $\mathbf{J}_{\text{shear}}(P_0)$ is non-zero almost everywhere in $\Omega$ (for instance, in the fundamental $\text{TE}_{101}$ mode, $\varepsilon_{xz} = \frac{1}{2}(\partial_z E_x + \partial_x E_z) \neq 0$). Consequently, the 6-node $\mathcal{L}^1$ basis is variationally inconsistent on general 3D point clouds.
+In particular, even for divergence-free electromagnetic modes ($\divg\vec{E} = 0 \implies \mathbf{J}_{\text{div}} = \mathbf{0}$), the 5-dimensional deviatoric strain tensor $\mathbf{J}_{\text{shear}}(P_0)$ is non-zero almost everywhere in $\Omega$ (for instance, in the fundamental $\text{TE}_{101}$ mode, $\varepsilon_{xz} = \frac{1}{2}(\partial_z E_x + \partial_x E_z) \neq 0$). Consequently, the 6-node $\mathcal{L}^1$ basis is variationally inconsistent on general 3D point clouds. By contrast, N\'{e}d\'{e}lec's first-kind edge elements remain consistent while using the same 6-term $\mathcal{L}^1$ polynomial space because their degrees of freedom are edge circulations on a conforming tetrahedral mesh: on every triangular face, the symmetric strain and divergence terms $(\mathbf{J}_{\text{div}} + \mathbf{J}_{\text{shear}})\Delta\mathbf{x}$ form a conservative potential field whose closed-loop circulation vanishes identically by Stokes' theorem, and shared edges enforce global tangential continuity across elements. On unconstrained 3D clouds, the absence of closed simplicial face loops prevents this cancellation, leaving the $\mathcal{O}(1)$ aliasing error unmitigated.
 
 \subsection{The Complete 12-Node 3D Linear Polynomial Basis ($\mathcal{P}^1$)}
 \label{subsec:complete_p1_3d}
@@ -303,9 +319,12 @@ where the $12$-component parameter vector is ordered as:
     \label{eq:a_p1_vector_3d}
 \end{equation}
 
-Selecting a local support stencil of $N_s = 12$ nodes $\{P_{s_1}, \dots, P_{s_{12}}\}$ around $P_0$, the interpolation condition $\vec{E}^h_{\mathcal{P}^1}(P_{s_k})\cdot\vec{t}_{s_k} = e_{s_k}$ yields the $12\times 12$ linear system $\mathbf{A}_{\mathcal{P}^1}\mathbf{a}_{\mathcal{P}^1} = \mathbf{e}_s$, where the $k$-th row of the placement matrix $\mathbf{A}_{\mathcal{P}^1} \in \R^{12\times 12}$ is:
+Selecting a local support stencil of $M_{\text{supp}} = 12$ nodes $\{P_{s_1}, \dots, P_{s_{12}}\}$ around $P_0$, the interpolation condition $\vec{E}^h_{\mathcal{P}^1}(P_{s_k})\cdot\vec{t}_{s_k} = e_{s_k}$ yields the $12\times 12$ linear system $\mathbf{A}_{\mathcal{P}^1}\mathbf{a}_{\mathcal{P}^1} = \mathbf{e}_s$, where the $k$-th row of the placement matrix $\mathbf{A}_{\mathcal{P}^1} \in \R^{12\times 12}$ is:
 \begin{equation}
-    \text{row}_k(\mathbf{A}_{\mathcal{P}^1}) = \Big[\; t_{xk}, \; t_{yk}, \; t_{zk}, \;\; t_{xk}\Delta x_k, \; t_{xk}\Delta y_k, \; t_{xk}\Delta z_k, \;\; t_{yk}\Delta x_k, \; t_{yk}\Delta y_k, \; t_{yk}\Delta z_k, \;\; t_{zk}\Delta x_k, \; t_{zk}\Delta y_k, \; t_{zk}\Delta z_k \;\Big].
+\begin{aligned}
+    \text{row}_k(\mathbf{A}_{\mathcal{P}^1}) = \Big[\; & t_{xk}, \; t_{yk}, \; t_{zk}, \;\; t_{xk}\Delta x_k, \; t_{xk}\Delta y_k, \; t_{xk}\Delta z_k, \\
+    & t_{yk}\Delta x_k, \; t_{yk}\Delta y_k, \; t_{yk}\Delta z_k, \;\; t_{zk}\Delta x_k, \; t_{zk}\Delta y_k, \; t_{zk}\Delta z_k \;\Big].
+\end{aligned}
     \label{eq:row_A_P1_3d}
 \end{equation}
 Notice the Kronecker product structure of Eq.~\eqref{eq:row_A_P1_3d}:
@@ -314,12 +333,14 @@ Notice the Kronecker product structure of Eq.~\eqref{eq:row_A_P1_3d}:
     \label{eq:kronecker_row_3d}
 \end{equation}
 
-Inverting $\mathbf{A}_{\mathcal{P}^1}$ yields $\bm{\beta} = \mathbf{A}_{\mathcal{P}^1}^{-1} \in \R^{12\times 12}$ (with rows indexed $1,\dots,12$, corresponding to indices $0,\dots,11$ in zero-based code). Evaluating $\vec{E}^h_{\mathcal{P}^1}$, $\curl\vec{E}^h_{\mathcal{P}^1}$, and $\divg\vec{E}^h_{\mathcal{P}^1}$ at the expansion center $P_0$ ($\Delta\mathbf{x} = \mathbf{0}$) gives the exact nodal operator expansions:
+Solving $\mathbf{a}_{\mathcal{P}^1} = \mathbf{A}_{\mathcal{P}^1}^{-1}\mathbf{e}_s$ defines the 12-node vector shape functions $\vec{N}_k(\mathbf{x}) = \mathbf{P}_{\mathcal{P}^1}(\Delta\mathbf{x})\operatorname{col}_k(\mathbf{A}_{\mathcal{P}^1}^{-1})$ such that $\vec{E}^h_{\mathcal{P}^1}(\mathbf{x}) = \sum_{k=1}^{12}\vec{N}_k(\mathbf{x})\,e_{s_k}$. Evaluating $\vec{E}^h_{\mathcal{P}^1}$, $\curl\vec{E}^h_{\mathcal{P}^1}$, and $\divg\vec{E}^h_{\mathcal{P}^1}$ at the expansion center $P_0$ ($\Delta\mathbf{x} = \mathbf{0}$) directly in terms of $\mathbf{a}_{\mathcal{P}^1}$ and the shape-function operators gives:
 \begin{align}
-    \vec{E}^h_{\mathcal{P}^1}(P_0) &= \sum_{k=1}^{12} \vec{\Phi}_k(P_0)\,e_{s_k}, \qquad \vec{\Phi}_k(P_0) = \begin{bmatrix} \beta_{1,k} \\ \beta_{2,k} \\ \beta_{3,k} \end{bmatrix}, \label{eq:phi_p1_3d} \\
-    \curl\vec{E}^h_{\mathcal{P}^1}(P_0) &= \sum_{k=1}^{12} \vec{C}_k(P_0)\,e_{s_k}, \qquad \vec{C}_k(P_0) = \begin{bmatrix} \frac{\partial\Phi_{zk}}{\partial y} - \frac{\partial\Phi_{yk}}{\partial z} \\[3pt] \frac{\partial\Phi_{xk}}{\partial z} - \frac{\partial\Phi_{zk}}{\partial x} \\[3pt] \frac{\partial\Phi_{yk}}{\partial x} - \frac{\partial\Phi_{xk}}{\partial y} \end{bmatrix}_{P_0} = \begin{bmatrix} \beta_{11,k} - \beta_{9,k} \\ \beta_{6,k} - \beta_{10,k} \\ \beta_{7,k} - \beta_{5,k} \end{bmatrix}, \label{eq:curl_p1_3d} \\
-    \divg\vec{E}^h_{\mathcal{P}^1}(P_0) &= \sum_{k=1}^{12} D_k(P_0)\,e_{s_k}, \qquad D_k(P_0) = \left(\frac{\partial\Phi_{xk}}{\partial x} + \frac{\partial\Phi_{yk}}{\partial y} + \frac{\partial\Phi_{zk}}{\partial z}\right)_{P_0} = \beta_{4,k} + \beta_{8,k} + \beta_{12,k}. \label{eq:div_p1_3d}
+    \vec{E}^h_{\mathcal{P}^1}(P_0) &= \begin{bmatrix} a_{x0} \\ a_{y0} \\ a_{z0} \end{bmatrix} = \sum_{k=1}^{12} \vec{N}_k(P_0)\,e_{s_k}, \label{eq:phi_p1_3d} \\
+    \curl\vec{E}^h_{\mathcal{P}^1}(P_0) &= \begin{bmatrix} a_{zy} - a_{yz} \\ a_{xz} - a_{zx} \\ a_{yx} - a_{xy} \end{bmatrix} = \sum_{k=1}^{12} \vec{C}_k(P_0)\,e_{s_k}, \qquad \vec{C}_k(P_0) = \begin{bmatrix} \frac{\partial N_{zk}}{\partial y} - \frac{\partial N_{yk}}{\partial z} \\[3pt] \frac{\partial N_{xk}}{\partial z} - \frac{\partial N_{zk}}{\partial x} \\[3pt] \frac{\partial N_{yk}}{\partial x} - \frac{\partial N_{xk}}{\partial y} \end{bmatrix}_{P_0}, \label{eq:curl_p1_3d} \\
+    \divg\vec{E}^h_{\mathcal{P}^1}(P_0) &= a_{xx} + a_{yy} + a_{zz} = \sum_{k=1}^{12} D_k(P_0)\,e_{s_k}, \nonumber \\
+    &\quad D_k(P_0) = \left(\frac{\partial N_{xk}}{\partial x} + \frac{\partial N_{yk}}{\partial y} + \frac{\partial N_{zk}}{\partial z}\right)_{P_0}, \label{eq:div_p1_3d}
 \end{align}
+where $\vec{N}_k(P_0)$, $\vec{C}_k(P_0)$, and $D_k(P_0)$ follow directly from the corresponding rows of $\mathbf{A}_{\mathcal{P}^1}^{-1}$.
 Because all 12 affine polynomial modes are explicitly represented in $\mathbf{A}_{\mathcal{P}^1}$, the residual in Eq.~\eqref{eq:nodal_projection_aliasing_3d} contains only $\mathcal{O}(h^2)$ quadratic Hessian terms, restoring $\mathcal{O}(h^2)$ field accuracy and $\mathcal{O}(h)$ curl and divergence accuracy on arbitrary 3D point clouds:
 \begin{equation}
     \left\|\vec{E}^h_{\mathcal{P}^1}(P_0) - \vec{E}(P_0)\right\|_2 = \mathcal{O}(h^2), \qquad \left\|\curl\vec{E}^h_{\mathcal{P}^1}(P_0) - \curl\vec{E}(P_0)\right\|_2 = \mathcal{O}(h).
@@ -332,29 +353,31 @@ Because all 12 affine polynomial modes are explicitly represented in $\mathbf{A}
 \section{Algebraic Conditioning and 3D Support Selection}
 \label{sec:conditioning}
 
-Constructing the 3D VNMM shape functions via Eqs.~\eqref{eq:phi_p1_3d}--\eqref{eq:div_p1_3d} requires that the local placement matrix $\mathbf{A} \in \R^{N_s \times N_s}$ ($N_s = 6$ for $\mathcal{L}^1$ or $N_s = 12$ for $\mathcal{P}^1$) be well-conditioned at every evaluation point $P_0 \in \Omega$. In three dimensions, naive nearest-neighbor selection ($K = N_s$) frequently produces singular or nearly singular placement matrices.
+Constructing the 3D VNMM shape functions via Eqs.~\eqref{eq:phi_p1_3d}--\eqref{eq:div_p1_3d} requires that the local placement matrix $\mathbf{A} \in \R^{M_{\text{supp}} \times M_{\text{supp}}}$ ($M_{\text{supp}} = 6$ for $\mathcal{L}^1$ or $M_{\text{supp}} = 12$ for $\mathcal{P}^1$) be well-conditioned at every evaluation point $P_0 \in \Omega$. In three dimensions, naive nearest-neighbor selection ($K = M_{\text{supp}}$) frequently produces singular or nearly singular placement matrices.
 
 \subsection{Geometric Taxonomy of 3D Placement Matrix Singularities}
 \label{subsec:singularity_taxonomy_3d}
 
-By the rank-nullity theorem, $\det(\mathbf{A}) = 0$ if and only if there exists a non-zero polynomial vector field $\vec{E}^{\text{null}}(\mathbf{x}) = \mathbf{P}(\Delta\mathbf{x})\mathbf{a}^{\text{null}}$ ($\mathbf{a}^{\text{null}} \neq \mathbf{0}$) in the local basis ($\mathcal{L}^1$ or $\mathcal{P}^1$) that is simultaneously orthogonal to all $N_s$ nodal directors at their respective coordinates:
+By the rank-nullity theorem, $\det(\mathbf{A}) = 0$ if and only if there exists a non-zero polynomial vector field $\vec{E}^{\text{null}}(\mathbf{x}) = \mathbf{P}(\Delta\mathbf{x})\mathbf{a}^{\text{null}}$ ($\mathbf{a}^{\text{null}} \neq \mathbf{0}$) in the local basis ($\mathcal{L}^1$ or $\mathcal{P}^1$) that is simultaneously orthogonal to all $M_{\text{supp}}$ nodal directors at their respective coordinates:
 \begin{equation}
-    \mathbf{A}\,\mathbf{a}^{\text{null}} = \mathbf{0} \quad \Longleftrightarrow \quad \vec{E}^{\text{null}}(P_{s_k}) \cdot \vec{t}_{s_k} = 0, \qquad \forall k \in \{1, \dots, N_s\}.
+    \mathbf{A}\,\mathbf{a}^{\text{null}} = \mathbf{0} \quad \Longleftrightarrow \quad \vec{E}^{\text{null}}(P_{s_k}) \cdot \vec{t}_{s_k} = 0, \qquad \forall k \in \{1, \dots, M_{\text{supp}}\}.
     \label{eq:nullspace_principle_3d}
 \end{equation}
-We term Eq.~\eqref{eq:nullspace_principle_3d} the \textbf{3D Null-Space Orthogonality Principle}. As illustrated in Figure~\ref{fig:singularities_3d}, it unifies five geometric classes of 3D stencil degeneracy:
+We term Eq.~\eqref{eq:nullspace_principle_3d} the \textbf{3D Null-Space Orthogonality Principle}. Rather than being limited to a small fixed list, Eq.~\eqref{eq:nullspace_principle_3d} characterizes the entire codimension-1 algebraic variety of singular 3D stencils. As representative examples, Figure~\ref{fig:singularities_3d} illustrates six geometric classes of 3D stencil degeneracy:
 \begin{enumerate}
     \item \textbf{Global 3D Director Parallelism ($\operatorname{span}\{\vec{t}_{s_k}\} \subsetneq \R^3$, Fig.~\ref{fig:singularities_3d}a):} If all directors are parallel to a single vector $\vec{u}$ (e.g., $\vec{t}_{s_k} = [0,0,1]^T$), any constant field $\vec{E}^{\text{null}} \perp \vec{u}$ yields $\vec{E}^{\text{null}}\cdot\vec{t}_{s_k} = 0$, reducing $\operatorname{rank}(\mathbf{A})$ to at most $4$ in $\mathcal{P}^1$ (and $1$ in $\mathcal{L}^1$).
-    \item \textbf{Coplanar Directors ($\vec{t}_{s_k} \cdot \hat{n}_p = 0$, Fig.~\ref{fig:singularities_3d}b):} If all $N_s$ directors lie parallel to a common plane with normal $\hat{n}_p \in S^2$, the constant field $\vec{E}^{\text{null}}(\mathbf{x}) = \hat{n}_p$ satisfies $\vec{E}^{\text{null}}(P_{s_k})\cdot\vec{t}_{s_k} = 0$ for all $k$, making columns 1--3 linearly dependent.
-    \item \textbf{Concurrent 3D Lines of Action at $P_c \in \R^3$ (Pl\"{u}cker Complex Degeneracy in $\mathcal{L}^1$, Fig.~\ref{fig:singularities_3d}c):} If the directed lines $L_k = \{P_{s_k} + \tau\vec{t}_{s_k}\}$ all intersect a common focus $P_c \in \R^3$ ($\vec{t}_{s_k} \parallel (P_{s_k} - P_c)$), then for any rotation axis $\bm{\omega} \in \R^3 \setminus \{\mathbf{0}\}$, the rigid-body vortex field $\vec{E}^{\text{null}}(\mathbf{x}) = \bm{\omega} \times (\mathbf{x} - P_c) \in \mathcal{L}^1(\R^3)$ is everywhere perpendicular to $(P_{s_k} - P_c)$ and thus orthogonal to $\vec{t}_{s_k}$, yielding $\det(\mathbf{A}_{\mathcal{L}^1}) = 0$.
-    \item \textbf{Coplanar Support Nodes ($\hat{n}_p \cdot (P_{s_k} - P_\pi) = 0$, Fig.~\ref{fig:singularities_3d}d):} If all $N_s$ support nodes lie on a single plane $\Pi = \{\mathbf{x} \in \R^3 : \hat{n}_p \cdot (\mathbf{x} - P_0) = c_0\}$, then the linear scalar function $\ell(\Delta\mathbf{x}) = \hat{n}_p \cdot \Delta\mathbf{x} - c_0$ vanishes at all $N_s$ nodes, so the three linearly independent affine fields $\vec{E}^{\text{null}}_{m}(\mathbf{x}) = \ell(\Delta\mathbf{x})\vec{e}_m \in \mathcal{P}^1(\R^3)$ ($m=1,2,3$) vanish identically at every node $P_{s_k}$, causing a rank deficiency of at least $3$ in $\mathbf{A}_{\mathcal{P}^1}$.
+    \item \textbf{Coplanar Directors ($\vec{t}_{s_k} \cdot \hat{n}_p = 0$, Fig.~\ref{fig:singularities_3d}b):} If all $M_{\text{supp}}$ directors lie parallel to a common plane with normal $\hat{n}_p \in S^2$, the constant field $\vec{E}^{\text{null}}(\mathbf{x}) = \hat{n}_p$ satisfies $\vec{E}^{\text{null}}(P_{s_k})\cdot\vec{t}_{s_k} = 0$ for all $k$, making columns 1--3 linearly dependent.
+    \item \textbf{Concurrent 3D Lines of Action at $P_c \in \R^3$ (Pl\"{u}cker Complex Degeneracy, Fig.~\ref{fig:singularities_3d}c):} If the directed lines $L_k = \{P_{s_k} + \tau\vec{t}_{s_k}\}$ all intersect a common focus $P_c \in \R^3$ ($\vec{t}_{s_k} \parallel (P_{s_k} - P_c)$), then for any rotation axis $\bm{\omega} \in \R^3 \setminus \{\mathbf{0}\}$, the rigid-body vortex field $\vec{E}^{\text{null}}(\mathbf{x}) = \bm{\omega} \times (\mathbf{x} - P_c) \in \mathcal{L}^1(\R^3) \subset \mathcal{P}^1(\R^3)$ is everywhere perpendicular to $(P_{s_k} - P_c)$ and thus orthogonal to $\vec{t}_{s_k}$, reducing $\operatorname{rank}(\mathbf{A}_{\mathcal{P}^1})$ to at most $9$ (and $\det(\mathbf{A}_{\mathcal{L}^1}) = 0$).
+    \item \textbf{Coplanar or Collinear Support Nodes ($\hat{n}_p \cdot (P_{s_k} - P_\pi) = 0$, Fig.~\ref{fig:singularities_3d}d):} If all $M_{\text{supp}}$ support nodes lie on a single plane $\Pi = \{\mathbf{x} \in \R^3 : \hat{n}_p \cdot (\mathbf{x} - P_0) = c_0\}$, then the linear scalar function $\ell(\Delta\mathbf{x}) = \hat{n}_p \cdot \Delta\mathbf{x} - c_0$ vanishes at all $M_{\text{supp}}$ nodes, so the three linearly independent affine fields $\vec{E}^{\text{null}}_{m}(\mathbf{x}) = \ell(\Delta\mathbf{x})\vec{e}_m \in \mathcal{P}^1(\R^3)$ ($m=1,2,3$) vanish identically at every node $P_{s_k}$, causing a rank deficiency of at least $3$ in $\mathbf{A}_{\mathcal{P}^1}$ (and if the nodes are collinear, $\operatorname{rank}(\mathbf{A}_{\mathcal{P}^1}) \le 6$ regardless of director orientation).
     \item \textbf{Tangential Alignment to a 3D Affine Eigen-Manifold (Fig.~\ref{fig:singularities_3d}e):} Even when nodes are non-coplanar and directors span $\R^3$, if each director $\vec{t}_{s_k}$ happens to lie tangent to the equipotential or stream surfaces of a non-trivial 12-parameter affine field (e.g., radial directors $\vec{t}_{s_k} \parallel [x_k - x_0, y_k - y_0, 0]^T$ sampled by the azimuthal rotation field $\vec{E}^{\text{null}} = [-(y-y_0), x-x_0, 0]^T$), then $\det(\mathbf{A}) = 0$.
+    \item \textbf{Component-Wise Sub-Stencil Coplanarity or Color Deficit (Fig.~\ref{fig:singularities_3d}f):} Even when the $12$ nodes are globally non-coplanar in $\R^3$ and the directors span $\R^3$, a stencil on a 3-color Cartesian lattice ($\vec{t}_{s_k} \in \{\vec{e}_x, \vec{e}_y, \vec{e}_z\}$) is still singular ($\operatorname{rank}(\mathbf{A}_{\mathcal{P}^1}) \le 11$) whenever fewer than $4$ nodes share one coordinate director, or whenever all nodes sharing a single director (say $\vec{e}_x$) lie on a common plane $\Pi_x$ (since $\vec{E}^{\text{null}}(\mathbf{x}) = (\hat{n}_p\cdot\Delta\mathbf{x} - c_0)\vec{e}_x \in \mathcal{P}^1(\R^3)$ vanishes at all $\vec{e}_x$-nodes and is orthogonal to $\vec{e}_y, \vec{e}_z$ everywhere).
 \end{enumerate}
+Because additional algebraic degeneracies satisfying Eq.~\eqref{eq:nullspace_principle_3d} can arise in general 3D point clouds beyond any finite geometric list, support qualification must rely directly on the algebraic conditioning of $\widehat{\mathbf{A}}$ rather than geometric heuristics alone.
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=0.96\textwidth]{fig2_singularity_configurations_3d.pdf}
-    \caption{Taxonomy of 3D placement matrix singularities governed by the 3D Null-Space Orthogonality Principle ($\vec{E}^{\text{null}}(P_{s_k})\cdot\vec{t}_{s_k} = 0$): (a) global 3D director parallelism; (b) coplanar directors ($\vec{t}_k \cdot \hat{n}_p = 0$); (c) concurrent 3D lines of action intersecting at $P_c$; (d) coplanar support nodes ($\operatorname{Vol}=0$); (e) directors orthogonal to an affine rotational vortex mode; and (f) a qualified 12-node 3D stencil satisfying $|\det(\widehat{\mathbf{A}})| \ge \widehat{\text{Tol}}$.}
+    \includegraphics[width=\textwidth]{fig2_singularity_configurations_3d.pdf}
+    \caption{Taxonomy of 12-node $\mathcal{P}^1$ 3D placement matrix singularities governed by the 3D Null-Space Orthogonality Principle ($\vec{E}^{\text{null}}(P_{s_k})\cdot\vec{t}_{s_k} = 0$): (a) global 3D director parallelism; (b) coplanar directors ($\vec{t}_k \cdot \hat{n}_p = 0$); (c) concurrent 3D lines of action intersecting at $P_c$; (d) coplanar support nodes ($\operatorname{Vol}=0$); (e) directors orthogonal to an affine rotational vortex mode; (f) component-wise sub-stencil coplanarity ($\vec{e}_x$-nodes confined to $\Pi_x$); and (g) a qualified 12-node 3D stencil satisfying $|\det(\widehat{\mathbf{A}})| \ge \widehat{\text{Tol}}$.}
     \label{fig:singularities_3d}
 \end{figure}
 
@@ -366,9 +389,9 @@ In the 12-node 3D placement matrix $\mathbf{A}_{\mathcal{P}^1}$ (Eq.~\eqref{eq:r
     \mathbf{A}_{\mathcal{P}^1} = \widehat{\mathbf{A}}_{\mathcal{P}^1}\,\mathbf{D}_h \quad \Longrightarrow \quad \det(\mathbf{A}_{\mathcal{P}^1}) = h^9 \det(\widehat{\mathbf{A}}_{\mathcal{P}^1}),
     \label{eq:det_h9_scaling_3d}
 \end{equation}
-where $\widehat{\mathbf{A}}_{\mathcal{P}^1}$ is assembled using dimensionless scaled coordinates $\widehat{\Delta\mathbf{x}}_k = (\mathbf{x}_{s_k} - \mathbf{x}_0)/h \sim \mathcal{O}(1)$. Under $h$-refinement, $h^9$ decays rapidly toward machine zero (for $h = 0.05\text{ m}$, $h^9 \approx 1.95\times 10^{-12}$), while the condition number of the unscaled matrix degrades as $\kappa_2(\mathbf{A}_{\mathcal{P}^1}) \sim \mathcal{O}(h^{-1})$. By normalizing local coordinates by the characteristic spacing $h = \max(\frac{1}{K}\sum_{k=1}^K \|\mathbf{x}_k - \mathbf{x}_0\|_2, 10^{-12})$ prior to support qualification and inversion:
+where $\widehat{\mathbf{A}}_{\mathcal{P}^1}$ is assembled using dimensionless scaled coordinates $\widehat{\Delta\mathbf{x}}_k = (\mathbf{x}_{s_k} - \mathbf{x}_0)/h \sim \mathcal{O}(1)$. Under $h$-refinement, $h^9$ decays rapidly toward machine zero (for $h = 0.05\text{ m}$, $h^9 \approx 1.95\times 10^{-12}$), while the condition number of the unscaled matrix degrades as $\kappa_2(\mathbf{A}_{\mathcal{P}^1}) \sim \mathcal{O}(h^{-1})$. By normalizing local coordinates by the characteristic spacing $h = \max\big(\frac{1}{12}\sum_{k=1}^{12} \|\mathbf{x}_{n_k} - \mathbf{x}_0\|_2, \; 10^{-12}\big)$ computed over the $M_{\text{supp}} = 12$ nearest neighbors (so that $h$ remains independent of the candidate pool size $K$) prior to support qualification and inversion:
 \begin{equation}
-    \bm{\beta} = \mathbf{A}_{\mathcal{P}^1}^{-1} = \mathbf{D}_h^{-1} \widehat{\mathbf{A}}_{\mathcal{P}^1}^{-1},
+    \mathbf{A}_{\mathcal{P}^1}^{-1} = \mathbf{D}_h^{-1} \widehat{\mathbf{A}}_{\mathcal{P}^1}^{-1},
     \label{eq:scaled_inversion_3d}
 \end{equation}
 both the determinant $|\det(\widehat{\mathbf{A}}_{\mathcal{P}^1})|$ and the spectral condition number $\kappa_2(\widehat{\mathbf{A}}_{\mathcal{P}^1})$ become strictly invariant under isotropic domain scaling ($h \to \alpha h$).
@@ -376,7 +399,7 @@ both the determinant $|\det(\widehat{\mathbf{A}}_{\mathcal{P}^1})|$ and the spec
 \subsection{Overcoming the $\binom{24}{12}$ Combinatorial Bottleneck via Distance-Weighted Column-Pivoted QR}
 \label{subsec:weighted_qr_3d}
 
-Given a candidate pool of $K > 12$ nearest neighbors (typically $K \in [20, 28]$) retrieved from a 3D $k$-d tree around $P_0$, let $\widehat{\mathbf{M}} \in \R^{K \times 12}$ denote the candidate dimensionless placement matrix whose $k$-th row is $\widehat{\mathbf{m}}_k^T = [\vec{t}_k^T, \; \vec{t}_k^T \otimes \widehat{\Delta\mathbf{x}}_k^T]$. As noted in Section~\ref{sec:intro}, exhaustive combinatorial search over subsets of size $12$ requires up to $\binom{24}{12} = 2{,}704{,}156$ tests per evaluation point.
+Given a candidate pool of $K > 12$ nearest neighbors (typically $K \in [20, 28]$) retrieved from a 3D $k$-d tree around $P_0$, let $\widehat{\mathbf{M}} \in \R^{K \times 12}$ denote the candidate dimensionless placement matrix whose $k$-th row is $\widehat{\mathbf{m}}_k^T = [\vec{t}_k^T, \; \vec{t}_k^T \otimes \widehat{\Delta\mathbf{x}}_k^T]$. As noted in Section~\ref{sec:intro}, although sequential combination testing with early stopping rarely traverses the full $\binom{24}{12} = 2{,}704{,}156$ search space, it stalls whenever a degeneracy lies among the innermost neighbors—because lexicographical enumeration repeatedly pairs the same degenerate inner core with outer-neighbor substitutions instead of directly replacing the linearly dependent inner rows.
 
 On the other hand, applying standard (unweighted) Businger--Golub column-pivoted QR factorization \cite{Golub2013} directly to $\widehat{\mathbf{M}}^T \in \R^{12 \times K}$ fails in meshless PDE approximations for a subtle algebraic reason: greedy column pivoting selects at each step the candidate row whose orthogonal projection has the largest Euclidean norm $\|\widehat{\mathbf{m}}_k\|_2 = \sqrt{1 + \|\widehat{\Delta\mathbf{x}}_k\|_2^2}$. Because $\|\widehat{\mathbf{m}}_k\|_2$ grows monotonically with distance $\|\widehat{\Delta\mathbf{x}}_k\|_2$, unweighted QR systematically selects the \emph{most distant} nodes on the outer periphery of the $K$-neighbor ball, maximizing the Taylor remainder $\mathcal{O}(\|\Delta\mathbf{x}_k\|_2^2)$!
 
@@ -390,20 +413,20 @@ Executing a single column-pivoted QR factorization on the $12 \times K$ weighted
     \widetilde{\mathbf{M}}^T \bm{\Pi} = \mathbf{Q}\,\mathbf{R}, \qquad |R_{1,1}| \ge |R_{2,2}| \ge \dots \ge |R_{12,12}| > 0,
     \label{eq:qr_factorization_3d}
 \end{equation}
-extracts the optimal 12-node support stencil $\mathcal{S} = \{\pi_1, \pi_2, \dots, \pi_{12}\}$ in a single $\mathcal{O}(K d^2)$ ($d=12$) deterministic pass. As summarized in Algorithm~\ref{alg:support_selection_3d} and Table~\ref{tab:support_cost_3d}, if the nearest 12 nodes already satisfy the dimensionless qualification threshold $|\det(\widehat{\mathbf{A}})| \ge \widehat{\text{Tol}}$ ($\widehat{\text{Tol}} = 10^{-3}$), the algorithm accepts them immediately; otherwise, a single distance-weighted QR pass selects a well-conditioned, spatially compact 12-node stencil with zero combinatorial overhead.
+extracts a qualified $M_{\text{supp}} = 12$-node support stencil $\mathcal{S} = \{\pi_1, \pi_2, \dots, \pi_{12}\}$ from the $K$-neighbor candidate pool in a single $\mathcal{O}(K d^2)$ ($d=12$) deterministic pass. As summarized in Algorithm~\ref{alg:support_selection_3d} and Table~\ref{tab:support_cost_3d}, the selector first queries $K > 12$ candidate neighbors from the $k$-d tree (with $K = 24$ as the baseline, providing $K - 12$ backup candidates if any nearest nodes are degenerate); when the optional fast path is enabled, it tests the $12$ nearest nodes immediately ($|\det(\widehat{\mathbf{A}}_0)| \ge \widehat{\text{Tol}}$ and $\kappa_2(\widehat{\mathbf{A}}_0) < 10^4$), and otherwise executes a single distance-weighted QR pass over all $K$ candidates to extract $12$ well-conditioned, spatially compact support nodes.
 
 \begin{algorithm}[htbp]
 \caption{Scale-Invariant 3D Support Selection via Distance-Weighted Column-Pivoted QR}
 \label{alg:support_selection_3d}
 \footnotesize
 \begin{algorithmic}[1]
-\Require Evaluation point $P_0 \in \Omega$, 3D point cloud $\mathcal{X}$, nodal directors $\{\vec{t}_i\}$, 3D $k$-d tree $\mathcal{T}_{\text{kd}}$, candidate pool size $K = 24$, locality exponent $\gamma = 3.0$, dimensionless threshold $\widehat{\text{Tol}} = 10^{-3}$.
-\Ensure Qualified 12-node support indices $\mathcal{S} = [s_1, \dots, s_{12}]$, inverse operator matrix $\bm{\beta} = \mathbf{A}_{\mathcal{P}^1}^{-1} \in \R^{12\times 12}$.
-\State Query $k$-d tree $\mathcal{T}_{\text{kd}}$ for the $K$ nearest neighbors $\{n_1, \dots, n_K\}$ of $P_0$ with local displacements $\Delta\mathbf{x}_k = \mathbf{x}_{n_k} - P_0$.
-\State Compute characteristic local scale $h \gets \max\big(\frac{1}{12}\sum_{k=1}^{12} \|\Delta\mathbf{x}_k\|_2, \; 10^{-12}\big)$ and dimensionless coordinates $\widehat{\Delta\mathbf{x}}_k \gets \Delta\mathbf{x}_k / h$.
+\Require Evaluation point $P_0 \in \Omega$, 3D point cloud $\mathcal{X}$, nodal directors $\{\vec{t}_i\}$, 3D $k$-d tree $\mathcal{T}_{\text{kd}}$, candidate pool size $K > 12$ (typically $K \in [20, 28]$, default $K = 24$), locality exponent $\gamma > 0$ (default $\gamma = 3.0$), dimensionless threshold $\widehat{\text{Tol}} > 0$ (default $\widehat{\text{Tol}} = 10^{-3}$), orthogonal guard thresholds $\tau_{\text{orth}} \in \{0.22, 0.16, 0.10\}$.
+\Ensure Qualified $12$-node support indices $\mathcal{S} = [s_1, \dots, s_{12}]$, inverse operator matrix $\mathbf{A}_{\mathcal{P}^1}^{-1} \in \R^{12\times 12}$.
+\State Query $k$-d tree $\mathcal{T}_{\text{kd}}$ for the $K$ candidate neighbors $\{n_1, \dots, n_K\}$ of $P_0$ with local displacements $\Delta\mathbf{x}_k = \mathbf{x}_{n_k} - P_0$.
+\State Compute characteristic local scale $h \gets \max\big(\frac{1}{12}\sum_{k=1}^{12} \|\Delta\mathbf{x}_k\|_2, \; 10^{-12}\big)$ over the $12$ nearest neighbors (independent of $K$) and dimensionless coordinates $\widehat{\Delta\mathbf{x}}_k \gets \Delta\mathbf{x}_k / h$.
 \State Assemble the $K \times 12$ dimensionless candidate matrix $\widehat{\mathbf{M}}$ with rows $\widehat{\mathbf{m}}_k^T = [\vec{t}_{n_k}^T, \; \vec{t}_{n_k}^T \otimes \widehat{\Delta\mathbf{x}}_k^T]$.
-\State \textbf{Fast Path (Nearest 12 Nodes):} Extract $\widehat{\mathbf{A}}_0 \gets \widehat{\mathbf{M}}[1\!:\!12, :]$.
-\If{$|\det(\widehat{\mathbf{A}}_0)| \ge \widehat{\text{Tol}}$ \textbf{and} $\kappa_2(\widehat{\mathbf{A}}_0) < 10^4$}
+\State \textbf{Optional Fast Path (Nearest 12 Nodes):} Extract $\widehat{\mathbf{A}}_0 \gets \widehat{\mathbf{M}}[1\!:\!12, :]$.
+\If{fast path enabled \textbf{and} $|\det(\widehat{\mathbf{A}}_0)| \ge \widehat{\text{Tol}}$ \textbf{and} $\kappa_2(\widehat{\mathbf{A}}_0) < 10^4$}
     \State $\mathcal{S} \gets [n_1, \dots, n_{12}]$, \quad $\widehat{\mathbf{A}} \gets \widehat{\mathbf{A}}_0$
 \Else
     \State \textbf{Stabilized Distance-Weighted QR Path:}
@@ -412,9 +435,12 @@ extracts the optimal 12-node support stencil $\mathcal{S} = \{\pi_1, \pi_2, \dot
     \EndFor
     \State Compute column-pivoted QR factorization $\widetilde{\mathbf{M}}^T \bm{\Pi} = \mathbf{Q}\mathbf{R}$.
     \State Extract top 12 pivot indices $p_1, \dots, p_{12}$ from $\bm{\Pi}$, set $\mathcal{S} \gets [n_{p_1}, \dots, n_{p_{12}}]$ and $\widehat{\mathbf{A}} \gets \widehat{\mathbf{M}}[\{p_1,\dots,p_{12}\}, :]$.
+    \If{$\kappa_2(\widehat{\mathbf{A}}) > 30$} \Comment{Gram--Schmidt orthogonal projection guard}
+        \State Scan normalized rows $\widehat{\mathbf{m}}_k / \|\widehat{\mathbf{m}}_k\|_2$ in distance order, accepting nodes whose orthogonal residual norm exceeds $\tau_{\text{orth}}$ (stepping $\tau_{\text{orth}} \in \{0.22, 0.16, 0.10\}$) until 12 nodes are found; update $\mathcal{S}, \widehat{\mathbf{A}}$ if $\kappa_2(\widehat{\mathbf{A}})$ improves.
+    \EndIf
 \EndIf
-\State Compute dimensionless inverse $\widehat{\bm{\beta}} \gets \widehat{\mathbf{A}}^{-1}$ and rescale rows 4--12 by $h^{-1}$: $\bm{\beta} \gets \mathbf{D}_h^{-1}\widehat{\bm{\beta}}$.
-\State \Return $\mathcal{S}, \; \bm{\beta}$
+\State Compute dimensionless inverse $\widehat{\mathbf{A}}^{-1}$ and rescale rows 4--12 by $h^{-1}$: $\mathbf{A}_{\mathcal{P}^1}^{-1} \gets \mathbf{D}_h^{-1}\widehat{\mathbf{A}}^{-1}$.
+\State \Return $\mathcal{S}, \; \mathbf{A}_{\mathcal{P}^1}^{-1}$
 \end{algorithmic}
 \end{algorithm}
 
@@ -440,7 +466,7 @@ where $\lambda = k_0^2 = \omega^2 \mu_0 \varepsilon_0$ is the squared free-space
 
 In the unregularized $\Hcurl$ variational formulation, one seeks $(\lambda, \vec{E}) \in \R^+ \times H_0(\mathbf{curl};\Omega)$ such that $\int_\Omega (\curl\vec{E}^h)\cdot(\curl\vec{F}^h)\,d\Omega = \lambda \int_\Omega \vec{E}^h\cdot\vec{F}^h\,d\Omega$. Because the 12-node $\mathcal{P}^1$ meshless basis functions are constructed point-wise over moving local support clouds rather than a globally conforming tetrahedral complex, the discrete curl of a discrete gradient does not vanish identically ($\nabla_h \times (\nabla_h \phi_h) \neq \mathbf{0}$). Consequently, the $N_{\text{int}}$-dimensional irrotational gradient subspace detaches from $\lambda = 0$ and invades the positive physical spectrum $\lambda > 0$.
 
-To enforce the solenoidal constraint $\divg\vec{E} = 0$ variationally and restore discrete spectral compactness \cite{Costabel2000, Boffi2010}, we augment the bilinear form with a dimensionless div-curl penalty parameter $s_{\text{div}} > 0$. Seeking $\vec{E}^h \in V_0^h \subset H_0(\mathbf{curl};\Omega) \cap \Hdiv$, the regularized weak problem reads:
+To enforce the solenoidal constraint $\divg\vec{E} = 0$ variationally and restore discrete spectral compactness \cite{costabel1991coercive, Costabel2000, costabel2002weighted, Boffi2010}, we augment the bilinear form with a dimensionless div-curl penalty parameter $s_{\text{div}} > 0$. Seeking $\vec{E}^h \in V_0^h \subset H_0(\mathbf{curl};\Omega) \cap \Hdiv$, the regularized weak problem reads:
 \begin{equation}
     \int_\Omega (\curl\vec{E}^h)\cdot(\curl\vec{F}^h)\,d\Omega + s_{\text{div}} \int_\Omega (\divg\vec{E}^h)(\divg\vec{F}^h)\,d\Omega = \lambda \int_\Omega \vec{E}^h\cdot\vec{F}^h\,d\Omega, \qquad \forall \vec{F}^h \in V_0^h.
     \label{eq:regularized_weak_form_3d}
@@ -457,24 +483,24 @@ Partitioning the domain $\Omega$ into a background Cartesian quadrature grid of 
 where $\mathbf{e} \in \R^{N_{\text{DoF}}}$ is the vector of active interior nodal DoFs ($e_i = 0$ on $\partial\Omega$), and the global symmetric positive semi-definite matrices are assembled as:
 \begin{align}
     [\mathbf{K}_{\text{curl}}]_{ij} &= \sum_{c=1}^{N_{\text{cells}}} \sum_{g=1}^{n_q^{\text{full}}} w_{c,g}\,\vec{C}_i(\mathbf{x}_{c,g}) \cdot \vec{C}_j(\mathbf{x}_{c,g}), \label{eq:K_curl_assembly_3d} \\
-    [\mathbf{M}]_{ij} &= \sum_{c=1}^{N_{\text{cells}}} \sum_{g=1}^{n_q^{\text{full}}} w_{c,g}\,\vec{\Phi}_i(\mathbf{x}_{c,g}) \cdot \vec{\Phi}_j(\mathbf{x}_{c,g}), \label{eq:M_assembly_3d} \\
+    [\mathbf{M}]_{ij} &= \sum_{c=1}^{N_{\text{cells}}} \sum_{g=1}^{n_q^{\text{full}}} w_{c,g}\,\vec{N}_i(\mathbf{x}_{c,g}) \cdot \vec{N}_j(\mathbf{x}_{c,g}), \label{eq:M_assembly_3d} \\
     [\mathbf{K}_{\text{div}}^{\text{SRI}}]_{ij} &= \sum_{c=1}^{N_{\text{cells}}} V_c\,D_i(\mathbf{x}_c^{\text{cent}})\,D_j(\mathbf{x}_c^{\text{cent}}). \label{eq:K_div_sri_3d}
 \end{align}
 
 \begin{remark}[Necessity of Selective Reduced Integration (SRI) in 3D]
 \label{rem:sri_3d}
-In three dimensions, full $2\times 2\times 2$ Gauss--Legendre quadrature evaluates $n_q^{\text{full}} = 8$ integration points per hexahedral cell. If the divergence penalty matrix $\mathbf{K}_{\text{div}}$ is integrated at all $8$ Gauss points per cell across $N_{\text{cells}} = (N-1)^3$ cells, it imposes $8(N-1)^3$ point-wise scalar divergence constraints on only $N_{\text{DoF}} = (N-2)^3$ active interior scalar degrees of freedom---over-constraining the discrete space by a factor exceeding $8\times$ and inducing severe volumetric locking of the physical $\text{TE}/\text{TM}$ eigenvalues! By evaluating $\mathbf{K}_{\text{curl}}$ and $\mathbf{M}$ with full $2\times 2\times 2$ Gauss quadrature ($n_q^{\text{full}}=8$) while evaluating $\mathbf{K}_{\text{div}}^{\text{SRI}}$ via single-point centroid quadrature ($n_q^{\text{SRI}}=1$ at cell center $\mathbf{x}_c^{\text{cent}}$ with volume weight $V_c$), the number of divergence constraints matches the number of cells $(N-1)^3 \approx N_{\text{DoF}}$, eliminating volumetric locking while preserving full rank stabilization of the irrotational subspace.
+In three dimensions, full $2\times 2\times 2$ Gauss--Legendre quadrature evaluates $n_q^{\text{full}} = 8$ integration points per hexahedral cell. If the divergence penalty matrix $\mathbf{K}_{\text{div}}$ is integrated at all $8$ Gauss points per cell across $N_{\text{cells}} = (N-1)^3$ cells, it imposes $8(N-1)^3$ point-wise scalar divergence constraints on only $N_{\text{DoF}} = (N-2)^3$ active interior scalar degrees of freedom---over-constraining the discrete space by a factor exceeding $8\times$ and inducing severe volumetric locking of the physical $\text{TE}/\text{TM}$ eigenvalues! By evaluating $\mathbf{K}_{\text{curl}}$ and $\mathbf{M}$ with full $2\times 2\times 2$ Gauss quadrature ($n_q^{\text{full}}=8$) while evaluating $\mathbf{K}_{\text{div}}^{\text{SRI}}$ via single-point centroid quadrature ($n_q^{\text{SRI}}=1$ at cell center $\mathbf{x}_c^{\text{cent}}$ with volume weight $V_c$), the number of divergence constraints matches the number of cells $(N-1)^3 \approx N_{\text{DoF}}$, eliminating volumetric locking while preserving full rank stabilization of the irrotational subspace, in direct analogy with Selective Reduced Integration (SRI) for incompressible and constrained mixed formulations \cite{malkus1978mixed, hughes2000finite}.
 \end{remark}
 
 \subsection{3D Spectral Shift Law and Solenoidal Energy Diagnostic ($R_{\text{div}}$)}
 \label{subsec:spectral_shift_law_3d}
 
-By Helmholtz--Hodge decomposition on a simply connected 3D PEC domain $\Omega$, the continuous space $H_0(\mathbf{curl};\Omega) \cap \Hdiv$ splits $L^2$-orthogonally into a solenoidal physical subspace ($\divg\vec{E} = 0$, $\curl\vec{E} \neq \mathbf{0}$) with fixed physical eigenvalues $\{\lambda_{m,n,p}^{\text{phys}}\}$ independent of $s_{\text{div}}$, and an irrotational gradient subspace $\vec{E} = \nabla\phi$ ($\phi \in H_0^1(\Omega)$, $\curl\vec{E} = \mathbf{0}$). Substituting $\vec{E} = \nabla\phi$ into Eq.~\eqref{eq:regularized_weak_form_3d} shows that the irrotational eigenvalues satisfy $-s_{\text{div}}\nabla^2\phi = \lambda_{\text{spur}}(s_{\text{div}})\phi$ with $\phi = 0$ on $\partial\Omega$. On a 3D rectangular cavity $\Omega = [0, L_x]\times[0, L_y]\times[0, L_z]$, the lowest Dirichlet Laplacian eigenvalue is $\mu_{1,1,1} = (\pi/L_x)^2 + (\pi/L_y)^2 + (\pi/L_z)^2$ (which equals $\mu_{1,1,1} = 1^2 + 1^2 + 1^2 = 3.0$ on the canonical cube $\Omega = [0,\pi]^3$, compared to $\mu_{1,1} = 2.0$ in 2D). Thus, the lowest discrete spurious gradient eigenvalue obeys the linear 3D scaling law:
+By Helmholtz--Hodge decomposition on a simply connected 3D PEC domain $\Omega$ \cite{Monk2003, gross2004electromagnetic}, the continuous space $H_0(\mathbf{curl};\Omega) \cap \Hdiv$ splits $L^2$-orthogonally into a solenoidal physical subspace ($\divg\vec{E} = 0$, $\curl\vec{E} \neq \mathbf{0}$) with fixed physical eigenvalues $\{\lambda_{m,n,p}^{\text{phys}}\}$ independent of $s_{\text{div}}$, and an irrotational gradient subspace $\vec{E} = \nabla\phi$ ($\phi \in H_0^1(\Omega)$, $\curl\vec{E} = \mathbf{0}$). Substituting $\vec{E} = \nabla\phi$ into Eq.~\eqref{eq:regularized_weak_form_3d} shows that the irrotational eigenvalues satisfy $-s_{\text{div}}\nabla^2\phi = \lambda_{\text{spur}}(s_{\text{div}})\phi$ with $\phi = 0$ on $\partial\Omega$. On a 3D rectangular cavity $\Omega = [0, L_x]\times[0, L_y]\times[0, L_z]$, the lowest Dirichlet Laplacian eigenvalue is $\mu_{1,1,1} = (\pi/L_x)^2 + (\pi/L_y)^2 + (\pi/L_z)^2$ \cite{Jin2014} (which equals $\mu_{1,1,1} = 1^2 + 1^2 + 1^2 = 3.0$ on the canonical cube $\Omega = [0,\pi]^3$, compared to $\mu_{1,1} = 2.0$ in 2D). Thus, the lowest discrete spurious gradient eigenvalue obeys the linear 3D scaling law:
 \begin{equation}
     \lambda_{\text{spur}}^{\min}(s_{\text{div}}) \approx \mu_{1,1,1}\,s_{\text{div}} = \left[ \left(\frac{\pi}{L_x}\right)^2 + \left(\frac{\pi}{L_y}\right)^2 + \left(\frac{\pi}{L_z}\right)^2 \right] s_{\text{div}}.
     \label{eq:spurious_scaling_law_3d}
 \end{equation}
-Consequently, to clear a desired operational passband $\Lambda_{\text{op}} = (0, \lambda_{\max}^{\text{op}}]$ completely of spurious gradient modes, $s_{\text{div}}$ is selected a priori as:
+Consequently, to shift spurious gradient modes above a desired operational passband $\Lambda_{\text{op}} = (0, \lambda_{\max}^{\text{op}}]$, $s_{\text{div}}$ is selected a priori as:
 \begin{equation}
     s_{\text{div}} > \frac{\lambda_{\max}^{\text{op}}}{\mu_{1,1,1}}.
     \label{eq:s_div_criterion_3d}
@@ -484,7 +510,7 @@ Furthermore, for each computed discrete eigenpair $(\lambda_m, \mathbf{e}_m)$, w
     R_{\text{div}}(\mathbf{e}_m) = \frac{\mathbf{e}_m^T \mathbf{K}_{\text{div}} \mathbf{e}_m}{\mathbf{e}_m^T \mathbf{K}_{\text{curl}} \mathbf{e}_m}.
     \label{eq:R_div_metric_3d}
 \end{equation}
-Physical solenoidal cavity modes satisfy $R_{\text{div}}(\mathbf{e}_m) \ll 1$ ($R_{\text{div}} \to 0$ as $h \to 0$), whereas non-physical gradient modes exhibit $R_{\text{div}}(\mathbf{e}_m) \gg 1$, providing an unambiguous quantitative diagnostic.
+Physical solenoidal cavity modes satisfy $R_{\text{div}}(\mathbf{e}_m) \ll 1$ ($R_{\text{div}} \to 0$ as $h \to 0$), whereas non-physical gradient modes exhibit $R_{\text{div}}(\mathbf{e}_m) \gg 1$, providing a clear quantitative diagnostic.
 
 %% ============================================================================
 %% SECTION 5: NUMERICAL VERIFICATION AND VALIDATION
@@ -492,7 +518,7 @@ Physical solenoidal cavity modes satisfy $R_{\text{div}}(\mathbf{e}_m) \ll 1$ ($
 \section{Numerical Verification and Validation}
 \label{sec:results}
 
-We now subject the proposed 3D Stabilized VNMM framework to a rigorous seven-stage verification and validation campaign that mirrors the benchmark protocol established in 2D \cite{Mesquita2026VNMM2D} while addressing the distinct mathematical features of three-dimensional $\Hcurl$ problems. Table~\ref{tab:baseline_params_3d} summarizes the baseline numerical parameters used across all 3D experiments unless varied parametrically.
+We now subject the proposed 3D Stabilized VNMM framework to a seven-stage verification and validation campaign that mirrors the benchmark protocol established in 2D \cite{Mesquita2026VNMM2D} while addressing the distinct mathematical features of three-dimensional $\Hcurl$ problems. Table~\ref{tab:baseline_params_3d} summarizes the baseline numerical parameters used across all 3D experiments unless varied parametrically.
 
 \begin{table}[htbp]
 \centering
@@ -506,8 +532,8 @@ We now subject the proposed 3D Stabilized VNMM framework to a rigorous seven-sta
 Canonical 3D Benchmark Domain & $\Omega_{\text{cube}}$ & $[0, \pi]^3\text{ m}^3$ (exact $\lambda_{mnp} = m^2 + n^2 + p^2$) \\
 Physical Rectangular Cavity Domain & $\Omega_{\text{rect}}$ & $[0, 1.00] \times [0, 0.50] \times [0, 0.75]\text{ cm}^3$ \\
 Degrees of Freedom per Node & $n_{\text{DoF/node}}$ & $1$ scalar DoF/node ($e_i = \vec{E}(P_i)\cdot\vec{t}_i$) \\
-Local 3D Polynomial Basis & $\mathcal{P}^1(\R^3)$ & Complete 12-node trivariate linear basis ($N_s = 12$) \\
-Reference Incomplete Basis & $\mathcal{L}^1(\R^3)$ & Classical 6-node N\'{e}d\'{e}lec basis ($N_s = 6$) \\
+Local 3D Polynomial Basis & $\mathcal{P}^1(\R^3)$ & Complete 12-node trivariate linear basis ($M_{\text{supp}} = 12$) \\
+Reference Incomplete Basis & $\mathcal{L}^1(\R^3)$ & Classical 6-node N\'{e}d\'{e}lec basis ($M_{\text{supp}} = 6$) \\
 $k$-d Tree Candidate Pool Size & $K$ & $K = 24$ nearest neighbors ($K=28$ in $\gamma$-sweep) \\
 Distance-Weighting Locality Exponent & $\gamma$ & $\gamma = 3.0$ in $w_k = (1 + \|\widehat{\Delta\mathbf{x}}_k\|_2^2)^{-\gamma}$ \\
 Dimensionless Qualification Threshold & $\widehat{\text{Tol}}$ & $|\det(\widehat{\mathbf{A}})| \ge 10^{-3}$ \\
@@ -517,16 +543,20 @@ Div-Curl Regularization Parameter & $s_{\text{div}}$ & $s_{\text{div}} = 6.0$ on
 \end{tabular}
 \end{table}
 
+
+
 \subsection{Verification of Theorem 1: 3D Local Constructive Equivalence with Tetrahedral Whitney 1-Forms}
 \label{subsec:sec5_1_equivalence}
 
-To verify Theorem~\ref{thm:dual_equiv_3d} numerically, we partition the cubic domain $\Omega = [0,\pi]^3$ into $N \times N \times N$ uniform hexahedra ($N \in \{3, 4, 6, 8, 10, 12, 16\}$) and subdivide each hexahedron into $6$ conforming Kuhn tetrahedra ($N_{\text{tet}} = 6 N^3$, ranging from $162$ to $24{,}576$ tetrahedra), as depicted in Figure~\ref{fig:conforming_tet_mesh_3d}. On each tetrahedron $T_e$, we sample the smooth 3D divergence-free electromagnetic mode ($\text{TE}_{101}$):
+To verify Theorem~\ref{thm:dual_equiv_3d} numerically, we partition the cubic domain $\Omega = [0,\pi]^3$ into $N \times N \times N$ uniform hexahedra across seven refinement levels strictly within $h_{\text{avg}} \in (0.1, 1.0)\text{ m}$ ($N \in \{5, 7, 9, 10, 14, 20, 28\}$) and subdivide each hexahedron into $6$ conforming Kuhn tetrahedra ($N_{\text{tet}} = 6 N^3$, ranging from $750$ to $131{,}712$ tetrahedra), as depicted in Figure~\ref{fig:conforming_tet_mesh_3d}. On each tetrahedron $T_e$, we sample the smooth 3D divergence-free electromagnetic mode ($\text{TE}_{101}$):
 \begin{equation}
-    \vec{E}_{\text{exact}}(x,y,z) = \begin{bmatrix} \cos(x)\sin(y)\sin(z) \\ 0 \\ -\sin(x)\sin(y)\cos(z) \end{bmatrix}, \qquad
-    \curl\vec{E}_{\text{exact}}(x,y,z) = \begin{bmatrix} -\sin(x)\cos(y)\cos(z) \\ 2\cos(x)\sin(y)\cos(z) \\ -\cos(x)\cos(y)\sin(z) \end{bmatrix}.
+\begin{aligned}
+    \vec{E}_{\text{exact}}(x,y,z) &= \begin{bmatrix} \cos(x)\sin(y)\sin(z) \\ 0 \\ -\sin(x)\sin(y)\cos(z) \end{bmatrix}, \\
+    \curl\vec{E}_{\text{exact}}(x,y,z) &= \begin{bmatrix} -\sin(x)\cos(y)\cos(z) \\ 2\cos(x)\sin(y)\cos(z) \\ -\cos(x)\cos(y)\sin(z) \end{bmatrix}.
+\end{aligned}
     \label{eq:exact_te101_3d}
 \end{equation}
-At the barycenter $P_0$ of every tetrahedron $T_e$, we compare the 3D Whitney 1-form reconstruction $\vec{E}^{\text{EFEM}}(P_0) = \sum_{k=1}^6 (\ell_k e_k) \vec{W}_k(P_0)$ against the 6-node $\mathcal{L}^1$ 3D VNMM reconstruction $\vec{E}^{\text{VNMM}}(P_0)$ built from the 6 edge midpoints $P_k$ and unit edge tangent vectors $\vec{t}_k$.
+At the barycenter $P_0$ of every tetrahedron $T_e$, we compare the 3D Whitney 1-form reconstruction $\vec{E}^{\text{EFEM}}(P_0) = \sum_{k=1}^6 (\ell_k e_k) \vec{w}_k(P_0)$ against the 6-node $\mathcal{L}^1$ 3D VNMM reconstruction $\vec{E}^{\text{VNMM}}(P_0)$ built from the 6 edge midpoints $P_k$ and unit edge tangent vectors $\vec{t}_k$.
 
 \begin{figure}[htbp]
     \centering
@@ -538,11 +568,11 @@ At the barycenter $P_0$ of every tetrahedron $T_e$, we compare the 3D Whitney 1-
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=0.78\textwidth]{fig4_efem_vs_vnmm_l1_3d.pdf}
-    \caption{Verification of Theorem~\ref{thm:dual_equiv_3d} across 7 mesh refinement levels ($N \in [3, 16]$, up to $24{,}576$ tetrahedra): (a) 3D electric field interpolation error $\|\vec{E} - \vec{E}^h\|_{\text{RMS}}$ ($\mathcal{O}(h^{1.01})$); (b) 3D curl vector operator error $\|\curl\vec{E} - \curl\vec{E}^h\|_{\text{RMS}}$ ($\mathcal{O}(h^{0.98})$). Across all levels, the point-wise discrepancy between the 6-node $\mathcal{L}^1$ VNMM and 3D Whitney Edge FEM stays at machine epsilon ($\le 1.74\times 10^{-15}$ for $\vec{E}$ and $\le 4.64\times 10^{-15}$ for $\curl\vec{E}$).}
+    \caption{Verification of Theorem~\ref{thm:dual_equiv_3d} across 7 mesh refinement levels strictly within $h_{\text{avg}} \in (10^{-1}, 10^{0})\text{ m}$ ($N \in \{5, 7, 9, 10, 14, 20, 28\}$, up to $131{,}712$ tetrahedra, evaluated at $1{,}000$ random interior points): (a) 3D electric field interpolation error $\|\vec{E} - \vec{E}^h\|_{\text{RMS}}$ ($\mathcal{O}(h^{0.99})$); (b) 3D curl vector operator error $\|\curl\vec{E} - \curl\vec{E}^h\|_{\text{RMS}}$ ($\mathcal{O}(h^{0.98})$). Across all levels, the point-wise discrepancy between the 6-node $\mathcal{L}^1$ VNMM and 3D Whitney Edge FEM stays at machine epsilon ($\le 3.34\times 10^{-15}$ for $\vec{E}$ and $\le 8.15\times 10^{-15}$ for $\curl\vec{E}$).}
     \label{fig:efem_vs_vnmm_l1_3d}
 \end{figure}
 
-Figure~\ref{fig:efem_vs_vnmm_l1_3d} displays the resulting RMS interpolation errors and point-wise discrepancies between the two methods. Across all seven refinement levels ($h_{\text{avg}}$ decreasing from $1.3213\text{ m}$ to $0.2488\text{ m}$), both the 3D electric field error and the 3D curl vector error decay at the theoretical first-order rates of $\mathcal{O}(h^{1.01})$ and $\mathcal{O}(h^{0.98})$, respectively. Crucially, the RMS difference between the 6-node $\mathcal{L}^1$ VNMM and 3D Whitney Edge FEM never exceeds $1.74 \times 10^{-15}$ for the electric field and $4.64 \times 10^{-15}$ for the curl vector, confirming machine-precision algebraic equivalence.
+Figure~\ref{fig:efem_vs_vnmm_l1_3d} displays the resulting RMS interpolation errors and point-wise discrepancies between the two methods. Across all seven refinement levels ($h_{\text{avg}}$ decreasing from $0.7951\text{ m}$ to $0.1422\text{ m}$), both the 3D electric field error and the 3D curl vector error decay monotonically at the theoretical first-order rates of $\mathcal{O}(h^{0.99})$ and $\mathcal{O}(h^{0.98})$, respectively. Moreover, the RMS difference between the 6-node $\mathcal{L}^1$ VNMM and 3D Whitney Edge FEM never exceeds $3.34 \times 10^{-15}$ for the electric field and $8.15 \times 10^{-15}$ for the curl vector, confirming machine-precision algebraic equivalence.
 
 \subsection{3D Field and Curl Convergence on Unconstrained Point Clouds ($\mathcal{L}^1$ vs.\ $\mathcal{P}^1$)}
 \label{subsec:sec5_2_point_clouds}
@@ -581,12 +611,12 @@ $18^3$ & $5{,}830$ & $0.1848$ & $1.228 \times 10^{-1}$ & $3.118 \times 10^{-2}$ 
     \label{fig:convergence_l1_vs_p1_clouds_3d}
 \end{figure}
 
-Table~\ref{tab:cloud_convergence_3d} and Figure~\ref{fig:convergence_l1_vs_p1_clouds_3d} confirm our theoretical aliasing analysis in Section~\ref{subsec:jacobian_aliasing_3d}. Although the 6-node $\mathcal{L}^1$ basis converges at first order ($\mathcal{O}(h^{1.07})$) for the field $\vec{E}^h$ itself, its 3D curl approximation stagnates completely around $\|\curl\vec{E} - \curl\vec{E}^h_{\mathcal{L}^1}\|_{\text{RMS}} \in [1.68, 1.83]$ with a fitted slope of $p = -0.04$. Even though the analytical $\text{TE}_{101}$ field is divergence-free ($\mathbf{J}_{\text{div}} = \mathbf{0}$), its 5-parameter deviatoric strain tensor $\mathbf{J}_{\text{shear}}$ aliases directly into the three curl channels via $\mathbf{A}_{\mathcal{L}^1}^{-1}\mathbf{B}_{\text{sym}} = \mathcal{O}(1)$. In contrast, the complete 12-node $\mathcal{P}^1$ basis explicitly resolves all 9 partial derivatives of $\mathbf{J} \in \R^{3\times 3}$, achieving a $3.9\times$ reduction in field error ($p = 2.34$) and a $5.7\times$ reduction in curl error with monotonic $\mathcal{O}(h^{1.06})$ convergence.
+Table~\ref{tab:cloud_convergence_3d} and Figure~\ref{fig:convergence_l1_vs_p1_clouds_3d} confirm our theoretical aliasing analysis in Section~\ref{subsec:jacobian_aliasing_3d}. Although the 6-node $\mathcal{L}^1$ basis converges at first order ($\mathcal{O}(h^{1.07})$) for the field $\vec{E}^h$ itself, its 3D curl approximation stagnates around $\|\curl\vec{E} - \curl\vec{E}^h_{\mathcal{L}^1}\|_{\text{RMS}} \in [1.68, 1.83]$ with a fitted slope of $p = -0.04$. Even though the analytical $\text{TE}_{101}$ field is divergence-free ($\mathbf{J}_{\text{div}} = \mathbf{0}$), its 5-parameter deviatoric strain tensor $\mathbf{J}_{\text{shear}}$ aliases directly into the three curl channels via $\mathbf{A}_{\mathcal{L}^1}^{-1}\mathbf{B}_{\text{sym}} = \mathcal{O}(1)$. In contrast, the complete 12-node $\mathcal{P}^1$ basis explicitly resolves all 9 partial derivatives of $\mathbf{J} \in \R^{3\times 3}$, achieving a $3.9\times$ reduction in field error ($p = 2.34$) and a $5.7\times$ reduction in curl error with monotonic $\mathcal{O}(h^{1.06})$ convergence.
 
 \subsection{3D Stencil Conditioning and Locality Sensitivity Analysis}
 \label{subsec:sec5_3_conditioning}
 
-To evaluate the effectiveness of the scale-invariant distance-weighted column-pivoted QR support selection algorithm (Algorithm~\ref{alg:support_selection_3d}), we perform a parametric sweep over the dimensionless locality weighting exponent $\gamma \in [0.0, 8.0]$ in Eq.~\eqref{eq:weighted_qr_row_3d} on a fine disordered 3D cloud ($N = 13^3$, $N_{\text{total}} = 2{,}195$ nodes, $25\%$ jitter, candidate pool $K = 28$).
+To evaluate the effectiveness of the scale-invariant distance-weighted column-pivoted QR support selection algorithm (Algorithm~\ref{alg:support_selection_3d}), we perform a parametric sweep over the dimensionless locality weighting exponent $\gamma \in [0.0, 8.0]$ in Eq.~\eqref{eq:weighted_qr_row_3d} on a fine disordered 3D cloud ($N = 13^3$, $N_{\text{total}} = 2{,}195$ nodes, $25\%$ jitter). For this sensitivity study, we set $K = 28$ and disable the optional fast path of Algorithm~\ref{alg:support_selection_3d} (with $\gamma = 0.0$ corresponding to unweighted dimensional QR) so that every evaluation point exercises the QR selector and the outer-periphery bias at $\gamma = 0.0$ is clearly isolated; all subsequent PDE benchmarks (Sections~\ref{subsec:sec5_4_patch_and_mms}--\ref{subsec:sec5_7_irregular_cavity}) use the baseline parameters in Table~\ref{tab:baseline_params_3d} ($K = 24$, $\gamma = 3.0$, $\widehat{\text{Tol}} = 10^{-3}$) with the fast path enabled.
 
 \begin{table}[htbp]
 \centering
@@ -709,9 +739,11 @@ $15^3$ & $2{,}197$ & $3{,}373$ & $0.2244$ & $3.60\%$  & $17.67\%$ & $3.96\%$  & 
 \end{tabular}
 \end{table}
 
+
+
 Table~\ref{tab:mms_convergence_3d} summarizes the 3D MMS convergence across $N \in \{7, 9, 11, 13, 15\}$ ($125$ to $2{,}197$ active scalar DoFs). The complete 12-node $\mathcal{P}^1$ Galerkin solver achieves optimal second-order $L^2(\Omega)$ electric field convergence ($\mathbf{p = 2.09}$, reducing error from $21.23\%$ down to $3.60\%$) and super-linear $H(\mathbf{curl};\Omega)$ curl convergence ($\mathbf{p = 1.21}$). Conversely, the incomplete 6-node $\mathcal{L}^1$ formulation exhibits severe degradation ($p = 0.66$, remaining trapped above $20.5\%$).
 
-\subsection{3D Resonant Cavity Spectral Purification and Validation of the $\lambda_{\text{spur}} \approx 3.0\,s_{\text{div}}$ Law}
+\subsection{Spectral Shifting of Spurious Modes in 3D Resonant Cavities and Validation of the $\lambda_{\text{spur}} \approx 3.0\,s_{\text{div}}$ Law}
 \label{subsec:sec5_5_cavity_purification}
 
 We next investigate the 3D PEC cubic resonant cavity $\Omega = [0,\pi]^3$ discretized with $N = 11^3$ nodes ($N_{\text{DoF}} = 9^3 = 729$ active interior scalar DoFs, $10\times 10\times 10$ integration cells). The analytical eigenvalues on $[0,\pi]^3$ are $\lambda_{m,n,p} = m^2 + n^2 + p^2$ (with at least two integers non-zero): the fundamental triply degenerate multiplet $\text{TE}_{011}, \text{TE}_{101}, \text{TM}_{110}$ at $\lambda = 2.0$ ($k_c = \sqrt{2} \approx 1.4142\text{ rad/m}$); the doubly degenerate multiplet $\text{TE}_{111}, \text{TM}_{111}$ at $\lambda = 3.0$ ($k_c = \sqrt{3} \approx 1.7321\text{ rad/m}$); and the six-fold degenerate multiplet ($\text{TE}_{012}, \text{TE}_{102}, \text{TE}_{021}, \text{TE}_{201}, \text{TM}_{120}, \text{TM}_{210}$) at $\lambda = 5.0$ ($k_c = \sqrt{5} \approx 2.2361\text{ rad/m}$), comprising $11$ physical modes in the operational band $\Lambda_{\text{op}} = (0, 6.0]$.
@@ -719,7 +751,7 @@ We next investigate the 3D PEC cubic resonant cavity $\Omega = [0,\pi]^3$ discre
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=0.82\textwidth]{fig7_cavity_spectrum_purification_3d.pdf}
-    \caption{Spectral purification of the 3D cubic PEC cavity $\Omega = [0,\pi]^3$ ($N=11^3$, $N_{\text{DoF}} = 729$ active scalar DoFs): (a) unregularized curl-curl formulation ($s_{\text{div}} = 0.0$), where 3D gradient nullspace leakage ($\nabla_h \times \nabla_h \phi_h \neq \mathbf{0}$) floods the spectrum with 45+ spurious modes starting at $\lambda = 0.12$; (b) div-curl regularized formulation ($s_{\text{div}} = 6.0$ with SRI), which shifts all spurious modes above $\lambda_{\text{spur}} = 16.62 > 6.0$ and recovers all 11 physical $\text{TE}/\text{TM}$ modes across the three degenerate multiplets ($\lambda = 2, 3, 5$).}
+    \caption{Spectral shifting of spurious modes in the 3D cubic PEC cavity $\Omega = [0,\pi]^3$ ($N=11^3$, $N_{\text{DoF}} = 729$ active scalar DoFs): (a) unregularized curl-curl formulation ($s_{\text{div}} = 0.0$), where 3D gradient nullspace leakage ($\nabla_h \times \nabla_h \phi_h \neq \mathbf{0}$) populates the spectrum with more than 45 spurious modes starting at $\lambda = 0.12$; (b) div-curl regularized formulation ($s_{\text{div}} = 6.0$ with SRI), which shifts spurious gradient modes above $\lambda_{\text{spur}} = 16.62 > 6.0$ and recovers all 11 physical $\text{TE}/\text{TM}$ modes across the three degenerate multiplets ($\lambda = 2, 3, 5$).}
     \label{fig:cavity_spectrum_purification_3d}
 \end{figure}
 
@@ -751,6 +783,8 @@ We next investigate the 3D PEC cubic resonant cavity $\Omega = [0,\pi]^3$ discre
 \end{tabular}
 \end{table}
 
+
+
 \begin{table}[htbp]
 \centering
 \caption{Parametric sensitivity to the divergence penalty $s_{\text{div}}$ on the 3D cubic cavity $\Omega = [0,\pi]^3$ ($N=11^3$, $729$ active DoFs), validating the 3D analytical scaling law $\lambda_{\text{spur}}^{\min}(s_{\text{div}}) \approx \mu_{1,1,1}s_{\text{div}} = 3.0\,s_{\text{div}}$.}
@@ -765,106 +799,211 @@ $0.0$  & $\ge 45$ (Corrupted) & $0.12$  & $0.00$  & $55.57\%$ & --- \\
 $0.5$  & $16$ (Corrupted)     & $1.60$  & $1.50$  & $10.22\%$ & $17.87\%$ \\
 $1.0$  & $2$ (In-band)        & $3.06$  & $3.00$  & $4.26\%$  & $5.10\%$ \\
 $2.0$  & $1$ (At band edge)   & $5.92$  & $6.00$  & $3.38\%$  & $2.62\%$ \\
-$\mathbf{4.0}$  & $\mathbf{0}$ \textbf{(Purified)} & $\mathbf{11.43}$ & $\mathbf{12.00}$ & $\mathbf{4.56\%}$  & $\mathbf{1.71\%}$ \\
-$\mathbf{6.0}$  & $\mathbf{0}$ \textbf{(Purified)} & $\mathbf{16.62}$ & $\mathbf{18.00}$ & $\mathbf{5.41\%}$  & $\mathbf{1.43\%}$ \\
-$\mathbf{8.0}$  & $\mathbf{0}$ \textbf{(Purified)} & $\mathbf{22.80}$ & $\mathbf{24.00}$ & $\mathbf{6.12\%}$  & $\mathbf{1.27\%}$ \\
-$10.0$ & $0$ (Purified)       & $28.50$ & $30.00$ & $6.75\%$  & $1.16\%$ \\
+$\mathbf{4.0}$  & $\mathbf{0}$ \textbf{(Out-of-band)} & $\mathbf{11.43}$ & $\mathbf{12.00}$ & $\mathbf{4.56\%}$  & $\mathbf{1.71\%}$ \\
+$\mathbf{6.0}$  & $\mathbf{0}$ \textbf{(Out-of-band)} & $\mathbf{16.62}$ & $\mathbf{18.00}$ & $\mathbf{5.41\%}$  & $\mathbf{1.43\%}$ \\
+$\mathbf{8.0}$  & $\mathbf{0}$ \textbf{(Out-of-band)} & $\mathbf{22.80}$ & $\mathbf{24.00}$ & $\mathbf{6.12\%}$  & $\mathbf{1.27\%}$ \\
+$10.0$ & $0$ (Out-of-band)       & $28.50$ & $30.00$ & $6.75\%$  & $1.16\%$ \\
 $20.0$ & $0$ (Over-penalized) & $57.00$ & $60.00$ & $9.30\%$  & $0.89\%$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
+
+
 Figure~\ref{fig:cavity_spectrum_purification_3d} and Tables~\ref{tab:cavity_11modes_3d}--\ref{tab:sdiv_sensitivity_3d} demonstrate the effectiveness of the div-curl regularized 3D formulation and verify Eq.~\eqref{eq:spurious_scaling_law_3d}:
 \begin{enumerate}
-    \item When $s_{\text{div}} = 0.0$ (Fig.~\ref{fig:cavity_spectrum_purification_3d}a), the operational passband $\Lambda_{\text{op}} = (0, 6.0]$ is completely overrun by more than $45$ non-physical gradient eigenvalues starting at $\lambda = 0.119$, resulting in a $55.57\%$ mean wavenumber error.
-    \item As $s_{\text{div}}$ increases across $[0.5, 20.0]$ (Table~\ref{tab:sdiv_sensitivity_3d}), the lowest spurious eigenvalue tracks the 3D analytical prediction $\lambda_{\text{spur}}^{\min} \approx \mu_{1,1,1}s_{\text{div}} = 3.0\,s_{\text{div}}$ with remarkable precision ($\lambda_{\text{spur}}^{\min} = 1.60, 3.06, 5.92, 11.43, 16.62, 22.80, 28.50, 57.00$).
-    \item For any $s_{\text{div}} \ge 4.0$ (satisfying Eq.~\eqref{eq:s_div_criterion_3d}: $s_{\text{div}} > 6.0 / 3.0 = 2.0$), $\Lambda_{\text{op}} = (0, 6.0]$ contains \textbf{zero spurious modes}, and all 11 physical modes across the $\lambda = 2, 3, 5$ multiplets are recovered in exact multiplicity order with $R_{\text{div}} \le 1.43\%$.
+    \item When $s_{\text{div}} = 0.0$ (Fig.~\ref{fig:cavity_spectrum_purification_3d}a), the operational passband $\Lambda_{\text{op}} = (0, 6.0]$ is populated by more than $45$ non-physical gradient eigenvalues starting at $\lambda = 0.119$, resulting in a $55.57\%$ mean wavenumber error.
+    \item As $s_{\text{div}}$ increases across $[0.5, 20.0]$ (Table~\ref{tab:sdiv_sensitivity_3d}), the lowest spurious eigenvalue tracks the 3D analytical prediction $\lambda_{\text{spur}}^{\min} \approx \mu_{1,1,1}s_{\text{div}} = 3.0\,s_{\text{div}}$ closely ($\lambda_{\text{spur}}^{\min} = 1.60, 3.06, 5.92, 11.43, 16.62, 22.80, 28.50, 57.00$).
+    \item For any $s_{\text{div}} \ge 4.0$ (satisfying Eq.~\eqref{eq:s_div_criterion_3d}: $s_{\text{div}} > 6.0 / 3.0 = 2.0$), the spurious gradient modes are shifted above $\Lambda_{\text{op}} = (0, 6.0]$, and all 11 physical modes across the $\lambda = 2, 3, 5$ multiplets are recovered in exact multiplicity order with $R_{\text{div}} \le 1.43\%$.
 \end{enumerate}
 
 
 \subsection{Multi-Level 3D Spectral Convergence: Comparison with 3D Edge FEM and Rectangular Cavity Validation}
 \label{subsec:sec5_6_efem_comparison}
 
-To evaluate computational scaling and asymptotic wavenumber convergence across multiple refinement levels, we compare the 3D Stabilized VNMM ($\mathcal{P}^1$, 1 DoF/node) against the conforming 3D Tetrahedral Edge Finite Element Method ($\mathcal{W}_1$, 1 DoF/edge on Kuhn 6-tetrahedra-per-cube subdivisions) across five grid resolutions ($N \in \{7, 9, 11, 13, 15\}$, corresponding to $N_{\text{DoF}} \in \{125, 343, 729, 1{,}331, 2{,}197\}$ active scalar DoFs for VNMM and $N_{\text{DoF}} \in \{108, 450, 1{,}200, 2{,}520, 4{,}572\}$ active interior edge DoFs for 3D Edge FEM). In addition, we validate the formulation on the physical 3D rectangular PEC cavity of dimensions $a = 1.00\text{ cm}, b = 0.50\text{ cm}, c = 0.75\text{ cm}$ ($\Omega_{\text{rect}} = [0, 1.00]\times[0, 0.50]\times[0, 0.75]\text{ cm}^3$), whose exact analytical resonant wavenumbers are $k_{mnp} = \pi\sqrt{(m/a)^2 + (n/b)^2 + (p/c)^2}$, starting with the fundamental $\text{TE}_{101}$ mode at $k_{101} = 5.2360\text{ rad/cm}$, the doubly degenerate $\text{TE}_{011}/\text{TM}_{110}$ modes at $k_c = 7.5514\text{ rad/cm}$, and the doubly degenerate $\text{TE}_{111}/\text{TM}_{111}$ modes at $k_c = 8.1762\text{ rad/cm}$.
+To evaluate computational scaling and asymptotic wavenumber convergence across multiple refinement levels under comparable degree-of-freedom counts, we compare the 3D Stabilized VNMM ($\mathcal{P}^1$, 1 DoF/node) across five grid resolutions ($N \in \{7, 9, 11, 13, 15\}$, corresponding to $N_{\text{DoF}} \in \{125, 343, 729, 1{,}331, 2{,}197\}$ active scalar DoFs) against the conforming 3D Tetrahedral Edge Finite Element Method ($\mathcal{W}_1$, 1 DoF/edge on Kuhn 6-tetrahedra-per-cube subdivisions with $M \in \{4, 5, 6, 7, 8\}$ subdivisions per axis, corresponding to closely matched $N_{\text{DoF}} \in \{117, 316, 665, 1{,}206, 1{,}981\}$ active interior edge DoFs). In addition, we validate the formulation on the physical 3D rectangular PEC cavity of dimensions $a = 1.00\text{ cm}, b = 0.50\text{ cm}, c = 0.75\text{ cm}$ ($\Omega_{\text{rect}} = [0, 1.00]\times[0, 0.50]\times[0, 0.75]\text{ cm}^3$), whose exact analytical resonant wavenumbers are $k_{mnp} = \pi\sqrt{(m/a)^2 + (n/b)^2 + (p/c)^2}$ \cite{harrington2001time, Jin2014}, starting with the fundamental $\text{TE}_{101}$ mode at $k_{101} = 5.2360\text{ rad/cm}$, the doubly degenerate $\text{TE}_{011}/\text{TM}_{110}$ modes at $k_c = 7.5514\text{ rad/cm}$, and the doubly degenerate $\text{TE}_{111}/\text{TM}_{111}$ modes at $k_c = 8.1762\text{ rad/cm}$.
 
 \begin{table}[htbp]
 \centering
-\caption{Computational cost and algorithmic complexity of the 3D distance-weighted QR support selection (Algorithm~\ref{alg:support_selection_3d}) across five 3D cavity refinement levels on $\Omega = [0,\pi]^3$.}
+\caption{Computational cost and algorithmic complexity of the 3D distance-weighted QR support selection (Algorithm~\ref{alg:support_selection_3d}) across five 3D cavity refinement levels on $\Omega = [0,\pi]^3$ (single deterministic QR/fast-path call per Gauss point, with zero combinatorial fallback).}
 \label{tab:support_cost_3d}
 \footnotesize
-\begin{tabular}{ccccccc}
+\begin{tabular}{cccccc}
 \toprule
-\textbf{Grid} & \textbf{Active} & \textbf{Total} & \textbf{Gauss Points} & \textbf{Active Span} & \textbf{QR / Fast-Path} & \textbf{Total Assembly} \\
-$N^3$ & \textbf{DoFs} $N_{\text{DoF}}$ & \textbf{Nodes} & $N_g = 8(N-1)^3$ & $K_{\text{avg}}$ (of $K=24$) & \textbf{Calls / Point} & \textbf{Wall Time} $t_{\text{ass}}$ \\
+\textbf{Grid} & \textbf{Active} & \textbf{Total} & \textbf{Gauss Points} & \textbf{Active Span} & \textbf{Total Assembly} \\
+$N^3$ & \textbf{DoFs} $N_{\text{DoF}}$ & \textbf{Nodes} & $N_g = 8(N-1)^3$ & $K_{\text{avg}}$ (of $K=24$) & \textbf{Wall Time} $t_{\text{ass}}$ \\
 \midrule
-$7^3$  & $125$   & $341$   & $1{,}728$  & $14.2$ & $1.00$ ($0$ Comb.) & $1.83\text{ s}$ \\
-$9^3$  & $343$   & $727$   & $4{,}096$  & $13.9$ & $1.00$ ($0$ Comb.) & $4.91\text{ s}$ \\
-$11^3$ & $729$   & $1{,}329$ & $8{,}000$  & $13.8$ & $1.00$ ($0$ Comb.) & $9.36\text{ s}$ \\
-$13^3$ & $1{,}331$ & $2{,}195$ & $13{,}824$ & $13.7$ & $1.00$ ($0$ Comb.) & $16.02\text{ s}$ \\
-$15^3$ & $2{,}197$ & $3{,}373$ & $21{,}952$ & $13.6$ & $1.00$ ($0$ Comb.) & $24.67\text{ s}$ \\
+$7^3$  & $125$   & $341$   & $1{,}728$  & $14.2$ & $1.83\text{ s}$ \\
+$9^3$  & $343$   & $727$   & $4{,}096$  & $13.9$ & $4.91\text{ s}$ \\
+$11^3$ & $729$   & $1{,}329$ & $8{,}000$  & $13.8$ & $9.36\text{ s}$ \\
+$13^3$ & $1{,}331$ & $2{,}195$ & $13{,}824$ & $13.7$ & $16.02\text{ s}$ \\
+$15^3$ & $2{,}197$ & $3{,}373$ & $21{,}952$ & $13.6$ & $24.67\text{ s}$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \begin{table}[htbp]
 \centering
-\caption{Multi-level 3D cavity convergence comparison across 3D Tetrahedral Edge FEM ($\mathcal{W}_1$), Pure VNMM 3D ($\mathcal{P}^1$, 1 DoF/node on $[0,\pi]^3$, both regular lattice and $10\%$ irregular cloud), and the physical 3D rectangular cavity ($1.00\times 0.50\times 0.75\text{ cm}$).}
-\label{tab:cavity_multilevel_3d}
+\caption{Head-to-head comparison between the 2D VNMM sequential distance-ordered combinatorial search with early stopping ($|\det(\widehat{\mathbf{A}})| \ge 10^{-3}$, extended to $M_{\text{supp}} = 12$) and the proposed 3D distance-weighted column-pivoted QR selector (Algorithm~\ref{alg:support_selection_3d}) on the 3D cubic cavity $[0,\pi]^3$ ($s_{\text{div}} = 6.0$, \texttt{cell\_center} mode, 11 modes).}
+\label{tab:comb_vs_qr_3d}
 \footnotesize
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{ccccccccc}
+\begin{tabular}{llcccccc}
 \toprule
-\multicolumn{3}{c}{\textbf{3D Edge FEM} ($\mathcal{W}_1$, $[0,\pi]^3$)} & \multicolumn{4}{c}{\textbf{Pure VNMM 3D} ($\mathcal{P}^1$, 1 DoF/Node, $[0,\pi]^3$)} & \multicolumn{2}{c}{\textbf{Rect.\ Cavity} ($1\times 0.5\times 0.75\text{ cm}$)} \\
-\cmidrule(lr){1-3} \cmidrule(lr){4-7} \cmidrule(lr){8-9}
-$N_{\text{DoF}}^{\text{FEM}}$ & $h_{\text{DoF}}$ & $\text{Err}(k_c)$ & $N_{\text{DoF}}^{\text{VNMM}}$ & $h_{\text{DoF}}$ & \textbf{Regular} $\text{Err}(k_c)$ & \textbf{Irregular} $\text{Err}(k_c)$ & \textbf{Active DoFs} & \textbf{Mean} $\text{Err}(k_c)$ \\
+\textbf{Grid / Cloud} & \textbf{Selector} & \textbf{Mean / Max} & \textbf{Selection} & \textbf{Assembly} & \textbf{Mean} & \textbf{Mean $k_c$} & \textbf{Max} \\
+& & \textbf{$\det$ Evals / Cell} & \textbf{Time $t_{\text{sel}}$} & \textbf{Time $t_{\text{ass}}$} & $\kappa_2(\widehat{\mathbf{A}})$ & \textbf{Error} & $R_{\text{div}}$ \\
 \midrule
-$108$   & $0.660\text{ m}$ & $1.50\%$ & $125$   & $0.628\text{ m}$ & $9.71\%$ & $12.32\%$ & $81$   & $6.36\%$ \\
-$450$   & $0.410\text{ m}$ & $0.70\%$ & $343$   & $0.449\text{ m}$ & $4.05\%$ & $6.44\%$  & $375$  & $1.39\%$ \\
-$1{,}200$ & $0.296\text{ m}$ & $0.38\%$ & $729$   & $0.349\text{ m}$ & $2.14\%$ & $3.93\%$  & $1{,}029$ & $0.90\%$ \\
-$2{,}520$ & $0.231\text{ m}$ & $0.23\%$ & $1{,}331$ & $0.286\text{ m}$ & $1.30\%$ & $1.72\%$  & $2{,}187$ & $0.45\%$ \\
-$4{,}572$ & $0.189\text{ m}$ & $0.16\%$ & $2{,}197$ & $0.242\text{ m}$ & $0.75\%$ & $0.67\%$  & ---    & ---      \\
+$N=7$, Regular 3-color & Comb.\ (Early Stop) & $306.8$ / $2{,}186$ & $2.14\text{ s}$ & $2.51\text{ s}$ & $33.8$  & $57.47\%$ & $24.16\%$ \\
+$N=7$, Regular 3-color & \textbf{Weighted QR}  & $\mathbf{1.0}$ / $\mathbf{1}$ & $\mathbf{0.16\text{ s}}$ & $\mathbf{0.48\text{ s}}$ & $\mathbf{10.7}$ & $\mathbf{24.82\%}$ & $\mathbf{14.09\%}$ \\
+$N=7$, Irregular ($10\%$, $S^2$) & Comb.\ (Early Stop) & $264.6$ / $820$ & $1.82\text{ s}$ & $2.21\text{ s}$ & $222.6$ & $58.77\%$ & $13.81\%$ \\
+$N=7$, Irregular ($10\%$, $S^2$) & \textbf{Weighted QR} & $\mathbf{1.0}$ / $\mathbf{1}$ & $\mathbf{0.15\text{ s}}$ & $\mathbf{0.41\text{ s}}$ & $\mathbf{12.3}$ & $\mathbf{22.36\%}$ & $\mathbf{9.49\%}$ \\
 \midrule
-\multicolumn{2}{l}{\textbf{Slope} $\mathcal{O}(h_{\text{DoF}}^p)$} & $\mathbf{p = 1.80}$ & \multicolumn{2}{l}{\textbf{Slope} $\mathcal{O}(h_{\text{DoF}}^p)$} & $\mathbf{p = 2.62}$ & $\mathbf{p = 2.91}$ & \textbf{Slope} & $\mathbf{p = 2.26}$ \\
+$N=9$, Regular 3-color & Comb.\ (Early Stop) & $274.9$ / $2{,}187$ & $4.85\text{ s}$ & $5.43\text{ s}$ & $30.6$  & $42.26\%$ & $13.72\%$ \\
+$N=9$, Regular 3-color & \textbf{Weighted QR}  & $\mathbf{1.0}$ / $\mathbf{1}$ & $\mathbf{0.43\text{ s}}$ & $\mathbf{0.97\text{ s}}$ & $\mathbf{10.1}$ & $\mathbf{16.30\%}$ & $\mathbf{8.15\%}$ \\
+$N=9$, Irregular ($10\%$, $S^2$) & Comb.\ (Early Stop) & $266.6$ / $2{,}185$ & $4.55\text{ s}$ & $5.06\text{ s}$ & $206.8$ & $47.70\%$ & $14.39\%$ \\
+$N=9$, Irregular ($10\%$, $S^2$) & \textbf{Weighted QR} & $\mathbf{1.0}$ / $\mathbf{1}$ & $\mathbf{0.42\text{ s}}$ & $\mathbf{1.05\text{ s}}$ & $\mathbf{12.4}$ & $\mathbf{12.86\%}$ & $\mathbf{5.60\%}$ \\
 \bottomrule
 \end{tabular}%
 }
 \end{table}
 
+Table~\ref{tab:comb_vs_qr_3d} provides direct numerical verification of the advantage of distance-weighted pivoted QR over the 2D VNMM sequential distance-ordered combinatorial search with early stopping extended to 3D ($M_{\text{supp}} = 12$). Whereas $M_{\text{supp}} = 6$ keeps $\binom{K}{6}$ tractable in 2D, in 3D even with early stopping the combinatorial search still requires an average of $265$--$307$ determinant evaluations per cell (peaking at $2{,}187$) and terminates on the \emph{first} marginally admissible subset, yielding poorly conditioned stencils ($\kappa_2(\widehat{\mathbf{A}}) \approx 207$--$223$ on irregular clouds) and $2.3\times$--$3.7\times$ larger wavenumber errors. In contrast, weighted pivoted QR executes in a single deterministic pass ($10.8\times$--$13.3\times$ faster selection and $4.8\times$--$5.6\times$ faster total assembly) while maintaining $\kappa_2(\widehat{\mathbf{A}}) \approx 10.1$--$12.4$ and substantially higher spectral accuracy.
+
+\begin{table}[htbp]
+\centering
+\caption{Multi-level convergence comparison on the 3D cubic PEC cavity $\Omega = [0,\pi]^3$ across 3D Tetrahedral Edge FEM ($\mathcal{W}_1$, 1 DoF/edge) and Pure VNMM 3D ($\mathcal{P}^1$, 1 DoF/node, both regular 3-color lattice and $10\%$ irregular cloud) at matched DoF counts.}
+\label{tab:cavity_multilevel_3d}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{ccccccc}
+\toprule
+\multicolumn{3}{c}{\textbf{3D Edge FEM} ($\mathcal{W}_1$, $[0,\pi]^3$)} & \multicolumn{4}{c}{\textbf{Pure VNMM 3D} ($\mathcal{P}^1$, 1 DoF/Node, $[0,\pi]^3$)} \\
+\cmidrule(lr){1-3} \cmidrule(lr){4-7}
+$N_{\text{DoF}}^{\text{FEM}}$ & $h_{\text{DoF}}$ & $\text{Err}(k_c)$ & $N_{\text{DoF}}^{\text{VNMM}}$ & $h_{\text{DoF}}$ & \textbf{Regular} $\text{Err}(k_c)$ & \textbf{Irregular} $\text{Err}(k_c)$ \\
+\midrule
+$117$     & $0.642\text{ m}$ & $1.50\%$ & $125$     & $0.628\text{ m}$ & $9.71\%$ & $12.32\%$ \\
+$316$     & $0.461\text{ m}$ & $1.02\%$ & $343$     & $0.449\text{ m}$ & $4.05\%$ & $6.44\%$  \\
+$665$     & $0.360\text{ m}$ & $0.70\%$ & $729$     & $0.349\text{ m}$ & $2.14\%$ & $3.93\%$  \\
+$1{,}206$ & $0.295\text{ m}$ & $0.51\%$ & $1{,}331$ & $0.286\text{ m}$ & $1.30\%$ & $1.72\%$  \\
+$1{,}981$ & $0.250\text{ m}$ & $0.38\%$ & $2{,}197$ & $0.242\text{ m}$ & $0.75\%$ & $0.67\%$  \\
+\midrule
+\multicolumn{2}{l}{\textbf{Slope} $\mathcal{O}(h_{\text{DoF}}^p)$} & $\mathbf{p = 1.47}$ & \multicolumn{2}{l}{\textbf{Slope} $\mathcal{O}(h_{\text{DoF}}^p)$} & $\mathbf{p = 2.64}$ & $\mathbf{p = 2.93}$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Meshless spectral convergence on the physical 3D rectangular PEC cavity $\Omega_{\text{rect}} = [0, 1.00]\times[0, 0.50]\times[0, 0.75]\text{ cm}^3$ using Pure VNMM 3D ($\mathcal{P}^1$, 1 DoF/node, first 8 physical modes).}
+\label{tab:rect_cavity_convergence_3d}
+\footnotesize
+\begin{tabular}{cccc}
+\toprule
+\textbf{Grid} $N^3$ & \textbf{Active DoFs} $N_{\text{DoF}}$ & \textbf{Mean} $\text{Err}(k_c)$ (8 Modes) & \textbf{Fitted Slope} $\mathcal{O}(h_{\text{DoF}}^p)$ \\
+\midrule
+$5^3$  & $81$      & $6.36\%$ & \multirow{4}{*}{$\mathbf{p = 2.26}$} \\
+$7^3$  & $375$     & $1.39\%$ & \\
+$9^3$  & $1{,}029$ & $0.90\%$ & \\
+$11^3$ & $2{,}187$ & $0.45\%$ & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=0.78\textwidth]{fig8_vnmm_vs_efem_cavity_convergence_3d.pdf}
-    \caption{Multi-level 3D resonant cavity convergence comparing conforming 3D Tetrahedral Edge FEM (Whitney $\mathcal{W}_1$, 1 DoF/edge), Pure VNMM 3D ($\mathcal{P}^1$, 1 DoF/node on $[0,\pi]^3$), and VNMM 3D on the physical rectangular cavity ($1.00\times 0.50\times 0.75\text{ cm}$): (a) mean relative wavenumber error $\text{Err}(k_c)$ versus active degrees of freedom $N_{\text{DoF}}$; (b) asymptotic spectral error decay versus characteristic 3D DoF spacing $h_{\text{DoF}} = (|\Omega|/N_{\text{DoF}})^{1/3}$, demonstrating super-quadratic $\mathcal{O}(h_{\text{DoF}}^{2.62})$ convergence for VNMM 3D.}
+    \caption{Multi-level 3D resonant cavity convergence comparing conforming 3D Tetrahedral Edge FEM (Whitney $\mathcal{W}_1$, 1 DoF/edge), Pure VNMM 3D ($\mathcal{P}^1$, 1 DoF/node on $[0,\pi]^3$), and VNMM 3D on the physical rectangular cavity ($1.00\times 0.50\times 0.75\text{ cm}$): (a) mean relative wavenumber error $\text{Err}(k_c)$ versus active degrees of freedom $N_{\text{DoF}}$; (b) asymptotic spectral error decay versus characteristic 3D DoF spacing $h_{\text{DoF}} = (|\Omega|/N_{\text{DoF}})^{1/3}$, demonstrating super-quadratic $\mathcal{O}(h_{\text{DoF}}^{2.64})$ convergence for VNMM 3D.}
     \label{fig:vnmm_vs_efem_cavity_convergence_3d}
 \end{figure}
 
-Table~\ref{tab:support_cost_3d}, Table~\ref{tab:cavity_multilevel_3d}, and Figure~\ref{fig:vnmm_vs_efem_cavity_convergence_3d} highlight three key results:
+Table~\ref{tab:support_cost_3d}, Table~\ref{tab:cavity_multilevel_3d}, Table~\ref{tab:rect_cavity_convergence_3d}, and Figure~\ref{fig:vnmm_vs_efem_cavity_convergence_3d} highlight three key results:
 \begin{enumerate}
     \item \textbf{Linear $\mathcal{O}(N_g)$ Support Selection Scalability:} As shown in Table~\ref{tab:support_cost_3d}, Algorithm~\ref{alg:support_selection_3d} resolves all $21{,}952$ Gauss quadrature points on the $N=15^3$ grid with exactly $1.00$ deterministic QR/fast-path evaluation per point and zero combinatorial fallback, keeping total 3D matrix assembly time under $25\text{ s}$.
-    \item \textbf{Asymptotic Spectral Convergence Rate:} On the canonical cube $[0,\pi]^3$, Pure VNMM 3D (1 DoF/node) reduces the mean wavenumber error monotonically from $9.71\%$ ($N=7$, $125$ DoFs) down to $0.75\%$ ($N=15$, $2{,}197$ DoFs), achieving a fitted asymptotic convergence slope of $p = 2.62$ with respect to the characteristic DoF spacing $h_{\text{DoF}} = (|\Omega|/N_{\text{DoF}})^{1/3}$, compared to $p = 1.80$ for first-order 3D Tetrahedral Edge FEM.
-    \item \textbf{High-Precision Validation on the Physical Rectangular Cavity ($1.00 \times 0.50 \times 0.75\text{ cm}$):} On the rectangular waveguide cavity $\Omega_{\text{rect}}$, the mean wavenumber error across the first 8 physical modes drops from $6.36\%$ at $N=5$ ($81$ DoFs) to $1.39\%$ at $N=7$ ($375$ DoFs), $0.90\%$ at $N=9$ ($1{,}029$ DoFs), and $0.45\%$ at $N=11$ ($2{,}187$ DoFs), with the fundamental $\text{TE}_{101}$ mode reaching $k_c = 5.2400\text{ rad/cm}$ versus $k_{101,\text{exact}} = 5.2360\text{ rad/cm}$ ($0.08\%$ relative error) and zero spurious modes in the operational band.
+    \item \textbf{Error Levels vs.\ Convergence Rates (3D Edge FEM vs.\ VNMM 3D):} At comparable DoF counts on the canonical cube $[0,\pi]^3$, conforming 3D Tetrahedral Edge FEM consistently achieves lower absolute wavenumber error across all five tested resolutions ($1.50\%$ vs.\ $9.71\%$ around $120$ DoFs, and $0.38\%$ vs.\ $0.75\%$ around $2{,}000$--$2{,}200$ DoFs), benefiting from exact simplicial de Rham conformity without div-curl penalty bias. At the same time, Pure VNMM 3D (1 DoF/node) exhibits a steeper fitted convergence rate of $p = 2.64$ with respect to $h_{\text{DoF}} = (|\Omega|/N_{\text{DoF}})^{1/3}$ (compared to $p = 1.47$ for Edge FEM), rapidly narrowing the accuracy gap under refinement from $6.5\times$ at the coarsest grid to $2.0\times$ at $N=15$ without requiring a conforming tetrahedral mesh.
+    \item \textbf{High-Precision Validation on the Physical Rectangular Cavity ($1.00 \times 0.50 \times 0.75\text{ cm}$):} As reported in Table~\ref{tab:rect_cavity_convergence_3d}, on the rectangular waveguide cavity $\Omega_{\text{rect}}$, the mean wavenumber error across the first 8 physical modes drops from $6.36\%$ at $N=5$ ($81$ DoFs) to $1.39\%$ at $N=7$ ($375$ DoFs), $0.90\%$ at $N=9$ ($1{,}029$ DoFs), and $0.45\%$ at $N=11$ ($2{,}187$ DoFs), with the fundamental $\text{TE}_{101}$ mode reaching $k_c = 5.2400\text{ rad/cm}$ versus $k_{101,\text{exact}} = 5.2360\text{ rad/cm}$ ($0.08\%$ relative error) and spurious gradient modes shifted above the operational band.
 \end{enumerate}
 
-\subsection{Sensitivity to 3D Point Cloud Irregularity and Cell-Centered Support Consistency}
+\subsection{Quadrature Integration Strategies and Sensitivity to 3D Point Cloud Irregularity}
 \label{subsec:sec5_7_irregular_cavity}
 
-Finally, we examine the robustness of the 3D eigenvalue solver when both the interior node coordinates and the interior unit directors $\vec{t}_i \in S^2$ are randomly perturbed ($\delta\mathbf{x}_i \in [-0.10h, +0.10h]^3$ plus random angular director perturbations $\delta\vec{t}_i \sim \mathcal{N}(\mathbf{0}, 0.04^2\mathbf{I}_3)$). Our numerical investigation uncovered an important three-dimensional meshless integration phenomenon: on a perturbed 3D point cloud, if the 8 Gauss points inside a single hexahedral quadrature cell $c$ query the $k$-d tree independently (\texttt{gauss\_point} mode), distance ties among neighboring nodes are broken differently from one Gauss point to another inside the \emph{same} cell. This intra-cell stencil jumping introduces non-physical internal derivative discontinuities within cell $c$. By selecting the qualified 12-node $\mathcal{P}^1$ support stencil once at the cell centroid $\mathbf{x}_c^{\text{cent}}$ (\texttt{cell\_center} mode, Eqs.~\eqref{eq:K_curl_assembly_3d}--\eqref{eq:K_div_sri_3d}) and integrating the resulting linear polynomial shape functions $\vec{\Phi}_k(\mathbf{x})$ across the 8 Gauss points of cell $c$, intra-cell polynomial continuity is strictly preserved while reducing support selection cost by an additional factor of $8\times$.
+Finally, we examine the robustness of the 3D eigenvalue solver under progressively stronger spatial and directional disorder across three irregular cloud regimes: (i) moderate perturbation ($\delta\mathbf{x}_i \in [-0.10h, +0.10h]^3$ with $\delta\vec{t}_i \sim \mathcal{N}(\mathbf{0}, 0.04^2\mathbf{I}_3)$), (ii) large spatial and angular perturbation ($\delta\mathbf{x}_i \in [-0.25h, +0.25h]^3$ with $\delta\vec{t}_i \sim \mathcal{N}(\mathbf{0}, 0.15^2\mathbf{I}_3)$), and (iii) large spatial perturbation ($\delta\mathbf{x}_i \in [-0.25h, +0.25h]^3$) paired with completely random interior unit directors $\vec{t}_i \in S^2$.
+
+In meshless Galerkin integration, querying the $k$-d tree independently at every Gauss point (\texttt{gauss\_point} mode) naturally causes stencil switching inside a quadrature cell on both regular and irregular point clouds, whenever different Gauss points lie closer to different nodal neighborhoods. In 2D VNMM or on regular 3D lattices, increasing the quadrature order (e.g., from $2\times 2\times 2$ to $3\times 3\times 3$ Gauss points per cell) is a standard remedy to integrate across these sub-cell transitions. Conversely, selecting a single qualified 12-node $\mathcal{P}^1$ support stencil at the cell centroid $\mathbf{x}_c^{\text{cent}}$ (\texttt{cell\_center} mode, Eqs.~\eqref{eq:K_curl_assembly_3d}--\eqref{eq:K_div_sri_3d}) enforces intra-cell polynomial continuity and cuts support-selection cost by $8\times$, but risks accuracy degradation or under-sampling if the integration cells are coarser than the nodal spacing ($h_{\text{cell}} > h$).
+
+To determine the optimal quadrature strategy in 3D, Table~\ref{tab:quadrature_strategy_3d} compares \texttt{cell\_center} ($2\times 2\times 2$), \texttt{gauss\_point} ($2\times 2\times 2$), and \texttt{gauss\_point} ($3\times 3\times 3$) across both matched-cell refinement ($N_c = N-1$) and coarse-cell integration ($N_c < N-1$ at $N=13$). Two clear regimes emerge:
+\begin{itemize}
+    \item \textbf{Coarse Integration Cells ($h_{\text{cell}} > h$):} On the $N=13$ regular grid, when the integration background mesh is coarser than the nodal grid ($N_c = 6$ or $N_c = 8$), \texttt{cell\_center} fails: at $N_c = 6$ ($h_{\text{cell}} = 2h$), centroid-only sampling leaves interior nodes uncovered and produces a singular mass matrix, while at $N_c = 8$ ($h_{\text{cell}} = 1.5h$) the error jumps to $22.95\%$. In this coarse-cell regime, \texttt{gauss\_point} integration is mandatory, and increasing the quadrature order to $3\times 3\times 3$ reduces the $N_c=6$ error from $2.47\%$ to $0.42\%$.
+    \item \textbf{Matched Integration Cells ($h_{\text{cell}} = h$, $N_c = N-1$) on Irregular 3D Clouds:} On regular lattices, all three strategies converge cleanly ($0.64\%$--$1.30\%$ at $N=13$). On perturbed 3D point clouds, however, increasing \texttt{gauss\_point} quadrature from $2\times 2\times 2$ to $3\times 3\times 3$ does \emph{not} cure intra-cell stencil switching: both \texttt{gp(2x2x2)} ($16.79\%$--$26.67\%$) and \texttt{gp(3x3x3)} ($22.63\%$--$24.97\%$) stagnate for $10\%$ jitter. By contrast, when $h_{\text{cell}} = h$, \texttt{cell\_center} ($2\times 2\times 2$) eliminates intra-cell discontinuity, restores monotonic convergence ($12.32\% \to 1.72\%$ for $10\%$ jitter; $11.15\% \to 1.01\%$ for $25\%$ jitter at $N=13$), and reduces assembly time by $3.5\times$--$13\times$.
+\end{itemize}
+
+\begin{table}[htbp]
+\centering
+\caption{Comparison of quadrature and support-selection strategies on the 3D cubic PEC cavity ($[0,\pi]^3$, $s_{\text{div}} = 6.0$): mean wavenumber error $\text{Err}(k_c)$ and assembly time across matched-cell refinement ($N_c = N-1$) and coarse integration cells ($N=13$, varying $N_c$).}
+\label{tab:quadrature_strategy_3d}
+\footnotesize
+\begin{tabular}{cccccc}
+\toprule
+\textbf{Test Regime} & $N$ & $N_c$ & \texttt{cell\_center} ($2^3$) & \texttt{gauss\_point} ($2^3$) & \texttt{gauss\_point} ($3^3$) \\
+\midrule
+\multirow{4}{*}{Regular ($N_c = N-1$)}
+ & $7$  & $6$  & $11.29\%$ ($0.8\text{ s}$) & $9.71\%$ ($2.2\text{ s}$)  & $8.90\%$ ($7.5\text{ s}$)  \\
+ & $9$  & $8$  & $2.22\%$ ($1.6\text{ s}$)  & $4.05\%$ ($5.8\text{ s}$)  & $3.55\%$ ($18.7\text{ s}$) \\
+ & $11$ & $10$ & $2.17\%$ ($2.7\text{ s}$)  & $2.14\%$ ($10.6\text{ s}$) & $2.25\%$ ($37.5\text{ s}$) \\
+ & $13$ & $12$ & $0.64\%$ ($5.1\text{ s}$)  & $1.30\%$ ($18.0\text{ s}$) & $1.28\%$ ($67.3\text{ s}$) \\
+\midrule
+\multirow{4}{*}{Irregular I ($10\%$, $\sigma_t=0.04$)}
+ & $7$  & $6$  & $12.32\%$ ($0.7\text{ s}$) & $16.79\%$ ($1.9\text{ s}$) & $24.72\%$ ($6.2\text{ s}$)  \\
+ & $9$  & $8$  & $6.44\%$ ($1.1\text{ s}$)  & $22.94\%$ ($4.6\text{ s}$) & $24.97\%$ ($15.4\text{ s}$) \\
+ & $11$ & $10$ & $3.93\%$ ($2.3\text{ s}$)  & $26.67\%$ ($9.5\text{ s}$) & $22.63\%$ ($31.5\text{ s}$) \\
+ & $13$ & $12$ & $1.72\%$ ($4.0\text{ s}$)  & $17.21\%$ ($15.5\text{ s}$)& $23.67\%$ ($53.9\text{ s}$) \\
+\midrule
+\multirow{4}{*}{Coarse Cells (Regular, $N=13$)}
+ & $13$ & $6$  & Singular ($0.5\text{ s}$)   & $2.47\%$ ($3.2\text{ s}$)  & $0.42\%$ ($8.9\text{ s}$)  \\
+ & $13$ & $8$  & $22.95\%$ ($1.6\text{ s}$) & $0.28\%$ ($5.8\text{ s}$)  & $0.50\%$ ($19.0\text{ s}$) \\
+ & $13$ & $10$ & $2.17\%$ ($2.4\text{ s}$)  & $0.87\%$ ($11.5\text{ s}$) & $0.62\%$ ($39.5\text{ s}$) \\
+ & $13$ & $12$ & $0.64\%$ ($4.9\text{ s}$)  & $1.30\%$ ($18.2\text{ s}$) & $1.28\%$ ($68.0\text{ s}$) \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=0.78\textwidth]{fig9_regular_vs_irregular_cavity_3d.pdf}
-    \caption{Spectral convergence of the 3D cubic PEC cavity $\Omega = [0,\pi]^3$ comparing the regular 3-color Cartesian lattice against an irregular 3D point cloud ($10\%$ random spatial jitter plus random angular director perturbation): (a) mean relative wavenumber error $\text{Err}(k_c)$ versus active DoFs $N_{\text{DoF}}$; (b) asymptotic decay versus characteristic DoF spacing $h_{\text{DoF}}$, showing that the irregular 3D cloud converges monotonically from $12.32\%$ down to $0.67\%$ ($\mathcal{O}(h_{\text{DoF}}^{2.91})$), matching the regular lattice accuracy at fine resolution.}
+    \caption{Spectral convergence of the 3D cubic PEC cavity $\Omega = [0,\pi]^3$ comparing the regular 3-color Cartesian lattice against three irregular 3D point-cloud regimes ($10\%$ jitter with $\sigma_t = 0.04$, $25\%$ jitter with $\sigma_t = 0.15$, and $25\%$ jitter with completely random $S^2$ interior directors): (a) mean relative wavenumber error $\text{Err}(k_c)$ versus active DoFs $N_{\text{DoF}}$; (b) asymptotic decay versus characteristic DoF spacing $h_{\text{DoF}}$, showing monotonic super-quadratic convergence across all perturbation levels ($\mathcal{O}(h_{\text{DoF}}^{2.93})$, $\mathcal{O}(h_{\text{DoF}}^{3.19})$, and $\mathcal{O}(h_{\text{DoF}}^{2.82})$).}
     \label{fig:regular_vs_irregular_cavity_3d}
 \end{figure}
 
-As shown in Table~\ref{tab:cavity_multilevel_3d} and Figure~\ref{fig:regular_vs_irregular_cavity_3d}, with cell-centered support consistency and the Gram--Schmidt orthogonal projection guard ($\tau_{\text{orth}} = 0.22$ in Algorithm~\ref{alg:support_selection_3d} to prevent selecting 4 nearly coplanar nodes on perturbed $(i+j+k)\bmod 3$ planes), the irregular 3D point cloud converges monotonically from $12.32\%$ ($N=7$) to $6.44\%$ ($N=9$), $3.93\%$ ($N=11$), $1.72\%$ ($N=13$), and $0.67\%$ ($N=15$), completely free of spurious modes.
+\begin{table}[htbp]
+\centering
+\caption{Mean wavenumber error $\text{Err}(k_c)$ on the 3D cubic PEC cavity $\Omega = [0,\pi]^3$ under increasing spatial and directional perturbations (with \texttt{cell\_center} support consistency and $s_{\text{div}} = 6.0$).}
+\label{tab:irregular_perturbation_3d}
+\footnotesize
+\begin{tabular}{cccccc}
+\toprule
+\textbf{Grid} & \textbf{Active} & \textbf{Regular} & \textbf{Irregular I} & \textbf{Irregular II} & \textbf{Irregular III} \\
+$N^3$ & \textbf{DoFs} $N_{\text{DoF}}$ & 3-Color & ($10\%$ jitter, $\sigma_t=0.04$) & ($25\%$ jitter, $\sigma_t=0.15$) & ($25\%$ jitter, random $S^2$) \\
+\midrule
+$7^3$  & $125$     & $9.71\%$ & $12.32\%$ & $11.99\%$ & $19.75\%$ \\
+$9^3$  & $343$     & $4.05\%$ & $6.44\%$  & $5.89\%$  & $12.02\%$ \\
+$11^3$ & $729$     & $2.14\%$ & $3.93\%$  & $3.61\%$  & $6.76\%$  \\
+$13^3$ & $1{,}331$ & $1.30\%$ & $1.72\%$  & $1.30\%$  & $3.03\%$  \\
+$15^3$ & $2{,}197$ & $0.75\%$ & $0.67\%$  & $0.52\%$  & $1.24\%$  \\
+\midrule
+\multicolumn{2}{l}{\textbf{Fitted Slope} $\mathcal{O}(h_{\text{DoF}}^p)$} & $\mathbf{p = 2.64}$ & $\mathbf{p = 2.93}$ & $\mathbf{p = 3.19}$ & $\mathbf{p = 2.82}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+As shown in Table~\ref{tab:irregular_perturbation_3d} and Figure~\ref{fig:regular_vs_irregular_cavity_3d}, with cell-centered support consistency and the Gram--Schmidt orthogonal projection guard ($\tau_{\text{orth}} \in \{0.22, 0.16, 0.10\}$ in Algorithm~\ref{alg:support_selection_3d} to reject any linearly dependent or nearly degenerate candidate subset that would render $\widehat{\mathbf{A}}$ singular or ill-conditioned), all three irregular 3D cloud regimes converge monotonically while keeping spurious gradient modes shifted above the operational passband: from $12.32\%$ down to $0.67\%$ ($p = 2.93$) for $10\%$ jitter ($\sigma_t=0.04$), from $11.99\%$ down to $0.52\%$ ($p = 3.19$) for $25\%$ jitter ($\sigma_t=0.15$), and from $19.75\%$ down to $1.24\%$ ($p = 2.82$) even under $25\%$ spatial jitter with completely random $S^2$ interior directors.
 
 \subsection{Methodological Scope and Current Limitations}
 \label{subsec:sec5_8_limitations}
 
-While the proposed 3D Stabilized VNMM resolves the fundamental consistency, conditioning, and spectral pollution bottlenecks of 3D vector meshless methods, three practical considerations merit discussion:
+While the proposed 3D Stabilized VNMM resolves the fundamental consistency, conditioning, and spectral pollution bottlenecks of 3D vector meshless methods, two practical considerations merit discussion:
 \begin{enumerate}
-    \item \textbf{Local Stencil Size ($N_s = 12$ in 3D vs.\ $N_s = 6$ in 2D):} Because spanning $\mathcal{P}^1(\R^3)$ requires 12 support nodes per evaluation point (yielding $12\times 12 = 144$ elemental matrix entries per stencil, compared to $6\times 6 = 36$ for 3D Tetrahedral Edge FEM), the global sparse stiffness matrix $\mathbf{K}$ has a wider bandwidth than Edge FEM at coarse resolutions. However, because VNMM stores only $1$ scalar DoF per node ($N_{\text{DoF}} = N_{\text{int}}$) whereas tetrahedral meshes contain approximately $6\times$ to $7\times$ as many edges as vertices ($N_{\text{edges}} \approx 6.5 N_{\text{verts}}$), VNMM achieves a substantially smaller global matrix dimension for a given nodal grid.
-    \item \textbf{Piecewise-Continuous Dielectric Interfaces and Re-Entrant Corners:} The present div-curl regularization assumes piecewise-homogeneous media where $\vec{E} \in H^1(\Omega)^3$. Across high-contrast dielectric interfaces ($\varepsilon_1 \neq \varepsilon_2$) or non-convex re-entrant PEC corners where the true solution belongs to $H^s(\Omega)^3$ ($s < 1$), a constant global penalty $s_{\text{div}}$ must be replaced by weighted space-dependent regularization \cite{Costabel2000} or local interface enrichment.
+    \item \textbf{Local Stencil Size ($M_{\text{supp}} = 12$ in 3D vs.\ $M_{\text{supp}} = 6$ in 2D):} Because spanning $\mathcal{P}^1(\R^3)$ requires 12 support nodes per evaluation point (yielding $12\times 12 = 144$ elemental matrix entries per stencil, compared to $6\times 6 = 36$ for 3D Tetrahedral Edge FEM and $6\times 6 = 36$ in 2D VNMM), the global sparse stiffness matrix $\mathbf{K}$ has a wider bandwidth and higher per-DoF fill-in than Edge FEM at comparable $N_{\text{DoF}}$. Combined with the lower absolute error of Edge FEM at matched DoF counts (Section~\ref{subsec:sec5_6_efem_comparison}), the practical advantage of VNMM 3D lies in operating directly on unstructured point clouds without global 3D tetrahedral mesh generation while achieving a steeper asymptotic convergence rate ($\mathcal{O}(h_{\text{DoF}}^{2.64})$ vs.\ $\mathcal{O}(h_{\text{DoF}}^{1.47})$), rather than reduced matrix bandwidth.
+    \item \textbf{Piecewise-Continuous Dielectric Interfaces and Re-Entrant Corners:} The present div-curl regularization assumes piecewise-homogeneous media where $\vec{E} \in H^1(\Omega)^3$. Across high-contrast dielectric interfaces ($\varepsilon_1 \neq \varepsilon_2$) or non-convex re-entrant PEC corners where the true solution belongs to $H^s(\Omega)^3$ ($s < 1$), a constant global penalty $s_{\text{div}}$ must be replaced by weighted space-dependent regularization \cite{costabel2002weighted, Costabel2000} or local interface enrichment.
 \end{enumerate}
 
 %% ============================================================================
@@ -875,11 +1014,11 @@ While the proposed 3D Stabilized VNMM resolves the fundamental consistency, cond
 
 This paper presented a complete mathematical and numerical framework for the three-dimensional Stabilized Vector Nodal Meshless Method (VNMM 3D) applied to $\Hcurl$ electromagnetic boundary-value and resonant cavity problems on irregular 3D point clouds. By retaining a single scalar directional degree of freedom per node ($e_i = \vec{E}(P_i)\cdot\vec{t}_i$), the method enforces tangential PEC boundary conditions ($\hat{n}\times\vec{E}=\mathbf{0} \implies e_i=0$) exactly without global tetrahedral mesh generation.
 
-Our theoretical and numerical findings establish four core conclusions for 3D vector meshless electromagnetics:
+Our theoretical and numerical findings establish three core conclusions for 3D vector meshless electromagnetics:
 \begin{enumerate}
-    \item \textbf{3D Local Dual Equivalence vs.\ Unconstrained Cloud Aliasing:} By Theorem~\ref{thm:dual_equiv_3d}, the classical 6-node $\mathcal{L}^1(\R^3)$ VNMM basis is point-wise identical to 3D tetrahedral Whitney 1-forms ($\le 4.64\times 10^{-15}$ discrepancy) when evaluated on a conforming dual tetrahedral complex. On general 3D point clouds, however, $\mathcal{L}^1(\R^3)$ controls only the 3 antisymmetric curl components of the $3\times 3$ Jacobian $\mathbf{J} = \nabla\vec{E}$, leaving the 6 symmetric strain and divergence components unconstrained and causing $\mathcal{O}(1)$ curl non-convergence ($p = -0.04$). Expanding to the complete 12-node trivariate linear basis $\mathcal{P}^1(\R^3) = [\mathcal{P}_1(\R^3)]^3$ restores full 9-derivative Jacobian control, passing all 8 modes of the 3D Galerkin Patch Test to machine precision ($\le 1.40\times 10^{-14}$) and achieving $\mathcal{O}(h^{2.09})$ $L^2(\Omega)$ field convergence and $\mathcal{O}(h^{1.21})$ $\Hcurl$ curl convergence in the 3D Method of Manufactured Solutions.
-    \item \textbf{Elimination of the $\binom{24}{12}$ Combinatorial Bottleneck and $\mathcal{O}(h^9)$ Scaling:} Normalizing the $12\times 12$ placement matrix to dimensionless coordinates $\widehat{\mathbf{A}}$ eliminates the ninth-power determinant collapse $\det(\mathbf{A}) = h^9 \det(\widehat{\mathbf{A}})$, while the proposed distance-weighted column-pivoted QR factorization with Gram--Schmidt coplanarity filtering selects compact, well-conditioned 12-node stencils ($K_{\text{avg}} \approx 13.8$, $\kappa_2(\widehat{\mathbf{A}}) \approx 12.0$) in a single deterministic pass.
-    \item \textbf{Purification of the 3D Maxwell Spectrum via SRI Div-Curl Regularization:} Augmenting the 3D curl-curl variational form with a selectively reduced-integrated (SRI) divergence penalty shifts all non-physical irrotational gradient modes linearly out of the operational spectrum according to the 3D law $\lambda_{\text{spur}}^{\min}(s_{\text{div}}) \approx \mu_{1,1,1}s_{\text{div}} = 3.0\,s_{\text{div}}$ on $[0,\pi]^3$, recovering all degenerate 3D $\text{TE}/\text{TM}$ multiplets with zero spurious modes and reducing wavenumber error down to $0.75\%$ on regular lattices, $0.67\%$ on irregular 3D clouds, and $0.45\%$ ($0.08\%$ for $\text{TE}_{101}$) on the $1.00\times 0.50\times 0.75\text{ cm}$ rectangular cavity.
+    \item \textbf{3D Local Dual Equivalence vs.\ Unconstrained Cloud Aliasing:} By Theorem~\ref{thm:dual_equiv_3d}, the classical 6-node $\mathcal{L}^1(\R^3)$ VNMM basis is point-wise identical to 3D tetrahedral Whitney 1-forms ($\le 8.15\times 10^{-15}$ discrepancy) when evaluated on a conforming dual tetrahedral complex. On general 3D point clouds, however, $\mathcal{L}^1(\R^3)$ controls only the 3 antisymmetric curl components of the $3\times 3$ Jacobian $\mathbf{J} = \nabla\vec{E}$, leaving the 6 symmetric strain and divergence components unconstrained and causing $\mathcal{O}(1)$ curl non-convergence ($p = -0.04$). Expanding to the complete 12-node trivariate linear basis $\mathcal{P}^1(\R^3) = [\mathcal{P}_1(\R^3)]^3$ restores full 9-derivative Jacobian control, passing all 8 modes of the 3D Galerkin Patch Test to machine precision ($\le 1.40\times 10^{-14}$) and achieving $\mathcal{O}(h^{2.09})$ $L^2(\Omega)$ field convergence and $\mathcal{O}(h^{1.21})$ $\Hcurl$ curl convergence in the 3D Method of Manufactured Solutions.
+    \item \textbf{Elimination of the $\binom{24}{12}$ Combinatorial Bottleneck and $\mathcal{O}(h^9)$ Scaling:} Normalizing the $12\times 12$ placement matrix to dimensionless coordinates $\widehat{\mathbf{A}}$ eliminates the ninth-power determinant collapse $\det(\mathbf{A}) = h^9 \det(\widehat{\mathbf{A}})$, while the proposed distance-weighted column-pivoted QR factorization with Gram--Schmidt orthogonal filtering (Algorithm~\ref{alg:support_selection_3d}) selects compact, well-conditioned 12-node stencils ($K_{\text{avg}} \approx 13.8$, $\kappa_2(\widehat{\mathbf{A}}) \approx 10.1$--$12.4$) in a single deterministic pass. Compared directly against the 2D-style sequential combinatorial search extended to 3D (Tables~\ref{tab:support_cost_3d}--\ref{tab:comb_vs_qr_3d}), this reduces support-selection time by $10.8\times$--$13.3\times$ (and total assembly time by $4.8\times$--$5.6\times$) while lowering $\kappa_2(\widehat{\mathbf{A}})$ from $206.8$--$222.6$ down to $12.3$--$12.4$ on irregular 3D clouds.
+    \item \textbf{Spectral Shifting of Spurious Modes via SRI Div-Curl Regularization:} Augmenting the 3D curl-curl variational form with a selectively reduced-integrated (SRI) divergence penalty shifts non-physical irrotational gradient modes linearly to higher eigenvalues above the operational spectrum according to the 3D law $\lambda_{\text{spur}}^{\min}(s_{\text{div}}) \approx \mu_{1,1,1}s_{\text{div}} = 3.0\,s_{\text{div}}$ on $[0,\pi]^3$, recovering all degenerate 3D $\text{TE}/\text{TM}$ multiplets within the operational passband and reducing wavenumber error down to $0.75\%$ on regular lattices, $0.67\%$ on irregular 3D clouds, and $0.45\%$ ($0.08\%$ for $\text{TE}_{101}$) on the $1.00\times 0.50\times 0.75\text{ cm}$ rectangular cavity.
 \end{enumerate}
 
 Future work will extend the 3D Stabilized VNMM to inhomogeneous dielectric-loaded resonators via weighted div-curl regularization, curvilinear PEC scattering geometries with Absorbing Boundary Conditions (ABCs) and Perfectly Matched Layers (PMLs), and adaptive $h$-refinement driven by a posteriori $\Hcurl$ residual error estimators.
@@ -899,32 +1038,32 @@ Let $T \subset \R^3$ be a non-degenerate tetrahedron with vertices $\mathbf{r}_1
 
 \textbf{Step 2 (3D Whitney 1-Forms Belong to $\mathcal{L}^1(\R^3)$):} For each directed edge $e_k = (\mathbf{r}_{a_k}, \mathbf{r}_{b_k})$ ($k=1,\dots,6$) with length $\ell_k = \|\mathbf{r}_{b_k} - \mathbf{r}_{a_k}\|_2$ and unit tangent $\vec{t}_k = (\mathbf{r}_{b_k} - \mathbf{r}_{a_k})/\ell_k$, the length-normalized Whitney 1-form is:
 \begin{equation}
-    \widetilde{\vec{W}}_k(\mathbf{x}) = \ell_k \vec{W}_k(\mathbf{x}) = \ell_k \left( \lambda_{a_k}(\mathbf{x})\nabla\lambda_{b_k} - \lambda_{b_k}(\mathbf{x})\nabla\lambda_{a_k} \right).
+    \widetilde{\vec{w}}_k(\mathbf{x}) = \ell_k \vec{w}_k(\mathbf{x}) = \ell_k \left( \lambda_{a_k}(\mathbf{x})\nabla\lambda_{b_k} - \lambda_{b_k}(\mathbf{x})\nabla\lambda_{a_k} \right).
     \label{eq:app_whitney_norm}
 \end{equation}
 Since $\lambda_m(\mathbf{x}) = \lambda_m(P_0) + (\nabla\lambda_m)\cdot\Delta\mathbf{x}$, substituting into Eq.~\eqref{eq:app_whitney_norm} and using the vector triple product identity $(\nabla\lambda_{a_k}\cdot\Delta\mathbf{x})\nabla\lambda_{b_k} - (\nabla\lambda_{b_k}\cdot\Delta\mathbf{x})\nabla\lambda_{a_k} = (\nabla\lambda_{a_k} \times \nabla\lambda_{b_k}) \times \Delta\mathbf{x}$ yields:
 \begin{equation}
-    \widetilde{\vec{W}}_k(\mathbf{x}) = \widetilde{\vec{W}}_k(P_0) + \ell_k (\nabla\lambda_{a_k} \times \nabla\lambda_{b_k}) \times \Delta\mathbf{x} \in \mathcal{L}^1(\R^3).
+    \widetilde{\vec{w}}_k(\mathbf{x}) = \widetilde{\vec{w}}_k(P_0) + \ell_k (\nabla\lambda_{a_k} \times \nabla\lambda_{b_k}) \times \Delta\mathbf{x} \in \mathcal{L}^1(\R^3).
     \label{eq:app_whitney_in_L1}
 \end{equation}
-Thus, $\operatorname{span}\{\widetilde{\vec{W}}_1, \dots, \widetilde{\vec{W}}_6\} \subseteq \mathcal{L}^1(\R^3)$.
+Thus, $\operatorname{span}\{\widetilde{\vec{w}}_1, \dots, \widetilde{\vec{w}}_6\} \subseteq \mathcal{L}^1(\R^3)$.
 
-\textbf{Step 3 (Exact Midpoint Kronecker Delta Property):} At the midpoint $P_j = (\mathbf{r}_{a_j} + \mathbf{r}_{b_j})/2$ of any edge $e_j$ ($j=1,\dots,6$), the barycentric coordinates satisfy $\lambda_m(P_j) = \frac{1}{2}(\delta_{m,a_j} + \delta_{m,b_j})$. Projecting $\widetilde{\vec{W}}_k(P_j)$ onto the unit tangent $\vec{t}_j = (\mathbf{r}_{b_j} - \mathbf{r}_{a_j})/\ell_j$ and using $(\mathbf{r}_{b_j} - \mathbf{r}_{a_j})\cdot\nabla\lambda_m = \delta_{b_j,m} - \delta_{a_j,m}$ gives:
+\textbf{Step 3 (Exact Midpoint Kronecker Delta Property):} At the midpoint $P_j = (\mathbf{r}_{a_j} + \mathbf{r}_{b_j})/2$ of any edge $e_j$ ($j=1,\dots,6$), the barycentric coordinates satisfy $\lambda_m(P_j) = \frac{1}{2}(\delta_{m,a_j} + \delta_{m,b_j})$. Projecting $\widetilde{\vec{w}}_k(P_j)$ onto the unit tangent $\vec{t}_j = (\mathbf{r}_{b_j} - \mathbf{r}_{a_j})/\ell_j$ and using $(\mathbf{r}_{b_j} - \mathbf{r}_{a_j})\cdot\nabla\lambda_m = \delta_{b_j,m} - \delta_{a_j,m}$ gives:
 \begin{align}
-    \widetilde{\vec{W}}_k(P_j) \cdot \vec{t}_j &= \frac{\ell_k}{2\ell_j} \Big[ (\delta_{a_k,a_j} + \delta_{a_k,b_j})(\delta_{b_k,b_j} - \delta_{b_k,a_j}) - (\delta_{b_k,a_j} + \delta_{b_k,b_j})(\delta_{a_k,b_j} - \delta_{a_k,a_j}) \Big] \nonumber \\
+    \widetilde{\vec{w}}_k(P_j) \cdot \vec{t}_j &= \frac{\ell_k}{2\ell_j} \Big[ (\delta_{a_k,a_j} + \delta_{a_k,b_j})(\delta_{b_k,b_j} - \delta_{b_k,a_j}) - (\delta_{b_k,a_j} + \delta_{b_k,b_j})(\delta_{a_k,b_j} - \delta_{a_k,a_j}) \Big] \nonumber \\
     &= \frac{\ell_k}{\ell_j}(\delta_{a_k,a_j}\delta_{b_k,b_j} - \delta_{a_k,b_j}\delta_{b_k,a_j}) = \delta_{kj}, \qquad \forall k,j \in \{1,\dots,6\},
     \label{eq:app_kronecker_midpoint}
 \end{align}
-since $a_k < b_k$ and $a_j < b_j$. Moreover, because $\widetilde{\vec{W}}_k(\mathbf{x})\cdot\vec{t}_j$ is affine along $e_j$, the midpoint rule is exact: $\frac{1}{\ell_j}\int_{e_j} \widetilde{\vec{W}}_k\cdot d\vec{\ell} = \widetilde{\vec{W}}_k(P_j)\cdot\vec{t}_j = \delta_{kj}$.
+since $a_k < b_k$ and $a_j < b_j$. Moreover, because $\widetilde{\vec{w}}_k(\mathbf{x})\cdot\vec{t}_j$ is affine along $e_j$, the midpoint rule is exact: $\frac{1}{\ell_j}\int_{e_j} \widetilde{\vec{w}}_k\cdot d\vec{\ell} = \widetilde{\vec{w}}_k(P_j)\cdot\vec{t}_j = \delta_{kj}$.
 
-\textbf{Step 4 (Unconditional Non-Singularity of $\mathbf{A}_{\mathcal{L}^1}$):} Let $\widetilde{\mathbf{W}}_0 \in \R^{6\times 6}$ be the coefficient matrix whose $k$-th column $\mathbf{c}_k \in \R^6$ contains the $\mathcal{L}^1$ expansion coefficients of $\widetilde{\vec{W}}_k(\mathbf{x}) = \mathbf{P}_{\mathcal{L}^1}(\Delta\mathbf{x})\mathbf{c}_k$. Then the $(j,k)$ entry of the product $\mathbf{A}_{\mathcal{L}^1}\widetilde{\mathbf{W}}_0$ is:
+\textbf{Step 4 (Unconditional Non-Singularity of $\mathbf{A}_{\mathcal{L}^1}$):} Let $\widetilde{\mathbf{W}}_0 \in \R^{6\times 6}$ be the coefficient matrix whose $k$-th column $\mathbf{c}_k \in \R^6$ contains the $\mathcal{L}^1$ expansion coefficients of $\widetilde{\vec{w}}_k(\mathbf{x}) = \mathbf{P}_{\mathcal{L}^1}(\Delta\mathbf{x})\mathbf{c}_k$. Then the $(j,k)$ entry of the product $\mathbf{A}_{\mathcal{L}^1}\widetilde{\mathbf{W}}_0$ is:
 \begin{equation}
-    [\mathbf{A}_{\mathcal{L}^1}\widetilde{\mathbf{W}}_0]_{jk} = \vec{t}_j^{\,T} \mathbf{P}_{\mathcal{L}^1}(P_j - P_0)\mathbf{c}_k = \vec{t}_j \cdot \widetilde{\vec{W}}_k(P_j) = \delta_{jk} \quad \Longrightarrow \quad \mathbf{A}_{\mathcal{L}^1}\widetilde{\mathbf{W}}_0 = \mathbf{I}_6.
+    [\mathbf{A}_{\mathcal{L}^1}\widetilde{\mathbf{W}}_0]_{jk} = \vec{t}_j^{\,T} \mathbf{P}_{\mathcal{L}^1}(P_j - P_0)\mathbf{c}_k = \vec{t}_j \cdot \widetilde{\vec{w}}_k(P_j) = \delta_{jk} \quad \Longrightarrow \quad \mathbf{A}_{\mathcal{L}^1}\widetilde{\mathbf{W}}_0 = \mathbf{I}_6.
     \label{eq:app_inverse_identity}
 \end{equation}
-Hence $\mathbf{A}_{\mathcal{L}^1}$ is invertible for every non-degenerate tetrahedron $T$, and its inverse is $\bm{\beta}_{\mathcal{L}^1} = \mathbf{A}_{\mathcal{L}^1}^{-1} = \widetilde{\mathbf{W}}_0$.
+Hence $\mathbf{A}_{\mathcal{L}^1}$ is invertible for every non-degenerate tetrahedron $T$, and its inverse is $\mathbf{A}_{\mathcal{L}^1}^{-1} = \widetilde{\mathbf{W}}_0$.
 
-\textbf{Step 5 (Point-Wise Shape Function and Curl Identity):} By Eq.~\eqref{eq:app_inverse_identity}, the $k$-th VNMM shape function is $\vec{\Phi}_k^{\text{VNMM}}(\mathbf{x}) = \mathbf{P}_{\mathcal{L}^1}(\Delta\mathbf{x})\operatorname{col}_k(\bm{\beta}_{\mathcal{L}^1}) = \mathbf{P}_{\mathcal{L}^1}(\Delta\mathbf{x})\mathbf{c}_k \equiv \widetilde{\vec{W}}_k(\mathbf{x}) = \ell_k \vec{W}_k(\mathbf{x})$ for all $\mathbf{x} \in T$, and taking the curl yields $\curl\vec{\Phi}_k^{\text{VNMM}}(\mathbf{x}) \equiv \ell_k \curl\vec{W}_k(\mathbf{x}) = 2\ell_k(\nabla\lambda_{a_k}\times\nabla\lambda_{b_k})$.
+\textbf{Step 5 (Point-Wise Shape Function and Curl Identity):} By Eq.~\eqref{eq:app_inverse_identity}, the $k$-th VNMM shape function is $\vec{N}_k^{\text{VNMM}}(\mathbf{x}) = \mathbf{P}_{\mathcal{L}^1}(\Delta\mathbf{x})\operatorname{col}_k(\mathbf{A}_{\mathcal{L}^1}^{-1}) = \mathbf{P}_{\mathcal{L}^1}(\Delta\mathbf{x})\mathbf{c}_k \equiv \widetilde{\vec{w}}_k(\mathbf{x}) = \ell_k \vec{w}_k(\mathbf{x})$ for all $\mathbf{x} \in T$, and taking the curl yields $\curl\vec{N}_k^{\text{VNMM}}(\mathbf{x}) \equiv \ell_k \curl\vec{w}_k(\mathbf{x}) = 2\ell_k(\nabla\lambda_{a_k}\times\nabla\lambda_{b_k})$.
 \end{proof}
 
 \section{Derivation of the 3D $\mathcal{O}(1)$ Derivative Aliasing Scaling in $\mathcal{L}^1$}
@@ -935,11 +1074,11 @@ Let $\{P_{s_1}, \dots, P_{s_6}\}$ be a non-singular 6-node 3D stencil around $P_
     \mathbf{A}_{\mathcal{L}^1} = \widehat{\mathbf{A}}_{\mathcal{L}^1} \begin{bmatrix} \mathbf{I}_3 & \mathbf{0} \\ \mathbf{0} & h\mathbf{I}_3 \end{bmatrix} \quad \Longrightarrow \quad \mathbf{A}_{\mathcal{L}^1}^{-1} = \begin{bmatrix} \mathbf{I}_3 & \mathbf{0} \\ \mathbf{0} & h^{-1}\mathbf{I}_3 \end{bmatrix} \widehat{\mathbf{A}}_{\mathcal{L}^1}^{-1},
     \label{eq:app_A_L1_scaling}
 \end{equation}
-where $\widehat{\mathbf{A}}_{\mathcal{L}^1} \in \R^{6\times 6}$ is purely dimensionless and $\mathcal{O}(1)$. Similarly, the $6\times 6$ symmetric strain/divergence coupling matrix $\mathbf{B}_{\text{sym}}$ in Eq.~\eqref{eq:nodal_projection_aliasing_3d}, whose $k$-th row multiplies $\mathbf{a}_{\text{sym}} = [\varepsilon_{xx}, \varepsilon_{yy}, \varepsilon_{zz}, 2\varepsilon_{xy}, 2\varepsilon_{yz}, 2\varepsilon_{zx}]^T$:
+where $\widehat{\mathbf{A}}_{\mathcal{L}^1} \in \R^{6\times 6}$ is purely dimensionless and $\mathcal{O}(1)$. Similarly, factoring $h$ from the $6\times 6$ symmetric strain/divergence coupling matrix $\mathbf{B}_{\text{sym}}$ (Eq.~\eqref{eq:row_B_sym_3d}) gives:
 \begin{equation}
 \begin{aligned}
-    \text{row}_k(\mathbf{B}_{\text{sym}}) &= h\,\Big[\; t_{xk}\widehat{\Delta x}_k, \; t_{yk}\widehat{\Delta y}_k, \; t_{zk}\widehat{\Delta z}_k, \; \tfrac{1}{2}(t_{xk}\widehat{\Delta y}_k + t_{yk}\widehat{\Delta x}_k), \\
-    &\qquad \tfrac{1}{2}(t_{yk}\widehat{\Delta z}_k + t_{zk}\widehat{\Delta y}_k), \; \tfrac{1}{2}(t_{zk}\widehat{\Delta x}_k + t_{xk}\widehat{\Delta z}_k) \;\Big] = h\,\text{row}_k(\widehat{\mathbf{B}}_{\text{sym}}),
+    \text{row}_k(\mathbf{B}_{\text{sym}}) &= h\,\Big[\; t_{xk}\widehat{\Delta x}_k, \; t_{yk}\widehat{\Delta y}_k, \; t_{zk}\widehat{\Delta z}_k, \; (t_{xk}\widehat{\Delta y}_k + t_{yk}\widehat{\Delta x}_k), \\
+    &\qquad (t_{yk}\widehat{\Delta z}_k + t_{zk}\widehat{\Delta y}_k), \; (t_{zk}\widehat{\Delta x}_k + t_{xk}\widehat{\Delta z}_k) \;\Big] = h\,\text{row}_k(\widehat{\mathbf{B}}_{\text{sym}}),
 \end{aligned}
 \label{eq:app_B_sym_scaling}
 \end{equation}
@@ -948,7 +1087,7 @@ scales linearly with $h$: $\mathbf{B}_{\text{sym}} = h\,\widehat{\mathbf{B}}_{\t
     \vec{E}^h_{\mathcal{L}^1}(P_0) - \vec{E}(P_0) &= h\,\widehat{\bm{\beta}}_{\text{trans}}\,\widehat{\mathbf{B}}_{\text{sym}}\,\mathbf{a}_{\text{sym}}^*(P_0) + \mathcal{O}(h^2) = \mathcal{O}(h), \label{eq:app_E_error_L1} \\
     \curl\vec{E}^h_{\mathcal{L}^1}(P_0) - \curl\vec{E}(P_0) &= 2\,\widehat{\bm{\beta}}_{\text{rot}}\,\widehat{\mathbf{B}}_{\text{sym}}\,\mathbf{a}_{\text{sym}}^*(P_0) + \mathcal{O}(h) = \mathcal{O}(1). \label{eq:app_curl_error_L1}
 \end{align}
-Equation~\eqref{eq:app_curl_error_L1} proves that the factor $h^{-1}$ from differentiating the shape functions cancels the factor $h$ from the first-order symmetric Taylor terms exactly, leaving the scale-invariant $\mathcal{O}(1)$ aliasing matrix $\widehat{\mathbf{C}}_{\text{alias}} = 2\,\widehat{\bm{\beta}}_{\text{rot}}\,\widehat{\mathbf{B}}_{\text{sym}} \neq \mathbf{0}$ and preventing convergence of $\curl\vec{E}^h_{\mathcal{L}^1}$ as $h \to 0$.
+Equation~\eqref{eq:app_curl_error_L1} shows that the factor $h^{-1}$ from differentiating the shape functions cancels the factor $h$ from the first-order symmetric Taylor terms, leaving the scale-invariant $\mathcal{O}(1)$ aliasing matrix $\widehat{\mathbf{C}}_{\text{alias}} = 2\,\widehat{\bm{\beta}}_{\text{rot}}\,\widehat{\mathbf{B}}_{\text{sym}} \neq \mathbf{0}$ and preventing convergence of $\curl\vec{E}^h_{\mathcal{L}^1}$ as $h \to 0$.
 
 \bibliographystyle{elsarticle-num}
 \bibliography{references}
