@@ -53,8 +53,7 @@ _minted*
 
 # Editor and IDE Files
 .idea/
-.vscode/*
-!.vscode/settings.json
+.vscode/
 *.swp
 *.swo
 *~
