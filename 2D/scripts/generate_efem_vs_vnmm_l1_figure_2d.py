@@ -186,9 +186,9 @@ def evaluate_mesh(vertices, triangles, sample_points, pontos_amostragem=None):
         
         # 1. VNMM L1
         phi, rot_phi, _ = shape_functions_vnmm_2d_3_l1(
-            point=pt,
-            node_coords=node_coords,
-            node_vectors=node_vectors,
+            P=pt,
+            nodes_coords=node_coords,
+            nodes_vectors=node_vectors,
             selected_nodes=[0, 1, 2]
         )
         e_vnmm = phi @ dofs_mid
