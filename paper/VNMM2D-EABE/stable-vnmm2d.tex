@@ -1033,7 +1033,7 @@ Tracing all eigenbranches via $R_{\mathrm{div}} + \mathrm{MAC}$ across $s_{\math
 \begin{table}[!htbp]
     \centering
     \small
-    \setlength{\tabcolsep}{4pt}
+    \setlength{\tabcolsep}{3pt}
     \caption{Mode-tracked spectral sensitivity to $s_{\mathrm{div}}$ on the $21 \times 21$ regular lattice and single-seed $25\%$-jittered cloud ($361$ free DoFs, $20 \times 20$ cells, $3 \times 3$ Gauss points).}
     \label{tab:s_div_sensitivity}
     \resizebox{\columnwidth}{!}{%
@@ -1242,7 +1242,7 @@ By contrast, the two anisotropic pairs ($2{:}1$ and $3{:}1$) expose the limits o
 
 All cavity benchmarks examined in Sections~\ref{subsec:cavity_eigenvalues}--\ref{subsec:spectral_irregular_clouds} were confined to the square domain $\Omega = [0, \pi]^2$, where Cartesian symmetry fixes the fundamental Dirichlet floor at $\mu_1 = 2.0$, induces systematic modal degeneracies, and aligns every PEC boundary director strictly with the coordinate axes. Before benchmarking VNMM's accuracy--cost trade-off against conforming Edge FEM in Section~\ref{subsec:convergence_comparison}, it is therefore essential to establish that the regularization calibration law $s_{\mathrm{crit}} = \lambda_{\max}/\mu_1$ derived in Section~\ref{subsec:weak_form_regularization} transfers \emph{a priori} to broader convex homogeneous geometries without problem-specific parameter tuning.
 
-To probe two distinct physical mechanisms beyond the unit square, we examine a non-square $2{:}1$ rectangle and a curved unit circular disk, with all convergence and modal-fidelity results consolidated in Fig.~\ref{fig:complex_geometries_eabe} and Table~\ref{tab:complex_geometries}. First, breaking the $1{:}1$ aspect ratio tests whether branch displacement automatically tracks domain-induced shifts in $\mu_1$ and $\lambda_{\max}$ when geometric symmetry and modal degeneracies are lifted. Second, introducing a continuously curved boundary tests how smoothly rotating tangential directors interact with non-conforming linear stencils, revealing both the asymptotic behavior of the inter-node PEC trace residual $\varepsilon_{\mathrm{PEC}}$ defined in Section~\ref{subsec:nodal_projection} and the extent to which boundary curvature further depresses the discrete Dirichlet floor $\mu_{1,h} < \mu_1$.
+To probe two distinct physical mechanisms beyond the unit square, we examine a non-square $2{:}1$ rectangle and a curved unit circular disk, with all convergence and modal-fidelity results consolidated in Fig.~\ref{fig:complex_geometries_eabe} and Tables~\ref{tab:rect_2to1_cavity}--\ref{tab:circular_cavity}. First, breaking the $1{:}1$ aspect ratio tests whether branch displacement automatically tracks domain-induced shifts in $\mu_1$ and $\lambda_{\max}$ when geometric symmetry and modal degeneracies are lifted. Second, introducing a continuously curved boundary tests how smoothly rotating tangential directors interact with non-conforming linear stencils, revealing both the asymptotic behavior of the inter-node PEC trace residual $\varepsilon_{\mathrm{PEC}}$ defined in Section~\ref{subsec:nodal_projection} and the extent to which boundary curvature further depresses the discrete Dirichlet floor $\mu_{1,h} < \mu_1$.
 
 \begin{figure}[!htbp]
     \centering
@@ -1256,49 +1256,71 @@ To probe two distinct physical mechanisms beyond the unit square, we examine a n
 \subsubsection{Non-Square Rectangular Cavity (\texorpdfstring{$2{:}1$}{2:1} Aspect Ratio)}
 \label{subsubsec:rect_2to1_cavity}
 
-Consider the rectangular PEC cavity $\Omega = [0, \pi] \times [0, \pi/2]$ discretized over both regular grids and five-seed $25\%$-jittered clouds with random interior directors. Compressing the height by half eliminates the square modal degeneracies, doubles the fundamental transverse Laplacian eigenvalue along $y$ to raise the Dirichlet floor to $\mu_1 = 1^2 + 2^2 = 5.0$, and shifts the first 10 analytical $\te{mn}$ modes up to $\lambda_{10} = 17.00$. Consequently, the theoretical threshold drops to $s_{\mathrm{crit}} = 17.0/5.0 = 3.40$, well below the square cavity value ($5.16$).
+Consider the rectangular PEC cavity $\Omega = [0, L_x] \times [0, L_y] = [0, \pi] \times [0, \pi/2]$ discretized over both regular grids and five-seed $25\%$-jittered clouds with random interior directors. Standard separation of variables yields closed-form analytical $\te{mn}$ eigenvalues $\lambda_{mn} = (m\pi/L_x)^2 + (n\pi/L_y)^2$ ($m,n \in \mathbb{N}_0$, $m+n \ge 1$) and a fundamental scalar Dirichlet Laplacian floor $\mu_1 = (\pi/L_x)^2 + (\pi/L_y)^2$ \cite{harrington2001time, jin2014finite}. Compressing the height by half eliminates the square modal degeneracies, raises the Dirichlet floor to $\mu_1 = 1^2 + 2^2 = 5.0$, and places the first 10 analytical $\te{mn}$ modes ($\te{10}$ through $\te{12}$) up to $\lambda_{10} = 17.00$. Consequently, the theoretical threshold drops to $s_{\mathrm{crit}} = 17.0/5.0 = 3.40$, well below the square cavity value ($5.16$).
 
-Sweeping the divergence penalty on the regular lattice confirms that spurious gradient branches vacate the target spectrum immediately above this geometric prediction (by $s_{\mathrm{div}} = 4.0$, with high modal fidelity $\mathrm{MAC}_{\min} = 0.9724$, Table~\ref{tab:complex_geometries}), demonstrating that regularization responds directly to the true continuous Dirichlet floor $\mu_1$ rather than square-specific tuning. Operating at $s_{\mathrm{div}} = 6.0$ ($\approx 1.76\,s_{\mathrm{crit}}$, already above the $1.5\,s_{\mathrm{crit}}$ irregular-cloud safety margin from Section~\ref{subsec:spectral_irregular_clouds}) yields smooth, super-quadratic cutoff convergence on both regular lattices and 5-seed disordered clouds (Fig.~\ref{fig:complex_geometries_eabe}a, Table~\ref{tab:complex_geometries}), reaching sub-percent accuracy on fine grids and clearing all spurious intruders across every random seed once coarse-grid modal stiffening subsides ($N_x \ge 41$). Furthermore, because all four walls remain straight and Cartesian-aligned, linear tangential collocation along the perimeter leaves the inter-node PEC trace residual identically zero ($\varepsilon_{\mathrm{PEC}} = 0$, Table~\ref{tab:complex_geometries}), cleanly isolating aspect-ratio physics from curvature effects.
+Sweeping the divergence penalty on the regular lattice confirms that spurious gradient branches vacate the target spectrum immediately above this geometric prediction (by $s_{\mathrm{div}} = 4.0$, with high modal fidelity $\mathrm{MAC}_{\min} = 0.9724$, Table~\ref{tab:rect_2to1_cavity}), demonstrating that regularization responds directly to the true continuous Dirichlet floor $\mu_1$ rather than square-specific tuning. Operating at $s_{\mathrm{div}} = 6.0$ ($\approx 1.76\,s_{\mathrm{crit}}$, already above the $1.5\,s_{\mathrm{crit}}$ irregular-cloud safety margin from Section~\ref{subsec:spectral_irregular_clouds}) yields smooth, super-quadratic cutoff convergence on both regular lattices and 5-seed disordered clouds (Fig.~\ref{fig:complex_geometries_eabe}a, Table~\ref{tab:rect_2to1_cavity}), reaching sub-percent accuracy on fine grids and clearing all spurious intruders across every random seed once coarse-grid modal stiffening subsides ($N_x \ge 41$). Furthermore, because all four walls remain straight and Cartesian-aligned, linear tangential collocation along the perimeter leaves the inter-node PEC trace residual identically zero ($\varepsilon_{\mathrm{PEC}} = 0$, Table~\ref{tab:rect_2to1_cavity}), cleanly isolating aspect-ratio physics from curvature effects.
 
 \begin{table}[!htbp]
     \centering
     \small
-    \caption{Non-square ($2{:}1$ rectangle, $\mu_1=5.0$, $\lambda_{10}=17.0$) and curved circular ($R=1.0$, $\mu_1\approx 5.78$, $\lambda_{10}\approx 28.42$) PEC cavity convergence, curved boundary trace error $\varepsilon_{\mathrm{PEC}}$, and \textit{a priori} $s_{\mathrm{div}}$ transferability (all irregular entries averaged over 5 independent seeds).}
-    \label{tab:complex_geometries}
-    \resizebox{\columnwidth}{!}{%
-        \begin{tabular}{@{} l c cccc cccc @{}}
-            \toprule
-            \textbf{Geometry / Discretization} & $N_{\mathrm{DoF}}$ & \multicolumn{4}{c}{\textbf{Regular Lattice / Rings}} & \multicolumn{4}{c}{\textbf{Irregular Cloud (5 Seeds)}} \\
-            \cmidrule(lr){3-6} \cmidrule(lr){7-10}
-            & & $s_{\mathrm{div}}$ & Err.\ $k_c$ (\%) & Spur.\ (10) & $\varepsilon_{\mathrm{PEC}}(\te{11})$ & $s_{\mathrm{div}}$ & Err.\ $k_c$ (\%) & Max Spur. & $\varepsilon_{\mathrm{PEC}}(\te{11})$ \\
-            \midrule
-            Rect.\ $2{:}1$ ($17\times 9$)  & 105     & 6.0 & 15.33\% & 0 & 0.000\% & 6.0 & $23.61 \pm 3.32\%$ & 1 & 0.000\% \\
-            Rect.\ $2{:}1$ ($33\times 17$) & 465     & 4.0 / 6.0 & 1.64\% / 2.20\% & 0 / 0 & 0.000\% & 6.0 & $4.12 \pm 0.61\%$ & 1 & 0.000\% \\
-            Rect.\ $2{:}1$ ($41\times 21$) & 741     & 6.0 & 1.29\% & 0 & 0.000\% & 6.0 & $2.47 \pm 0.16\%$ & \textbf{0} & 0.000\% \\
-            Rect.\ $2{:}1$ ($49\times 25$) & 1{,}081 & 6.0 & \textbf{0.54\%} & \textbf{0} & 0.000\% & 6.0 & \textbf{1.55 $\pm$ 0.03\%} & \textbf{0} & 0.000\% \\
-            \midrule
-            Disk $R=1$ ($N_r=6$)  & 95  & 6.0 & 27.97\% & 0 & 0.177\% & 6.0 & $30.04 \pm 4.22\%$ & 1 & 0.290\% \\
-            Disk $R=1$ ($N_r=12$) & 416 & 6.0 / 12.0 & 7.26\% / 12.96\% & 1 / \textbf{0} & 0.032\% & 6.0 / 12.0 & $6.31 \pm 0.17\%$ / $12.72 \pm 0.32\%$ & 1 / \textbf{0} & 0.079\% \\
-            Disk $R=1$ ($N_r=15$) & 661 & 6.0 / 10.0 & 4.17\% / 6.73\% & 1 / \textbf{0} & 0.019\% & 6.0 / 10.0 & $3.56 \pm 0.18\%$ / $6.63 \pm 0.24\%$ & 1 / \textbf{0} & 0.049\% \\
-            Disk $R=1$ ($N_r=18$) & 963 & 6.0 / 10.0 & \textbf{2.49\%} / 4.43\% & 1 / \textbf{0} & \textbf{0.011\%} & 6.0 / 10.0 & \textbf{2.11 $\pm$ 0.04\%} / $4.11 \pm 0.24\%$ & 1 / \textbf{0} & \textbf{0.028\%} \\
-            \bottomrule
-        \end{tabular}%
-    }
-    \par\vspace{3pt}
-    \begin{minipage}{\columnwidth}
-        \footnotesize
-        \emph{Notes:} 2:1 Rect.\ rates $p=2.94$ (reg), $2.46$ (jit); Disk ($s_{\mathrm{div}}=6.0$) rates $p=2.20$ (reg), $2.38$ (jit); clean $s_{\mathrm{div}}=10.0$ runs satisfy $\mathrm{MAC}_{\min} \ge 0.726$ (reg) and $\ge 0.752$ (5-seed worst jit.) for $N_r\ge 15$.
-    \end{minipage}
+    \setlength{\tabcolsep}{5pt}
+    \caption{Convergence and \textit{a priori} $s_{\mathrm{div}}$ transferability on the non-square $2{:}1$ rectangular PEC cavity ($\Omega = [0,\pi]\times[0,\pi/2]$, $\mu_1 = 5.0$, $\lambda_{10} = 17.0$, $s_{\mathrm{crit}} = 3.40$; straight-wall inter-node trace residual $\varepsilon_{\mathrm{PEC}}(\te{11}) = 0.000\%$ throughout; irregular results averaged over 5 independent seeds with $25\%$ jitter).}
+    \label{tab:rect_2to1_cavity}
+    \begin{tabular}{@{} l c cc cc @{}}
+        \toprule
+        \textbf{Grid ($N_{\mathrm{DoF}}$)} & $s_{\mathrm{div}}$ & \multicolumn{2}{c}{\textbf{Regular Lattice}} & \multicolumn{2}{c}{\textbf{Irregular Cloud (5 Seeds)}} \\
+        \cmidrule(lr){3-4} \cmidrule(lr){5-6}
+        & & Err.\ $k_c$ & Spur.\ (10) & Err.\ $k_c$ & Max Spur. \\
+        \midrule
+        $17\times 9$ (105)        & 6.0 & 15.33\%        & 0          & $23.61 \pm 3.32\%$         & 1 \\
+        $33\times 17$ (465)       & 4.0 & 1.64\%         & 0          & --                         & -- \\
+        $33\times 17$ (465)       & 6.0 & 2.20\%         & 0          & $4.12 \pm 0.61\%$          & 1 \\
+        $41\times 21$ (741)       & 6.0 & 1.29\%         & 0          & $2.47 \pm 0.16\%$          & \textbf{0} \\
+        $49\times 25$ (1{,}081)   & 6.0 & \textbf{0.54\%}& \textbf{0} & \textbf{1.55 $\pm$ 0.03\%} & \textbf{0} \\
+        \midrule
+        \multicolumn{2}{@{}l}{\textbf{Fitted Rate ($s_{\mathrm{div}} = 6.0$):}} & \multicolumn{2}{c}{$p = 2.94$} & \multicolumn{2}{c}{$p = 2.46$} \\
+        \bottomrule
+    \end{tabular}
 \end{table}
 
 \subsubsection{Curved Circular Cavity (Unit Disk)}
 \label{subsubsec:circular_cavity}
 
-To evaluate curved boundary physics, we discretize the unit circular PEC cavity ($R = 1.0$) using concentric polar rings (both regular and five-seed $20\%$-jittered realizations) equipped with continuously rotating tangential boundary directors $\vec{t}_k = [-\sin\theta_k, \cos\theta_k]^T$. Background weak integration uses exact conforming polar-sector cells ($N_r \times 4N_r$ cells in $(r, \theta)$ with $3\times 3$ Gauss--Legendre quadrature and radial Jacobian $r\,dr\,d\theta$). Analytical $\te{mn}$ cavity resonances obey the Bessel derivative roots $J_m'(k_c R) = 0$ ($\lambda_{10} \approx 28.42$), while the Dirichlet floor is governed by the first zero of $J_0$, $\mu_1 = j_{0,1}^2 \approx 5.783$, yielding the \emph{a priori} threshold $s_{\mathrm{crit}} = \lambda_{10}/\mu_1 \approx 4.91$.
+To evaluate curved boundary physics, we discretize the unit circular PEC cavity ($R = 1.0$) using concentric polar rings (both regular and five-seed $20\%$-jittered realizations) equipped with continuously rotating tangential boundary directors $\vec{t}_k = [-\sin\theta_k, \cos\theta_k]^T$. Background weak integration uses exact conforming polar-sector cells ($N_r \times 4N_r$ cells in $(r, \theta)$ with $3\times 3$ Gauss--Legendre quadrature and radial Jacobian $r\,dr\,d\theta$). In polar coordinates, the analytical $\te{mn}$ resonances follow $\lambda_{mn} = (j'_{m,n}/R)^2$ from the positive roots $j'_{m,n}$ of the Bessel derivative $J_m'(x) = 0$ (spanning $\te{11}$ through $\te{12}$ up to $\lambda_{10} \approx 28.42$ for $R = 1.0$, accounting for azimuthal degeneracies), while the scalar Dirichlet floor is governed by the first zero of $J_0$, $\mu_1 = (j_{0,1}/R)^2 \approx 5.783$ ($j_{0,1} \approx 2.4048$) \cite{harrington2001time, jin2014finite}, yielding the \emph{a priori} threshold $s_{\mathrm{crit}} = \lambda_{10}/\mu_1 \approx 4.91$.
 
-Unlike straight Cartesian walls, a linear $\mathcal{P}^1$ approximation evaluated between curved boundary nodes draws from interior directors whose orientations deviate slightly from the local tangent, so continuous boundary enforcement can hold only asymptotically (Section~\ref{subsec:nodal_projection}). Physically, the inset of Fig.~\ref{fig:complex_geometries_eabe}b and Table~\ref{tab:complex_geometries} confirm that this inter-node trace discrepancy $\varepsilon_{\mathrm{PEC}}$ (measured on the fundamental Bessel $\te{11}$ mode) remains very small and decays rapidly under refinement on both regular rings and random clouds, reaching $\mathcal{O}(10^{-2}\%)$ without curved isoparametric elements or boundary remeshing. Over the same refinements, physical cutoff wavenumbers maintain clean super-quadratic convergence across both regular and five-seed irregular ensembles (Fig.~\ref{fig:complex_geometries_eabe}b, Table~\ref{tab:complex_geometries}).
+\begin{table}[!htbp]
+    \centering
+    \small
+    \setlength{\tabcolsep}{3pt}
+    \caption{Convergence, curved boundary trace error $\varepsilon_{\mathrm{PEC}}(\te{11})$, and \textit{a priori} $s_{\mathrm{div}}$ transferability on the unit circular PEC cavity ($R = 1.0$, $\mu_1 \approx 5.783$, $\lambda_{10} \approx 28.42$, $s_{\mathrm{crit}} \approx 4.91$; irregular results averaged over 5 independent seeds with $20\%$ jitter).}
+    \label{tab:circular_cavity}
+    \begin{tabular}{@{} l c ccc ccc @{}}
+        \toprule
+        \textbf{$N_r$ ($N_{\mathrm{DoF}}$)} & $s_{\mathrm{div}}$ & \multicolumn{3}{c}{\textbf{Regular Rings}} & \multicolumn{3}{c}{\textbf{Irregular Cloud (5 Seeds)}} \\
+        \cmidrule(lr){3-5} \cmidrule(lr){6-8}
+        & & Err.\ $k_c$ & Spur. & $\varepsilon_{\mathrm{PEC}}$ & Err.\ $k_c$ & Max Spur. & $\varepsilon_{\mathrm{PEC}}$ \\
+        \midrule
+        6 (95)   & 6.0  & 27.97\%         & 0          & 0.177\%          & $30.04 \pm 4.22\%$         & 1          & 0.290\% \\
+        12 (416) & 6.0  & 7.26\%          & 1          & 0.032\%          & $6.31 \pm 0.17\%$          & 1          & 0.079\% \\
+        12 (416) & 12.0 & 12.96\%         & \textbf{0} & --               & $12.72 \pm 0.32\%$         & \textbf{0} & -- \\
+        15 (661) & 6.0  & 4.17\%          & 1          & 0.019\%          & $3.56 \pm 0.18\%$          & 1          & 0.049\% \\
+        15 (661) & 10.0 & 6.73\%          & \textbf{0} & --               & $6.63 \pm 0.24\%$          & \textbf{0} & -- \\
+        18 (963) & 6.0  & \textbf{2.49\%} & 1          & \textbf{0.011\%} & \textbf{2.11 $\pm$ 0.04\%} & 1          & \textbf{0.028\%} \\
+        18 (963) & 10.0 & 4.43\%          & \textbf{0} & --               & $4.11 \pm 0.24\%$          & \textbf{0} & -- \\
+        \midrule
+        \multicolumn{3}{@{}l}{\textbf{Fitted Rate ($s_{\mathrm{div}} = 6.0$):}} & \multicolumn{2}{c}{$p = 2.20$} & \multicolumn{3}{c}{$p = 2.38$} \\
+        \bottomrule
+    \end{tabular}
+    \par\vspace{3pt}
+    \begin{minipage}{\columnwidth}
+        \footnotesize
+        \emph{Note:} $\varepsilon_{\mathrm{PEC}}$ is evaluated on the discrete $\te{11}$ mode at $s_{\mathrm{div}} = 6.0$; all clean $s_{\mathrm{div}} = 10.0$ runs satisfy $\mathrm{MAC}_{\min} \ge 0.726$ (regular) and $\ge 0.752$ (5-seed worst irregular) for $N_r \ge 15$.
+    \end{minipage}
+\end{table}
 
-At the same time, Table~\ref{tab:complex_geometries} reveals a sharper spectral consequence of boundary curvature: operating at $s_{\mathrm{div}} = 6.0$ ($1.22\,s_{\mathrm{crit}}$) still admits a single spurious gradient intruder ($\lambda_{\mathrm{spur},1} < \lambda_{10}$). This occurs because non-conforming linear stencils adjacent to curved walls soften the discrete gradient energy more strongly than on straight-walled polygons, further depressing $\mu_{1,h} < \mu_1$. Increasing the penalty to $s_{\mathrm{div}} = 10.0$ ($\approx 2.0\,s_{\mathrm{crit}}$) restores complete spurious clearance and high $\mathrm{MAC}$ fidelity across all regular and five-seed irregular refined disks ($N_r \ge 15$, Table~\ref{tab:complex_geometries}), trading a modest Hellmann--Feynman upward $k_c$ stiffening---seen directly as the upward shift of the $s_{\mathrm{div}} = 10$ convergence curve in Fig.~\ref{fig:complex_geometries_eabe}b---for clean spectral separation. On the coarser $N_r = 12$ disk, $s_{\mathrm{div}} = 10.0$ coincides with a localized avoided crossing between the ascending gradient branch and a physical mode (flagged automatically by the combined $R_{\mathrm{div}} + \mathrm{MAC}$ criterion, $\mathrm{MAC}_{\min} = 0.213$, $R_{\mathrm{div}} = 18.81\%$), which resolves cleanly at $s_{\mathrm{div}} = 12.0$ (Table~\ref{tab:complex_geometries}).
+Unlike straight Cartesian walls, a linear $\mathcal{P}^1$ approximation evaluated between curved boundary nodes draws from interior directors whose orientations deviate slightly from the local tangent, so continuous boundary enforcement can hold only asymptotically (Section~\ref{subsec:nodal_projection}). Physically, the inset of Fig.~\ref{fig:complex_geometries_eabe}b and Table~\ref{tab:circular_cavity} confirm that this inter-node trace discrepancy $\varepsilon_{\mathrm{PEC}}$ (measured on the fundamental Bessel $\te{11}$ mode) remains very small and decays rapidly under refinement on both regular rings and random clouds, reaching $\mathcal{O}(10^{-2}\%)$ without curved isoparametric elements or boundary remeshing. Over the same refinements, physical cutoff wavenumbers maintain clean super-quadratic convergence across both regular and five-seed irregular ensembles (Fig.~\ref{fig:complex_geometries_eabe}b, Table~\ref{tab:circular_cavity}).
+
+At the same time, Table~\ref{tab:circular_cavity} reveals a sharper spectral consequence of boundary curvature: operating at $s_{\mathrm{div}} = 6.0$ ($1.22\,s_{\mathrm{crit}}$) still admits a single spurious gradient intruder ($\lambda_{\mathrm{spur},1} < \lambda_{10}$). This occurs because non-conforming linear stencils adjacent to curved walls soften the discrete gradient energy more strongly than on straight-walled polygons, further depressing $\mu_{1,h} < \mu_1$. Increasing the penalty to $s_{\mathrm{div}} = 10.0$ ($\approx 2.0\,s_{\mathrm{crit}}$) restores complete spurious clearance and high $\mathrm{MAC}$ fidelity across all regular and five-seed irregular refined disks ($N_r \ge 15$, Table~\ref{tab:circular_cavity}), trading a modest Hellmann--Feynman upward $k_c$ stiffening---seen directly as the upward shift of the $s_{\mathrm{div}} = 10$ convergence curve in Fig.~\ref{fig:complex_geometries_eabe}b---for clean spectral separation. On the coarser $N_r = 12$ disk, $s_{\mathrm{div}} = 10.0$ coincides with a localized avoided crossing between the ascending gradient branch and a physical mode (flagged automatically by the combined $R_{\mathrm{div}} + \mathrm{MAC}$ criterion, $\mathrm{MAC}_{\min} = 0.213$, $R_{\mathrm{div}} = 18.81\%$), which resolves cleanly at $s_{\mathrm{div}} = 12.0$ (Table~\ref{tab:circular_cavity}).
 
 Together with the 10-seed square results of Section~\ref{subsec:spectral_irregular_clouds}, these two non-square benchmarks establish the domain-independent engineering calibration rule $s_{\mathrm{div}} \ge 1.5\,\lambda_{\max}/\mu_1$ for irregular straight-walled cavities, rising to $\approx 2.0\,\lambda_{\max}/\mu_1$ on curved boundaries to absorb curvature-induced $\mu_{1,h} < \mu_1$ depression without compromising modal correlation. Having established \emph{a priori} spectral reliability across irregular and non-square clouds, we now turn in Section~\ref{subsec:convergence_comparison} to benchmarking VNMM's asymptotic accuracy and computational cost directly against conforming Whitney Edge FEM.
 
