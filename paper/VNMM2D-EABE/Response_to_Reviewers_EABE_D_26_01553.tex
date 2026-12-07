@@ -145,7 +145,7 @@ Thank you for this vital suggestion. We performed both quantitative jump trackin
     \end{itemize}
 \end{enumerate}
 
-\actionbox{Added Section~4.3 Eqs.~(25)--(27) (pp.~16--17), Section~5.6 (pp.~34--37), Table~11 (p.~36), and Fig.~8 (p.~37).}
+\actionbox{Added Section~4.3 Eqs.~(25)--(27) (pp.~16--17), Section~5.6 subcell-skeleton jump scaling ($n_{\mathrm{sub}}=4(N-1)$) and cavity/MMS $\gamma_J\mathbf{K}_{\mathrm{jump}}$ sweeps (pp.~34--37), Table~11 (p.~36), and Fig.~8 (p.~37).}
 
 % ---------------------------------------------------------
 \commentsec{Major Problem (3) --- Independent Quadrature Convergence, Matrix Differences, and Rank Criteria}
@@ -267,7 +267,7 @@ We strengthened the validation along both dimensions requested (\textit{Exp.\ 5}
     Both non-convex re-entrant corners (requiring Costabel--Dauge weighted divergence penalties) and multi-dielectric inhomogeneous interfaces ($\epsilon_{r1} \neq \epsilon_{r2}$) lie beyond the convex/smooth homogeneous benchmark scope of this paper and are explicitly identified in Sections~4.2, 5.10, and 6.2 (using subdomain-partitioned $k$-d trees, Ref.~[37]).
 \end{enumerate}
 
-\actionbox{Added Section~5.3 multi-seed stats (Table~5 Panel~B; pp.~22--25), Section~5.7 (Subsections~5.7.1--5.7.2) / Tables~12--13 (pp.~36--39), and Section~5.8 (Subsections~5.8.1--5.8.2) / Fig.~9a--b / full-size Tables~14--15 (pp.~40--43).}
+\actionbox{Added Section~5.3 multi-seed stats (Table~5 Panel~B; pp.~22--25), Section~5.7 (Subsections~5.7.1--5.7.2) / Table~12 and 10-pair graded/anisotropic Table~13 ($h_{\mathrm{nom}}$ vs.\ $h_{\mathrm{local}}$; pp.~36--39), and Section~5.8 (Subsections~5.8.1--5.8.2, analytical formulas [1, 2], explicit circular interior directors) / Fig.~9a--b / full-size Tables~14--15 (pp.~40--43).}
 
 % ---------------------------------------------------------
 \commentsec{Minor Problem (1) --- Multi-Seed Statistics and Graded / Anisotropic Extrapolation}
@@ -279,7 +279,7 @@ We strengthened the validation along both dimensions requested (\textit{Exp.\ 5}
 \textbf{Author Response:}
 Implemented directly in both targeted sections: Section~5.3 (pp.~22--25, Table~5 Panel~B) now reports 20-seed means, standard deviations, and worst-case $\kappa_2(\widehat{\mathbf{A}})$ across $N=29$ and $49$ under $\widehat{\mathrm{Tol}}=0.05$ vs.\ $0.80$; Section~5.7 (pp.~36--39, Subsections~5.7.1--5.7.2, Tables~12--13) operates at the calibrated irregular-cloud margin $s_{\mathrm{div}}=8.0$ (recording the $s_{\mathrm{div}}=6.0$ control explicitly in prose) and reports 10-seed $25\%$-jittered cavity statistics (Subsection~5.7.1, Table~12, p.~38) separately from ten paired graded ($\beta=1.5, 2.0$, and fine $35\times 35$ $\beta=1.5$, up to $3.46\times$) and anisotropic ($2{:}1, 3{:}1$) clouds directly comparing $h_{\mathrm{nom}}$ vs.\ $h_{\mathrm{local}}$ (Subsection~5.7.2, Table~13, p.~39), clarifying explicitly that strong grading requires local normalization $h_{\mathrm{local}}$ (Eq.~(14)) rather than global $h_{\mathrm{nom}}$, $K_{\max}=24$ search depth, and $s_{\mathrm{div}}=8.0$ for spurious clearance (while $h_{\mathrm{local}}$ dominates all three graded pairs and avoids the six fallbacks incurred by fixed $h_{\mathrm{nom}}$ at $3{:}1$, strongly stretched lattices favor directionally scaled coordinates over either scalar isotropic choice).
 
-\actionbox{Updated Section~5.3 / Table~5 Panel~B (pp.~22--25) and Section~5.7 (Subsections~5.7.1--5.7.2) / Tables~12--13 (pp.~36--39).}
+\actionbox{Updated Section~5.3 / Table~5 Panel~B (pp.~22--25) and Section~5.7 (Subsections~5.7.1--5.7.2) / 10-seed Table~12 and 10-pair graded/anisotropic Table~13 ($h_{\mathrm{nom}}$ vs.\ $h_{\mathrm{local}}$; pp.~36--39).}
 
 % ---------------------------------------------------------
 \commentsec{Minor Problem (2) --- Combinatorial Count Clarification ($C(11,5) = 462$ vs.\ $C(12,6) = 924$)}
@@ -303,7 +303,7 @@ Thank you for catching this subtle distinction. In revised Section~3.2.1 (p.~13)
 \textbf{Author Response:}
 In revised Section~5.9 (originally Subsection~5.6, pp.~44--45), Eq.~(38) (p.~44), Fig.~10b (p.~45), and Table~16 (originally Table~11, p.~44; evaluated at $s_{\mathrm{div}}=6.0$ regular and the calibrated irregular-cloud margin $s_{\mathrm{div}}=8.0$), we added full end-to-end profiling (\textit{Exp.\ 7}, using clean wall-clock medians without memory-profiling overhead to match Table~2) across $N_{\mathrm{DoF}} \in [169, 2{,}296]$ reporting total runtime $t_{\mathrm{tot}}$, eigensolver runtime $t_{\mathrm{sol}}$, $\mathrm{nnz/row}$, and peak memory (MB). At the finest matched level ($2{,}296$ EFEM vs.\ $2{,}209$ VNMM DoFs), Edge FEM is $4.2\times$ more accurate ($0.068\%$ vs.\ $0.285\%$ regular / $1.190\%$ jittered), $19.7\times$ faster ($0.067\text{s}$ vs.\ $1.328\text{s}$ regular / $1.804\text{s}$ jittered), $4.1\times$ sparser ($4.9$ vs.\ $20.2$ $\mathrm{nnz/row}$), and uses $12.5\times$ less peak RAM ($2.74\text{ MB}$ vs.\ $34.18\text{ MB}$), with $97.2\%$ of VNMM runtime spent in Python Gauss-point assembly ($1.291\text{s}$ assembly, $0.006\text{s}$ setup, $0.031\text{s}$ solve). We discuss this Pareto trade-off openly, positioning VNMM for connectivity-free or evolving-cloud workflows rather than static structured meshes.
 
-\actionbox{Updated Section~5.9 (originally Subsection~5.6), Eq.~(38), Fig.~10b, and Table~16 (originally Table~11; pp.~44--45).}
+\actionbox{Updated Table~2 clean timings (p.~14) and Section~5.9 (originally Subsection~5.6), Eq.~(38), Fig.~10a--b, and Table~16 (originally Table~11; pp.~44--45).}
 
 % ---------------------------------------------------------
 \commentsec{Minor Problem (4) --- Writing and Symbol Unification Across Formulas}
