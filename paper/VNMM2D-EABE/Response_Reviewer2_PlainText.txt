@@ -35,16 +35,16 @@ We carefully streamlined Sections 1-6 and Appendices A-B to eliminate redundancy
 Structural / Textual Metric                              Original       Revised     Net Change
 ----------------------------------------------------------------------------------------------
 Compiled PDF pages                                             72            57   -15 (-20.8%)
-Total texcount words (prose body)                  14,365 (12,020) 10,806 (8,289) -24.8% (-31.0%)
+Total texcount words (prose body)                  14,365 (12,020) 10,820 (8,296) -24.7% (-31.0%)
 LaTeX source lines (wc -l)                                  1,834         1,527   -307 (-16.7%)
 Theory & conclusion prose (Secs. 2-4, 6, Apps. A-B)         6,097         2,262 -3,835 (-62.9%)
-Verification prose (Sec. 5, incl. Exp. 1-7)                 4,335         4,406    +71 (+1.6%)
+Verification prose (Sec. 5, incl. Exp. 1-7)                 4,335         4,413    +78 (+1.8%)
 Numbered figures (+ Algorithm)                                  9  10 (+ Alg. 1)   +1 (+ Alg. 1)
 Numbered tables                                                12            16    +4 (+33.3%)
 Numbered headings (Sec./Sub./Subsub., Secs. 1-6)     57 (6/23/28)  46 (6/26/14)   -11 (-19.3%)
-Total headers (incl. paragraph headers & backmatter)        75            60   -15 (-20.0%)
+Total headers (incl. paragraph headers & backmatter)           75            60   -15 (-20.0%)
 Numbered equations (main body / appendices)          91 (81 / 10)   45 (38 / 7)   -46 (-50.5%)
-Figures, tables & algorithm (prose words / item)         21 (572)      27 (307) +28.6% (-46.4%)
+Figures, tables & algorithm (prose words / item)         21 (572)      27 (307) +28.6% (-46.3%)
 ----------------------------------------------------------------------------------------------
 
 1. Figures (9 -> 10 + Algorithm 1): Three original figures were removed to eliminate redundancy: original Fig. 3 (dual conforming-mesh schematic already illustrated in Fig. 1), original Fig. 7 (static s_div = 0 vs. 6 spectrum, superseded by continuous branch-tracking Fig. 7), and original Fig. 9 (single-seed random-cavity curve, superseded by 10-seed Table 12 and Pareto Fig. 10). In their place, four new multi-panel figures (Figs. 6, 7, 8, and 9) and formal Algorithm 1 (replacing procedural flowchart prose) were added, and original Fig. 8 was upgraded into the two-panel accuracy-cost Pareto Fig. 10.
@@ -53,11 +53,11 @@ Figures, tables & algorithm (prose words / item)         21 (572)      27 (307) 
 
 3. Sections, Subsections, and Subsubsections (57 -> 46 numbered headings in Secs. 1-6, -19.3%; Appendices A-B unchanged at 2): 19 original headings were removed or consolidated to eliminate structural fragmentation (1 subsection merged in Sec. 3 and 18 subsubsections eliminated/merged: 3 in Sec. 2, 2 in Sec. 3, 3 in Sec. 4, and 10 in Sec. 5), while 8 new headings were added for the requested positioning, non-conforming analysis, and new campaigns (4 subsections: Secs. 1.4, net +1 in Sec. 4 from 4.3/4.4 restructuring, 5.6, and 5.8; and 4 subsubsections: Secs. 5.7.1, 5.7.2, 5.8.1, and 5.8.2). Including unnumbered paragraph headings and backmatter sections, total texcount headers fell from 75 to 60 (-20.0%).
 
-4. Magnitude of Text and Equation Compression: Cutting theoretical and concluding prose by 62.9% (6,097 -> 2,262 words: Sec. 2 -76.1%, Sec. 3 -66.5%, Sec. 4 -64.2%, Sec. 6 -43.2%, Appendices A-B -21.9%) and halving numbered equations (91 -> 45, -50.5%; main body 81 -> 38, -53.1%) allowed Section 5 to absorb all seven new campaigns with virtually constant prose (4,335 -> 4,406 words, +1.6%). Prose density dropped by 46.4% (572 -> 307 prose words per visual/tabular item across 21 -> 27 items), reducing the compiled PDF by 15 pages (72 -> 57, -20.8%).
+4. Magnitude of Text and Equation Compression: Cutting theoretical and concluding prose by 62.9% (6,097 -> 2,262 words: Sec. 2 -76.1%, Sec. 3 -66.5%, Sec. 4 -64.2%, Sec. 6 -43.2%, Appendices A-B -21.9%) and halving numbered equations (91 -> 45, -50.5%; main body 81 -> 38, -53.1%) allowed Section 5 to absorb all seven new campaigns with virtually constant prose (4,335 -> 4,413 words, +1.8%). Prose density dropped by 46.3% (572 -> 307 prose words per visual/tabular item across 21 -> 27 items), reducing the compiled PDF by 15 pages (72 -> 57, -20.8%).
 
 5. Readability & Modularity: All 35 overly long sentences (>= 50 words) were split into concise statements, Tables 14-15 were separated into full-size layouts without table scaling (resizebox), residual revision-artifact phrasing was removed, and Appendices A-B (pp. 49-51) remain self-contained and cleanly modularized if ever shifted to Supplementary Material at production.
 
-Summary of Manuscript Revisions: Condensed Sections 1-6 and Appendices A-B (pp. 1-51), cutting total texcount words by 24.8%, prose by 31.0%, numbered equations by 50.5%, numbered headings by 19.3%, and PDF length from 72 to 57 pages (-20.8%), despite adding 4 new figures, 4 new tables, Algorithm 1, and 7 new numerical campaigns.
+Summary of Manuscript Revisions: Condensed Sections 1-6 and Appendices A-B (pp. 1-51), cutting total texcount words by 24.7%, prose by 31.0%, numbered equations by 50.5%, numbered headings by 19.3%, and PDF length from 72 to 57 pages (-20.8%), despite adding 4 new figures, 4 new tables, Algorithm 1, and 7 new numerical campaigns.
 
 ========================================================================
 COMMENT 2 -- Discussing and Citing the Three Suggested Li et al. Works
@@ -75,6 +75,8 @@ We appreciate these excellent references, verified their Crossref DOIs, added al
   - Ref. [20] (li2022tracking): D. M. Li et al. (2022), Comput. Methods Appl. Mech. Eng. 399, 115402 (https://doi.org/10.1016/j.cma.2022.115402) -- discussed in the context of complex-variable meshless approximations targeting arbitrary discontinuity tracking without remeshing.
   - Ref. [21] (li2026kelliptical): D. M. Li et al. (2026), Theor. Appl. Fract. Mech. 147, 105863 (https://doi.org/10.1016/j.tafmec.2026.105863) -- discussed in the context of k-elliptical local enrichment with weighted-superposition shape functions improving overlapping-zone efficiency around multiple singularities.
   - Ref. [22] (li2026lattice): D. M. Li & M.-C. He (2026), Int. J. Numer. Methods Eng. 127, e70382 (https://doi.org/10.1002/nme.70382) -- discussed in the context of discrete lattice-spring analogies with volumetric constraints addressing Poisson-ratio locking and discrete stability.
+
+Together, these recent advances in discontinuity tracking, local basis enrichment, and discrete volumetric stabilization in solid mechanics provide broader meshless context complementing our single-DoF directional P^1 completeness and dimensionless A_hat stencil qualification for H(curl) electromagnetics.
 
 Summary of Manuscript Revisions: Added li2022tracking [20], li2026kelliptical [21], and li2026lattice [22] to references.bib and discussed them in Section 1.1 (p. 2).
 
