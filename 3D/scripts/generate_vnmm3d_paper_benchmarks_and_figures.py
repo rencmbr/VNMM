@@ -378,46 +378,70 @@ def run_section_5_1_equivalence():
 
     save_fig(fig, "fig1_dual_equivalence_3d")
 
-    # Generate Figure 3: 3D Conforming Dual Topology over [0, pi]^3
-    fig3 = plt.figure(figsize=(6.4, 5.2))
+    # Generate Figure 3: Zoomed-in 3D Kuhn hexahedral block & highlighted dual tetrahedron
+    fig3 = plt.figure(figsize=(5.2, 4.3))
     ax = fig3.add_subplot(111, projection="3d")
-    # Plot a 3x3x3 wireframe grid on [0, pi]^3 and highlight one central tetrahedron
-    grid_ticks = np.linspace(0, np.pi, 4)
-    for gx in grid_ticks:
-        for gy in grid_ticks:
-            ax.plot([gx, gx], [gy, gy], [0, np.pi], color="gray", alpha=0.22, lw=0.7)
-    for gx in grid_ticks:
-        for gz in grid_ticks:
-            ax.plot([gx, gx], [0, np.pi], [gz, gz], color="gray", alpha=0.22, lw=0.7)
-    for gy in grid_ticks:
-        for gz in grid_ticks:
-            ax.plot([0, np.pi], [gy, gy], [gz, gz], color="gray", alpha=0.22, lw=0.7)
+    hc = np.pi / 3.0
+    c0 = np.array([hc, hc, hc])
+    x0, y0, z0 = c0
+    x1, y1, z1 = c0 + hc
 
-    c0 = np.array([np.pi / 3, np.pi / 3, np.pi / 3])
-    hc = np.pi / 3
+    # Draw the outer hexahedral cell wireframe
+    hex_edges = [
+        ([x0, x1], [y0, y0], [z0, z0]), ([x0, x1], [y1, y1], [z0, z0]),
+        ([x0, x1], [y0, y0], [z1, z1]), ([x0, x1], [y1, y1], [z1, z1]),
+        ([x0, x0], [y0, y1], [z0, z0]), ([x1, x1], [y0, y1], [z0, z0]),
+        ([x0, x0], [y0, y1], [z1, z1]), ([x1, x1], [y0, y1], [z1, z1]),
+        ([x0, x0], [y0, y0], [z0, z1]), ([x1, x1], [y0, y0], [z0, z1]),
+        ([x0, x0], [y1, y1], [z0, z1]), ([x1, x1], [y1, y1], [z0, z1]),
+    ]
+    for xs, ys, zs in hex_edges:
+        ax.plot(xs, ys, zs, color="gray", alpha=0.45, lw=0.9)
+
+    # Draw the main diagonal and face diagonals of the 6-tetrahedra Kuhn subdivision
+    kuhn_diags = [
+        ([x0, x1], [y0, y1], [z0, z1]),  # main diagonal
+        ([x0, x1], [y0, y1], [z0, z0]),  # bottom face
+        ([x0, x1], [y0, y1], [z1, z1]),  # top face
+        ([x0, x1], [y0, y0], [z0, z1]),  # front face
+        ([x0, x1], [y1, y1], [z0, z1]),  # back face
+        ([x0, x0], [y0, y1], [z0, z1]),  # left face
+        ([x1, x1], [y0, y1], [z0, z1]),  # right face
+    ]
+    for xs, ys, zs in kuhn_diags:
+        ax.plot(xs, ys, zs, color="gray", linestyle="--", alpha=0.45, lw=0.8)
+
     tet_hi = np.array([
         c0,
         c0 + np.array([hc, 0, 0]),
         c0 + np.array([hc, hc, 0]),
         c0 + np.array([hc, hc, hc])
     ])
-    t_faces = [[tet_hi[0], tet_hi[1], tet_hi[2]], [tet_hi[0], tet_hi[1], tet_hi[3]], [tet_hi[1], tet_hi[2], tet_hi[3]], [tet_hi[0], tet_hi[2], tet_hi[3]]]
-    ax.add_collection3d(Poly3DCollection(t_faces, alpha=0.28, facecolor=COLOR_TEAL, edgecolor=COLOR_NAVY, lw=1.5))
+    t_faces = [
+        [tet_hi[0], tet_hi[1], tet_hi[2]],
+        [tet_hi[0], tet_hi[1], tet_hi[3]],
+        [tet_hi[1], tet_hi[2], tet_hi[3]],
+        [tet_hi[0], tet_hi[2], tet_hi[3]],
+    ]
+    ax.add_collection3d(Poly3DCollection(t_faces, alpha=0.30, facecolor=COLOR_TEAL, edgecolor=COLOR_NAVY, lw=1.6))
     for k, (i, j) in enumerate(edge_pairs):
         mid = 0.5 * (tet_hi[i] + tet_hi[j])
-        t_v = (tet_hi[j] - tet_hi[i]) / np.linalg.norm(tet_hi[j] - tet_hi[i]) * 0.35
-        ax.scatter(*mid, color=COLOR_CRIMSON, s=38, zorder=6)
+        t_v = (tet_hi[j] - tet_hi[i]) / np.linalg.norm(tet_hi[j] - tet_hi[i]) * (0.28 * hc)
+        ax.scatter(*mid, color=COLOR_CRIMSON, s=36, zorder=6)
         ax.quiver(mid[0], mid[1], mid[2], t_v[0], t_v[1], t_v[2], color=COLOR_CRIMSON, lw=1.8, arrow_length_ratio=0.35)
     P_eval = np.mean(tet_hi, axis=0)
-    ax.scatter(*P_eval, color="purple", marker="*", s=110, label="Collocation Point $P$")
-    ax.scatter([], [], [], color=COLOR_CRIMSON, s=38, label="Edge Midpoint Nodes $(M_k,\\vec{t}_k)_{k=1}^6$")
-    ax.plot([], [], [], color=COLOR_NAVY, lw=1.5, label="Local Support Tetrahedron $T \\subset \\Omega$")
-    ax.set_xlabel("Coordinate $x$ [m]")
-    ax.set_ylabel("Coordinate $y$ [m]")
-    ax.set_zlabel("Coordinate $z$ [m]")
-    ax.set_xlim(0, np.pi); ax.set_ylim(0, np.pi); ax.set_zlim(0, np.pi)
-    ax.view_init(elev=24, azim=-42)
-    ax.legend(loc="upper left", fontsize=8.8)
+    ax.scatter(*P_eval, color="purple", marker="*", s=110, label="Collocation Point $P_0$")
+    ax.scatter([], [], [], color=COLOR_CRIMSON, s=36, label="Edge Midpoint Nodes $(P_k,\\vec{t}_k)_{k=1}^6$")
+    ax.plot([], [], [], color=COLOR_NAVY, lw=1.6, label="Local Support Tetrahedron $T \\subset \\Omega$")
+    ax.set_xlabel("$x$ [m]", fontsize=10, labelpad=6)
+    ax.set_ylabel("$y$ [m]", fontsize=10, labelpad=6)
+    ax.set_zlabel("$z$ [m]", fontsize=10, labelpad=6)
+    ticks_cell = [round(x0, 2), round(0.5 * (x0 + x1), 2), round(x1, 2)]
+    ax.set_xticks(ticks_cell); ax.set_yticks(ticks_cell); ax.set_zticks(ticks_cell)
+    ax.tick_params(labelsize=9)
+    ax.set_xlim(0.85, 2.30); ax.set_ylim(0.85, 2.30); ax.set_zlim(0.85, 2.30)
+    ax.view_init(elev=22, azim=-40)
+    ax.legend(loc="upper left", fontsize=8.5, framealpha=0.92)
     save_fig(fig3, "fig3_conforming_tetrahedral_mesh_3d")
 
     # Generate Figure 4: Log-log convergence of VNMM 3D L1 vs 3D Whitney EFEM
@@ -568,7 +592,7 @@ def run_section_5_2_point_clouds():
     ax_b.set_ylabel("3D Curl Error $\\|\\nabla\\times\\vec{E}-\\nabla\\times\\vec{E}^h\\|_{\\mathrm{RMS}}$")
     ax_b.set_title("(b) 3D Curl Operator Convergence on Disordered Clouds", fontweight="bold")
     ax_b.grid(True, which="both")
-    ax_b.legend(loc="center right")
+    ax_b.legend(loc="center right", bbox_to_anchor=(0.98, 0.68))
     fig5.tight_layout()
     save_fig(fig5, "fig5_convergence_l1_vs_p1_clouds_3d")
 
@@ -1233,8 +1257,8 @@ def run_section_5_5_to_5_7_cavity():
     ax_a.set_title("(a) Unregularized 3D Curl-Curl Formulation ($s_{\\mathrm{div}} = 0.0$): Gradient Nullspace Leakage", fontweight="bold")
     ax_a.legend(loc="upper left")
     ax_a.grid(True, axis="y")
-    ax_a.text(0.38, 0.56, "3D Gradient Nullspace Leakage ($\\nabla_h \\times \\nabla_h \\phi_h \\neq \\mathbf{0}$):\nAll lowest discrete modes are spurious ($\\lambda \\sim 10^{-2}$)\nCorrupting degenerate 3D $\\mathrm{TE}/\\mathrm{TM}$ multiplets",
-              transform=ax_a.transAxes, fontsize=8.5, bbox=dict(boxstyle="round,pad=0.35", facecolor="#fff5f5", edgecolor=COLOR_CRIMSON))
+    ax_a.text(0.02, 0.55, "3D Gradient Nullspace Leakage ($\\nabla_h \\times \\nabla_h \\phi_h \\neq \\mathbf{0}$):\nAll lowest discrete modes are spurious ($\\lambda \\sim 10^{-2}$)\nCorrupting degenerate 3D $\\mathrm{TE}/\\mathrm{TM}$ multiplets",
+              transform=ax_a.transAxes, fontsize=8.0, bbox=dict(boxstyle="round,pad=0.32", facecolor="#fff5f5", edgecolor=COLOR_CRIMSON))
 
     num_l11 = [m["lambda_num"] for m in table8_modes]
     ax_b.bar(idx11 - 0.18, ex_l11, width=0.35, color="#bdc3c7", edgecolor="#7f8c8d", label="Analytical Reference $\\lambda_{\\mathrm{exact}}$")
@@ -1249,8 +1273,8 @@ def run_section_5_5_to_5_7_cavity():
     ax_b.legend(loc="upper left")
     ax_b.grid(True, axis="y")
     mean_kc_b = float(np.mean([m["err_kc"] for m in table8_modes]))
-    ax_b.text(0.36, 0.56, f"Spurious Modes Out of Band $\\Lambda_{{\\mathrm{{op}}}} = (0, 6.0]$:\nLowest spurious $\\lambda_{{\\mathrm{{spur}}}} \\approx 3.0 s_{{\\mathrm{{div}}}} = 18.0 > 6.0$\nMean $k_c$ error across 11 modes = {mean_kc_b:.2f}%",
-              transform=ax_b.transAxes, fontsize=8.5, bbox=dict(boxstyle="round,pad=0.35", facecolor="#eefaf6", edgecolor=COLOR_TEAL))
+    ax_b.text(0.02, 0.55, f"Spurious Modes Out of Band $\\Lambda_{{\\mathrm{{op}}}} = (0, 6.0]$:\nLowest spurious $\\lambda_{{\\mathrm{{spur}}}} \\approx 3.0 s_{{\\mathrm{{div}}}} = 18.0 > 6.0$\nMean $k_c$ error across 11 modes = {mean_kc_b:.2f}%",
+              transform=ax_b.transAxes, fontsize=8.0, bbox=dict(boxstyle="round,pad=0.32", facecolor="#eefaf6", edgecolor=COLOR_TEAL))
 
     fig7.tight_layout()
     save_fig(fig7, "fig7_cavity_spectrum_purification_3d")

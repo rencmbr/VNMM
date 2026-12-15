@@ -15,6 +15,10 @@
 \usepackage{hyperref}
 \usepackage{geometry}
 \geometry{a4paper, margin=2.5cm}
+\renewcommand{\topfraction}{0.88}
+\renewcommand{\bottomfraction}{0.80}
+\renewcommand{\textfraction}{0.10}
+\renewcommand{\floatpagefraction}{0.75}
 
 %% Mathematical environments
 \newtheorem{theorem}{Theorem}
@@ -40,17 +44,34 @@
 
 \title{A Stabilized Vector Nodal Meshless Method for $H(\mathbf{curl})$ 3D Electromagnetic Problems on Irregular Point Clouds}
 
-\author[inst1]{Renato C. Mesquita}
-\author[inst1]{Elson J. da Silva}
-\author[inst1]{B\'{a}rbara M. F. Gon\c{c}alves}
-\author[inst1]{Luilly A. G. Ortiz}
+\author[ifetcongonhas]{B\'{a}rbara M. F. Gon\c{c}alves\corref{cor1}}
+\ead{barbara.goncalves@ifmg.edu.br}
+\author[ufmg]{Renato C. Mesquita}
+\author[ufmg]{Elson J. da Silva}
+\author[ifmgsabara]{Luilly A. G. Ortiz}
 
-\affiliation[inst1]{organization={Graduate Program in Electrical Engineering, Federal University of Minas Gerais (UFMG)},
-            addressline={Av. Ant\^{o}nio Carlos 6627}, 
-            city={Belo Horizonte},
-            postcode={31270-901}, 
+\affiliation[ifetcongonhas]{organization={Mechanical Department, Instituto Federal de Educa\c{c}\~{a}o, Ci\^{e}ncia e Tecnologia de Minas Gerais, Campus Congonhas},
+            addressline={Av. Michael Pereira de Souza, 3007},
+            city={Congonhas},
+            postcode={36417-050},
             state={MG},
             country={Brazil}}
+
+\affiliation[ufmg]{organization={Department of Electrical Engineering, Universidade Federal de Minas Gerais},
+            addressline={Av. Ant\^{o}nio Carlos, 6627},
+            city={Belo Horizonte},
+            postcode={31270-901},
+            state={MG},
+            country={Brazil}}
+
+\affiliation[ifmgsabara]{organization={Industrial Control and Processes Department, Instituto Federal de Educa\c{c}\~{a}o, Ci\^{e}ncia e Tecnologia de Minas Gerais, Campus Sabar\'{a}},
+            addressline={Rodovia MGC-262, s/n, km 10},
+            city={Sabar\'{a}},
+            postcode={34590-390},
+            state={MG},
+            country={Brazil}}
+
+\cortext[cor1]{Corresponding author}
 
 \begin{abstract}
 Solving the three-dimensional (3D) vector Helmholtz and curl-curl Maxwell equations on unstructured point clouds without global tetrahedral mesh generation remains a major challenge in computational electromagnetics (CEM). Conventional scalar meshless methods that interpolate Cartesian components $(E_x, E_y, E_z)$ independently violate tangential continuity across material and Perfectly Electric Conducting (PEC) boundaries and suffer from severe spectral pollution by spurious non-physical gradient modes. Conversely, migrating from 2D to 3D exposes the Vector Nodal Meshless Method (VNMM) to two critical mathematical and algorithmic bottlenecks. First, the classical 6-node incomplete 3D linear vector basis $\mathcal{L}^1$---which mimics the six edge degrees of freedom of a N\'{e}d\'{e}lec tetrahedral element---controls only the 3 antisymmetric curl components of the 9-parameter 3D spatial Jacobian tensor $\mathbf{J} = \nabla\vec{E}$, leaving the 6 symmetric strain and divergence components unconstrained. On arbitrary 3D point clouds with disordered nodal directors, these six unmodeled derivative modes cross-couple into the curl channels, causing $\mathcal{O}(1)$ derivative aliasing and non-convergence of the discrete 3D curl operator. Second, restoring full first-order polynomial completeness in $\mathbb{R}^3$ requires a 12-parameter affine vector space $\mathcal{P}^1 = (\mathcal{P}_1(\mathbb{R}^3))^3$, for which distance-ordered sequential combination testing with early stopping stalls whenever degeneracies occur among the innermost neighbors (requiring many outer-neighbor substitutions across a $\binom{24}{12} = 2{,}704{,}156$ worst-case search space), while raw dimensional determinants collapse as $\det(\mathbf{A}) \sim \mathcal{O}(h^9)$ under grid refinement. This paper establishes a 3D stabilized VNMM formulation that resolves these obstacles while preserving a strictly scalar single-degree-of-freedom ($e_i = \vec{E}(P_i)\cdot\vec{t}_i$, 1 DoF/node) architecture: (i) we prove a constructive 3D Local Dual Equivalence Theorem showing that the 6-node $\mathcal{L}^1$ VNMM basis is point-wise identical to 3D tetrahedral Whitney 1-forms when evaluated on a dual conforming tetrahedral topology, and analytically derive the $\mathcal{O}(1)$ curl aliasing mechanism on general 3D clouds; (ii) we introduce a complete 12-node 3D polynomial basis $\mathcal{P}^1$ paired with a scale-invariant dimensionless placement matrix $\widehat{\mathbf{A}} \in \mathbb{R}^{12\times 12}$ and a distance-weighted column-pivoted QR support selection algorithm that eliminates the $\binom{24}{12}$ combinatorial bottleneck in a single $\mathcal{O}(K d^2)$ pass; and (iii) we formulate a div-curl regularized 3D Galerkin eigenvalue solver with Selective Reduced Integration (SRI) that shifts all irrotational gradient modes out of the operational spectrum according to the 3D analytical scaling law $\lambda_{\text{spur}} \approx \mu_{1,1,1} s_{\text{div}} = 3.0\,s_{\text{div}}$. Comprehensive 3D numerical benchmarks---including local tetrahedral equivalence, disordered 3D cloud interpolation, the 8-mode 3D Galerkin Patch Test, the Method of Manufactured Solutions (achieving $\mathcal{O}(h^{2.09})$ in $L^2(\Omega)$ and $\mathcal{O}(h^{1.21})$ in $\Hcurl$), and 3D PEC resonant cavities on canonical cubic $[0,\pi]^3$ and rectangular ($1.00 \times 0.50 \times 0.75\text{ cm}$) domains---confirm that spurious gradient modes are shifted out of the operational passband, yielding monotonic spectral convergence on both regular lattices and irregular 3D point clouds.
@@ -525,6 +546,7 @@ We now subject the proposed 3D Stabilized VNMM framework to a seven-stage verifi
 \caption{Summary of baseline numerical and algorithmic parameters for the 3D VNMM benchmark suite.}
 \label{tab:baseline_params_3d}
 \footnotesize
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{lll}
 \toprule
 \textbf{Parameter / Module} & \textbf{Symbol / Setting} & \textbf{Baseline Value / Specification} \\
@@ -540,7 +562,8 @@ Dimensionless Qualification Threshold & $\widehat{\text{Tol}}$ & $|\det(\widehat
 Background Quadrature Scheme & $n_q^{\text{full}} / n_q^{\text{SRI}}$ & $2\times 2\times 2$ Gauss ($\mathbf{K}_{\text{curl}}, \mathbf{M}$) / $1$-pt SRI ($\mathbf{K}_{\text{div}}$) \\
 Div-Curl Regularization Parameter & $s_{\text{div}}$ & $s_{\text{div}} = 6.0$ on $[0,\pi]^3$; $s_{\text{div}} = 2.0$ on $\Omega_{\text{rect}}$ \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
 
@@ -556,21 +579,26 @@ To verify Theorem~\ref{thm:dual_equiv_3d} numerically, we partition the cubic do
 \end{aligned}
     \label{eq:exact_te101_3d}
 \end{equation}
-At the barycenter $P_0$ of every tetrahedron $T_e$, we compare the 3D Whitney 1-form reconstruction $\vec{E}^{\text{EFEM}}(P_0) = \sum_{k=1}^6 (\ell_k e_k) \vec{w}_k(P_0)$ against the 6-node $\mathcal{L}^1$ 3D VNMM reconstruction $\vec{E}^{\text{VNMM}}(P_0)$ built from the 6 edge midpoints $P_k$ and unit edge tangent vectors $\vec{t}_k$.
+
+\vspace{0.5em}
+\noindent At the barycenter $P_0$ of every tetrahedron $T_e$, we compare the 3D Whitney 1-form reconstruction $\vec{E}^{\text{EFEM}}(P_0) = \sum_{k=1}^6 (\ell_k e_k) \vec{w}_k(P_0)$ against the 6-node $\mathcal{L}^1$ 3D VNMM reconstruction $\vec{E}^{\text{VNMM}}(P_0)$ built from the 6 edge midpoints $P_k$ and unit edge tangent vectors $\vec{t}_k$.
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=0.92\textwidth]{fig3_conforming_tetrahedral_mesh_3d.pdf}
-    \caption{Conforming 3D Kuhn tetrahedral mesh topology on $\Omega = [0,\pi]^3$ ($N=3$, $162$ tetrahedra) used to verify Theorem~\ref{thm:dual_equiv_3d}: (a) global wireframe of the tetrahedral decomposition with highlighted dual edge-midpoint nodes; (b) close-up of a single hexahedral block subdivided into 6 tetrahedra sharing the main diagonal, showing the edge-midpoint nodes $P_k$ and unit tangent directors $\vec{t}_k$.}
+    \includegraphics[width=0.56\textwidth]{fig3_conforming_tetrahedral_mesh_3d.pdf}
+    \caption{Conforming 3D Kuhn tetrahedral cell topology used to verify Theorem~\ref{thm:dual_equiv_3d}: close-up of a single hexahedral block within $\Omega = [0,\pi]^3$ ($N=3$, $h = \pi/3$) subdivided into $6$ tetrahedra sharing the main diagonal (dashed lines), highlighting one local support tetrahedron $T$ with its $6$ edge-midpoint nodes $(P_k, \vec{t}_k)_{k=1}^6$ and barycentric collocation point $P_0$.}
     \label{fig:conforming_tet_mesh_3d}
 \end{figure}
 
-\begin{figure}[htbp]
+\begingroup
+\setlength{\floatsep}{4pt plus 2pt minus 2pt}
+\begin{figure}[!htbp]
     \centering
     \includegraphics[width=0.78\textwidth]{fig4_efem_vs_vnmm_l1_3d.pdf}
     \caption{Verification of Theorem~\ref{thm:dual_equiv_3d} across 7 mesh refinement levels strictly within $h_{\text{avg}} \in (10^{-1}, 10^{0})\text{ m}$ ($N \in \{5, 7, 9, 10, 14, 20, 28\}$, up to $131{,}712$ tetrahedra, evaluated at $1{,}000$ random interior points): (a) 3D electric field interpolation error $\|\vec{E} - \vec{E}^h\|_{\text{RMS}}$ ($\mathcal{O}(h^{0.99})$); (b) 3D curl vector operator error $\|\curl\vec{E} - \curl\vec{E}^h\|_{\text{RMS}}$ ($\mathcal{O}(h^{0.98})$). Across all levels, the point-wise discrepancy between the 6-node $\mathcal{L}^1$ VNMM and 3D Whitney Edge FEM stays at machine epsilon ($\le 3.34\times 10^{-15}$ for $\vec{E}$ and $\le 8.15\times 10^{-15}$ for $\curl\vec{E}$).}
     \label{fig:efem_vs_vnmm_l1_3d}
 \end{figure}
+\endgroup
 
 Figure~\ref{fig:efem_vs_vnmm_l1_3d} displays the resulting RMS interpolation errors and point-wise discrepancies between the two methods. Across all seven refinement levels ($h_{\text{avg}}$ decreasing from $0.7951\text{ m}$ to $0.1422\text{ m}$), both the 3D electric field error and the 3D curl vector error decay monotonically at the theoretical first-order rates of $\mathcal{O}(h^{0.99})$ and $\mathcal{O}(h^{0.98})$, respectively. Moreover, the RMS difference between the 6-node $\mathcal{L}^1$ VNMM and 3D Whitney Edge FEM never exceeds $3.34 \times 10^{-15}$ for the electric field and $8.15 \times 10^{-15}$ for the curl vector, confirming machine-precision algebraic equivalence.
 
@@ -722,6 +750,7 @@ This field satisfies $\divg\vec{E}^* \equiv 0$, $\curl(\curl\vec{E}^*) = 3\vec{E
 \caption{3D Galerkin Method of Manufactured Solutions (MMS) convergence across five refinement levels on $\Omega = [0,\pi]^3$ ($s_{\text{div}} = 6.0, \kappa = 1.0$).}
 \label{tab:mms_convergence_3d}
 \footnotesize
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{cccccccc}
 \toprule
 \textbf{Grid} & \textbf{Active} & \textbf{Total} & $h_{\text{nom}}$ & \multicolumn{3}{c}{\textbf{Complete 12-Node} $\mathcal{P}^1$ \textbf{VNMM 3D}} & \textbf{Incomplete} $\mathcal{L}^1$ \\
@@ -736,7 +765,8 @@ $15^3$ & $2{,}197$ & $3{,}373$ & $0.2244$ & $3.60\%$  & $17.67\%$ & $3.96\%$  & 
 \midrule
 \multicolumn{4}{l}{\textbf{Fitted Convergence Rate} $\mathcal{O}(h^p)$} & $\mathbf{p = 2.09}$ & $\mathbf{p = 1.21}$ & $\mathbf{p = 1.50}$ & $p = 0.66$ \textbf{(Suboptimal)} \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
 
@@ -746,7 +776,7 @@ Table~\ref{tab:mms_convergence_3d} summarizes the 3D MMS convergence across $N \
 \subsection{Spectral Shifting of Spurious Modes in 3D Resonant Cavities and Validation of the $\lambda_{\text{spur}} \approx 3.0\,s_{\text{div}}$ Law}
 \label{subsec:sec5_5_cavity_purification}
 
-We next investigate the 3D PEC cubic resonant cavity $\Omega = [0,\pi]^3$ discretized with $N = 11^3$ nodes ($N_{\text{DoF}} = 9^3 = 729$ active interior scalar DoFs, $10\times 10\times 10$ integration cells). The analytical eigenvalues on $[0,\pi]^3$ are $\lambda_{m,n,p} = m^2 + n^2 + p^2$ (with at least two integers non-zero): the fundamental triply degenerate multiplet $\text{TE}_{011}, \text{TE}_{101}, \text{TM}_{110}$ at $\lambda = 2.0$ ($k_c = \sqrt{2} \approx 1.4142\text{ rad/m}$); the doubly degenerate multiplet $\text{TE}_{111}, \text{TM}_{111}$ at $\lambda = 3.0$ ($k_c = \sqrt{3} \approx 1.7321\text{ rad/m}$); and the six-fold degenerate multiplet ($\text{TE}_{012}, \text{TE}_{102}, \text{TE}_{021}, \text{TE}_{201}, \text{TM}_{120}, \text{TM}_{210}$) at $\lambda = 5.0$ ($k_c = \sqrt{5} \approx 2.2361\text{ rad/m}$), comprising $11$ physical modes in the operational band $\Lambda_{\text{op}} = (0, 6.0]$.
+We next investigate the 3D PEC cubic resonant cavity $\Omega = [0,\pi]^3$ discretized with $N = 11^3$ nodes ($N_{\text{DoF}} = 9^3 = 729$ active interior scalar DoFs, $10\times 10\times 10$ integration cells). The analytical eigenvalues on $[0,\pi]^3$ are $\lambda_{m,n,p} = m^2 + n^2 + p^2$ (with at least two integers non-zero): the fundamental triply degenerate multiplet $\text{TE}_{011}, \text{TE}_{101}, \text{TM}_{110}$ at $\lambda = 2.0$ ($k_c = \sqrt{2} \approx 1.4142\text{ rad/m}$); the doubly degenerate multiplet $\text{TE}_{111}, \text{TM}_{111}$ at $\lambda = 3.0$ ($k_c = \sqrt{3} \approx 1.7321\text{ rad/m}$); and the six-fold degenerate multiplet ($\text{TE}_{012}$, $\text{TE}_{102}$, $\text{TE}_{021}$, $\text{TE}_{201}$, $\text{TM}_{120}$, $\text{TM}_{210}$) at $\lambda = 5.0$ ($k_c = \sqrt{5} \approx 2.2361\text{ rad/m}$), comprising $11$ physical modes in the operational band $\Lambda_{\text{op}} = (0, 6.0]$.
 
 \begin{figure}[htbp]
     \centering
@@ -760,6 +790,7 @@ We next investigate the 3D PEC cubic resonant cavity $\Omega = [0,\pi]^3$ discre
 \caption{First 11 resonant modes of the 3D cubic PEC cavity $\Omega = [0,\pi]^3$ ($N=11^3$, $N_{\text{DoF}} = 729$ active scalar DoFs) comparing the unregularized formulation ($s_{\text{div}} = 0.0$) against the div-curl regularized formulation ($s_{\text{div}} = 6.0$).}
 \label{tab:cavity_11modes_3d}
 \footnotesize
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{clccccccc}
 \toprule
 \textbf{Mode} & \textbf{Analytical} & $\lambda_{\text{exact}}$ & $k_{c,\text{exact}}$ & \textbf{Unreg.\ ($s_{\text{div}}=0$)} & \multicolumn{4}{c}{\textbf{Regularized VNMM 3D $\mathcal{P}^1$ ($s_{\text{div}} = 6.0$, SRI)}} \\
@@ -780,7 +811,8 @@ We next investigate the 3D PEC cubic resonant cavity $\Omega = [0,\pi]^3$ discre
 10 & $\text{TM}_{120}$ & $5.0000$ & $2.2361$ & $0.241$ (Spurious) & $5.7892$ & $2.4061$ & $7.60\%$ & $1.43\%$ \\
 11 & $\text{TM}_{210}$ & $5.0000$ & $2.2361$ & $0.256$ (Spurious) & $5.9221$ & $2.4335$ & $8.83\%$ & $1.39\%$ \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
 
@@ -790,6 +822,7 @@ We next investigate the 3D PEC cubic resonant cavity $\Omega = [0,\pi]^3$ discre
 \caption{Parametric sensitivity to the divergence penalty $s_{\text{div}}$ on the 3D cubic cavity $\Omega = [0,\pi]^3$ ($N=11^3$, $729$ active DoFs), validating the 3D analytical scaling law $\lambda_{\text{spur}}^{\min}(s_{\text{div}}) \approx \mu_{1,1,1}s_{\text{div}} = 3.0\,s_{\text{div}}$.}
 \label{tab:sdiv_sensitivity_3d}
 \footnotesize
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{cccccc}
 \toprule
 \textbf{Penalty} & \textbf{Spurious Modes} & \textbf{Lowest Spurious} & \textbf{Theoretical Law} & \textbf{Mean $k_c$ Error} & \textbf{Max Physical} \\
@@ -805,7 +838,8 @@ $\mathbf{8.0}$  & $\mathbf{0}$ \textbf{(Out-of-band)} & $\mathbf{22.80}$ & $\mat
 $10.0$ & $0$ (Out-of-band)       & $28.50$ & $30.00$ & $6.75\%$  & $1.16\%$ \\
 $20.0$ & $0$ (Over-penalized) & $57.00$ & $60.00$ & $9.30\%$  & $0.89\%$ \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
 
@@ -813,7 +847,7 @@ $20.0$ & $0$ (Over-penalized) & $57.00$ & $60.00$ & $9.30\%$  & $0.89\%$ \\
 Figure~\ref{fig:cavity_spectrum_purification_3d} and Tables~\ref{tab:cavity_11modes_3d}--\ref{tab:sdiv_sensitivity_3d} demonstrate the effectiveness of the div-curl regularized 3D formulation and verify Eq.~\eqref{eq:spurious_scaling_law_3d}:
 \begin{enumerate}
     \item When $s_{\text{div}} = 0.0$ (Fig.~\ref{fig:cavity_spectrum_purification_3d}a), the operational passband $\Lambda_{\text{op}} = (0, 6.0]$ is populated by more than $45$ non-physical gradient eigenvalues starting at $\lambda = 0.119$, resulting in a $55.57\%$ mean wavenumber error.
-    \item As $s_{\text{div}}$ increases across $[0.5, 20.0]$ (Table~\ref{tab:sdiv_sensitivity_3d}), the lowest spurious eigenvalue tracks the 3D analytical prediction $\lambda_{\text{spur}}^{\min} \approx \mu_{1,1,1}s_{\text{div}} = 3.0\,s_{\text{div}}$ closely ($\lambda_{\text{spur}}^{\min} = 1.60, 3.06, 5.92, 11.43, 16.62, 22.80, 28.50, 57.00$).
+    \item As $s_{\text{div}}$ increases across $[0.5, 20.0]$ (Table~\ref{tab:sdiv_sensitivity_3d}), the lowest spurious eigenvalue tracks the 3D analytical prediction $\lambda_{\text{spur}}^{\min} \approx \mu_{1,1,1}s_{\text{div}} = 3.0\,s_{\text{div}}$ closely ($\lambda_{\text{spur}}^{\min} = 1.60$, $3.06$, $5.92$, $11.43$, $16.62$, $22.80$, $28.50$, $57.00$).
     \item For any $s_{\text{div}} \ge 4.0$ (satisfying Eq.~\eqref{eq:s_div_criterion_3d}: $s_{\text{div}} > 6.0 / 3.0 = 2.0$), the spurious gradient modes are shifted above $\Lambda_{\text{op}} = (0, 6.0]$, and all 11 physical modes across the $\lambda = 2, 3, 5$ multiplets are recovered in exact multiplicity order with $R_{\text{div}} \le 1.43\%$.
 \end{enumerate}
 
@@ -821,7 +855,7 @@ Figure~\ref{fig:cavity_spectrum_purification_3d} and Tables~\ref{tab:cavity_11mo
 \subsection{Multi-Level 3D Spectral Convergence: Comparison with 3D Edge FEM and Rectangular Cavity Validation}
 \label{subsec:sec5_6_efem_comparison}
 
-To evaluate computational scaling and asymptotic wavenumber convergence across multiple refinement levels under comparable degree-of-freedom counts, we compare the 3D Stabilized VNMM ($\mathcal{P}^1$, 1 DoF/node) across five grid resolutions ($N \in \{7, 9, 11, 13, 15\}$, corresponding to $N_{\text{DoF}} \in \{125, 343, 729, 1{,}331, 2{,}197\}$ active scalar DoFs) against the conforming 3D Tetrahedral Edge Finite Element Method ($\mathcal{W}_1$, 1 DoF/edge on Kuhn 6-tetrahedra-per-cube subdivisions with $M \in \{4, 5, 6, 7, 8\}$ subdivisions per axis, corresponding to closely matched $N_{\text{DoF}} \in \{117, 316, 665, 1{,}206, 1{,}981\}$ active interior edge DoFs). In addition, we validate the formulation on the physical 3D rectangular PEC cavity of dimensions $a = 1.00\text{ cm}, b = 0.50\text{ cm}, c = 0.75\text{ cm}$ ($\Omega_{\text{rect}} = [0, 1.00]\times[0, 0.50]\times[0, 0.75]\text{ cm}^3$), whose exact analytical resonant wavenumbers are $k_{mnp} = \pi\sqrt{(m/a)^2 + (n/b)^2 + (p/c)^2}$ \cite{harrington2001time, Jin2014}, starting with the fundamental $\text{TE}_{101}$ mode at $k_{101} = 5.2360\text{ rad/cm}$, the doubly degenerate $\text{TE}_{011}/\text{TM}_{110}$ modes at $k_c = 7.5514\text{ rad/cm}$, and the doubly degenerate $\text{TE}_{111}/\text{TM}_{111}$ modes at $k_c = 8.1762\text{ rad/cm}$.
+To evaluate computational scaling and asymptotic wavenumber convergence across multiple refinement levels under comparable degree-of-freedom counts, we compare the 3D Stabilized VNMM ($\mathcal{P}^1$, 1 DoF/node) across five grid resolutions ($N \in \{7, 9, 11, 13, 15\}$, corresponding to $N_{\text{DoF}} \in \{125, 343, 729, 1{,}331, 2{,}197\}$ active scalar DoFs) against the conforming 3D Tetrahedral Edge Finite Element Method ($\mathcal{W}_1$, 1 DoF/edge on Kuhn 6-tetrahedra-per-cube subdivisions with $M \in \{4, 5, 6, 7, 8\}$ subdivisions per axis, corresponding to closely matched $N_{\text{DoF}} \in \{117, 316, 665, 1{,}206, 1{,}981\}$ active interior edge DoFs). In addition, we validate the formulation on the physical 3D rectangular PEC cavity of dimensions $a = 1.00\text{ cm}$, $b = 0.50\text{ cm}$, $c = 0.75\text{ cm}$ ($\Omega_{\text{rect}} = [0, 1.00] \times [0, 0.50] \times [0, 0.75]\text{ cm}^3$), whose exact analytical resonant wavenumbers are given by $k_{mnp} = \pi[(m/a)^2 + (n/b)^2 + (p/c)^2]^{1/2}$ \cite{harrington2001time, Jin2014}, starting with the fundamental $\text{TE}_{101}$ mode at $k_{101} = 5.2360$ rad/cm, the doubly degenerate $\text{TE}_{011}/\text{TM}_{110}$ modes at $k_c = 7.5514$ rad/cm, and the doubly degenerate $\text{TE}_{111}/\text{TM}_{111}$ modes at $k_c = 8.1762$ rad/cm.
 
 \begin{table}[htbp]
 \centering
@@ -942,6 +976,7 @@ To determine the optimal quadrature strategy in 3D, Table~\ref{tab:quadrature_st
 \caption{Comparison of quadrature and support-selection strategies on the 3D cubic PEC cavity ($[0,\pi]^3$, $s_{\text{div}} = 6.0$): mean wavenumber error $\text{Err}(k_c)$ and assembly time across matched-cell refinement ($N_c = N-1$) and coarse integration cells ($N=13$, varying $N_c$).}
 \label{tab:quadrature_strategy_3d}
 \footnotesize
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{cccccc}
 \toprule
 \textbf{Test Regime} & $N$ & $N_c$ & \texttt{cell\_center} ($2^3$) & \texttt{gauss\_point} ($2^3$) & \texttt{gauss\_point} ($3^3$) \\
@@ -964,7 +999,8 @@ To determine the optimal quadrature strategy in 3D, Table~\ref{tab:quadrature_st
  & $13$ & $10$ & $2.17\%$ ($2.4\text{ s}$)  & $0.87\%$ ($11.5\text{ s}$) & $0.62\%$ ($39.5\text{ s}$) \\
  & $13$ & $12$ & $0.64\%$ ($4.9\text{ s}$)  & $1.30\%$ ($18.2\text{ s}$) & $1.28\%$ ($68.0\text{ s}$) \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
 \begin{figure}[htbp]
@@ -979,6 +1015,7 @@ To determine the optimal quadrature strategy in 3D, Table~\ref{tab:quadrature_st
 \caption{Mean wavenumber error $\text{Err}(k_c)$ on the 3D cubic PEC cavity $\Omega = [0,\pi]^3$ under increasing spatial and directional perturbations (with \texttt{cell\_center} support consistency and $s_{\text{div}} = 6.0$).}
 \label{tab:irregular_perturbation_3d}
 \footnotesize
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{cccccc}
 \toprule
 \textbf{Grid} & \textbf{Active} & \textbf{Regular} & \textbf{Irregular I} & \textbf{Irregular II} & \textbf{Irregular III} \\
@@ -992,7 +1029,8 @@ $15^3$ & $2{,}197$ & $0.75\%$ & $0.67\%$  & $0.52\%$  & $1.24\%$  \\
 \midrule
 \multicolumn{2}{l}{\textbf{Fitted Slope} $\mathcal{O}(h_{\text{DoF}}^p)$} & $\mathbf{p = 2.64}$ & $\mathbf{p = 2.93}$ & $\mathbf{p = 3.19}$ & $\mathbf{p = 2.82}$ \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
 As shown in Table~\ref{tab:irregular_perturbation_3d} and Figure~\ref{fig:regular_vs_irregular_cavity_3d}, with cell-centered support consistency and the Gram--Schmidt orthogonal projection guard ($\tau_{\text{orth}} \in \{0.22, 0.16, 0.10\}$ in Algorithm~\ref{alg:support_selection_3d} to reject any linearly dependent or nearly degenerate candidate subset that would render $\widehat{\mathbf{A}}$ singular or ill-conditioned), all three irregular 3D cloud regimes converge monotonically while keeping spurious gradient modes shifted above the operational passband: from $12.32\%$ down to $0.67\%$ ($p = 2.93$) for $10\%$ jitter ($\sigma_t=0.04$), from $11.99\%$ down to $0.52\%$ ($p = 3.19$) for $25\%$ jitter ($\sigma_t=0.15$), and from $19.75\%$ down to $1.24\%$ ($p = 2.82$) even under $25\%$ spatial jitter with completely random $S^2$ interior directors.
