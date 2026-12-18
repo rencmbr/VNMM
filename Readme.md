@@ -4,8 +4,8 @@
 [![Python Version](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-blue.svg)](https://www.python.org/)
 [![Computational Scope](https://img.shields.io/badge/scope-2D%20%7C%203D-blue.svg)](#)
 [![Unit Tests](https://img.shields.io/badge/tests-41%20passed-brightgreen.svg)](2D/tests/)
-[![Paper EABE Stabilized](https://img.shields.io/badge/paper-EABE%20(Stabilized)-orange.svg)](paper/VNMM2D-EABE/)
-[![Paper EABE MLPG](https://img.shields.io/badge/paper-EABE%20(Cell--Free%20MLPG)-darkgreen.svg)](paper/mlpg-vnmm/)
+[![Paper EABE Stabilized](https://img.shields.io/badge/paper-EABE%20(Stabilized%20R1)-orange.svg)](paper/VNMM2D-EABE/)
+[![Paper IJNME MLPG](https://img.shields.io/badge/paper-IJNME%20(Cell--Free%20MLPG)-darkgreen.svg)](paper/mlpg-vnmm/)
 [![Paper Hybrid](https://img.shields.io/badge/paper-Hybrid%20FEM--VNMM-blueviolet.svg)](paper/HybridVNMM-EFEM/)
 [![Repository](https://img.shields.io/badge/GitHub-VNMM-blue.svg)](https://github.com/rencmbr/VNMM)
 
@@ -24,8 +24,8 @@ Rather than serving solely as a companion to a single publication, this reposito
 - **Three-Dimensional Formulations ([`3D/`](3D/)):**
   - **VNMM 3D Platform & Roadmap:** Development space for 3D vector meshless solvers, extending the stabilized framework to 3D high-frequency waveguiding and radiation problems with 12-dimensional polynomial spaces ($\mathcal{P}^1$ in 3D), 3D dimensionless stencil selection, and tetrahedral Whitney edge coupling.
 - **Scientific Publications ([`paper/`](paper/)):**
-  - **EABE Elsevier Submission ([`paper/VNMM2D-EABE/`](paper/VNMM2D-EABE/)):** *"A Stabilized Vector Nodal Meshless Method for $H(\mathbf{curl})$ 2D Electromagnetic Problems on Irregular Point Clouds"*, under review in *Engineering Analysis with Boundary Elements*.
-  - **Truly Cell-Free VNMM-MLPG Manuscript ([`paper/mlpg-vnmm/`](paper/mlpg-vnmm/)):** *"A Truly Cell-Free Vector Nodal Meshless Method via Meshless Local Petrov--Galerkin (VNMM-MLPG) for 2D Electromagnetic Problems"*, targeted for *Engineering Analysis with Boundary Elements*.
+  - **EABE Elsevier Resubmission ([`paper/VNMM2D-EABE/`](paper/VNMM2D-EABE/)):** *"A Stabilized Vector Nodal Meshless Method for $H(\mathbf{curl})$ 2D Electromagnetic Problems on Irregular Point Clouds"*, 1st major revision resubmitted to *Engineering Analysis with Boundary Elements* (`EABE-D-26-01553`; companion public code repository at [`rencmbr/vnmm2d-eabe`](https://github.com/rencmbr/vnmm2d-eabe)).
+  - **Truly Cell-Free VNMM-MLPG Manuscript ([`paper/mlpg-vnmm/`](paper/mlpg-vnmm/)):** *"A Truly Cell-Free Vector Nodal Meshless Method via Meshless Local Petrov--Galerkin for Two-Dimensional Electromagnetic Eigenvalue Problems"*, prepared for *International Journal for Numerical Methods in Engineering* (Wiley, IJNME).
   - **Hybrid Coupling Manuscript ([`paper/HybridVNMM-EFEM/`](paper/HybridVNMM-EFEM/)):** *"Conforming Hybrid Edge Finite Element and Vector Nodal Meshless Formulation for 2D Electromagnetics"*.
 
 ---
@@ -50,8 +50,9 @@ VNMM/
 │   │   ├── cavity_mesh_2d.py          # Nodal cloud generators with tangential boundary directors
 │   │   └── gauss_quadrature_2d.py     # 1D and tensor-product 2D Gauss-Legendre quadrature schemes
 │   │
-│   ├── scripts/                # Executable research scripts, benchmarks, and figure generators (47 scripts)
-│   │   ├── generate_*_2d.py           # Publication-quality figure generation (Figures 1 to 9 of the stabilized paper)
+│   ├── scripts/                # Executable research scripts, benchmarks, and figure generators (67 scripts total)
+│   │   ├── eabe_revision/             # EABE 1st major revision campaign (11 scripts: exp1–exp7, diagnostics, figures)
+│   │   ├── generate_*_2d.py           # Publication-quality figure generators for the baseline EABE benchmarks
 │   │   ├── galerkin_*_2d.py           # Variational patch test and Method of Manufactured Solutions (MMS)
 │   │   ├── dimensionless_*_2d.py      # Dimensionless placement matrix A_hat and scale-invariant stencil search
 │   │   ├── comparative_*_2d.py        # Systematic convergence benchmarks: VNMM 2D vs. Edge FEM
@@ -60,9 +61,11 @@ VNMM/
 │   │   ├── mlpg_patch_test_2d.py      # MLPG Galerkin patch test across 7 affine vector modes (~10^-15 precision)
 │   │   ├── mlpg_source_problem_2d.py  # MLPG asymptotic convergence (MMS) under Dirichlet and mixed Dirichlet-Neumann
 │   │   ├── mlpg_cavity_eigenvalues_2d.py # MLPG resonant cavity eigensolver, spectral purification, and benchmark vs. Gauss
+│   │   ├── study_*_2d.py              # MLPG parameter studies (alpha/gamma/beta2, eigenfunction accuracy, fine-mesh c_stab)
+│   │   ├── test_mlpg_boundary_flux_mms.py # Boundary-flux MMS verification for MLPG
 │   │   └── parametric_analysis_alpha_s_mlpg_2d.py # Parametric sweep of subdomain scaling factor alpha_s in [0.30, 2.00]
 │   │
-│   ├── tests/                  # Automated unit test suite (41 passing tests across 7 modules)
+│   ├── tests/                  # Automated unit test suite (41 passing tests across 9 modules)
 │   │   ├── test_mlpg_assembler_2d.py          # Unit tests for MLPG closed-form integration, stabilization, and assembly
 │   │   ├── test_mlpg_cavity_eigenvalues_2d.py # Unit tests for MLPG cavity eigensolver, s_div purification, and speedup
 │   │   ├── test_mlpg_patch_test_2d.py         # Unit tests for MLPG patch test across 7 modes on regular and jitter clouds
@@ -88,25 +91,28 @@ VNMM/
 │
 ├── paper/                      # LaTeX publication sources and submissions
 │   ├── README.md               # Overview of scientific manuscripts, compilation instructions, and policies
-│   ├── VNMM2D-EABE/            # Elsevier EABE submission package (VNMM 2D Paper)
-│   │   ├── stable-vnmm2d.tex   # Main manuscript source with continuous line numbering
-│   │   ├── Cover_Letter_EABE.tex # Cover letter to Editor-in-Chief Prof. Alexander H.-D. Cheng
+│   ├── VNMM2D-EABE/            # Elsevier EABE submission & 1st major revision package (EABE-D-26-01553)
+│   │   ├── stable-vnmm2d.tex   # Revised manuscript source (10 figures, 16 tables)
+│   │   ├── stable-vnmm2d-v1-submitted.tex # Archived original v1 submission source
+│   │   ├── stable-vnmm2d-changes-marked.tex # Marked-up revision diff source (v1 vs. revised)
+│   │   ├── Response_to_Reviewers_EABE_D_26_01553.tex # Point-by-point response to Reviewers 1 & 2
+│   │   ├── Response_Reviewer{1,2}_PlainText.txt # Plain-text responses for Editorial Manager
+│   │   ├── Cover_Letter_Resubmission_EABE_D_26_01553.tex # Resubmission cover letter
+│   │   ├── Declaration_of_Competing_Interests_EABE_D_26_01553.tex # Elsevier competing interests statement
 │   │   ├── Highlights.txt      # Research highlights (≤ 85 characters per bullet point)
-│   │   ├── Suggested_Reviewers.txt # 5 independent international reviewers with institutional emails
 │   │   └── references.bib      # BibTeX citation database
 │   │
-│   ├── mlpg-vnmm/              # Truly Cell-Free VNMM-MLPG 2D Manuscript (EABE Elsevier)
-│   │   ├── main-vnmm-mlpg.tex  # Main manuscript source for the truly cell-free MLPG formulation
-│   │   ├── generate_mlpg_figures.py # Script generating all 6 publication figures (PNG)
-│   │   ├── references.bib      # BibTeX citation database
-│   │   ├── fig_mlpg_*.png      # 6 publication figures
-│   │   └── main-vnmm-mlpg.pdf  # Compiled manuscript PDF
+│   ├── mlpg-vnmm/              # Truly Cell-Free VNMM-MLPG 2D Manuscript (Wiley IJNME)
+│   │   ├── main-vnmm-mlpg-eigenvalues.tex # Main manuscript source (Wiley USG.cls template)
+│   │   ├── generate_mlpg_figures.py # Script generating all 7 publication figures (PDF)
+│   │   ├── USG.cls / WileyNJD-VANCOUVER.bst # Wiley IJNME LaTeX class and bibliography style
+│   │   └── references.bib      # BibTeX citation database
 │   │
 │   └── HybridVNMM-EFEM/        # Manuscript sources for hybrid Edge-FEM + VNMM coupling
 │       ├── main-acoplamento-vnmm-efem.tex # Main manuscript source for hybrid formulation
 │       └── references-acoplamento-vnmm-efem.bib # BibTeX citation database
 │
-└── reports/                    # In-depth technical reports, derivations, and historical notes (81 files)
+└── reports/                    # In-depth technical reports, derivations, and historical notes (27 files)
     ├── plano_implementacao_base_P1.md # Conceptual and algebraic blueprint of the complete P1 basis
     └── *.md                    # Detailed Markdown reports on interpolation, coupling, and quadrature
 ```
@@ -136,7 +142,7 @@ pip install -r requirements.txt
 ```
 
 ### 3.3 Running Unit Tests
-Validate the entire numerical suite (41 unit tests across 7 modules covering mesh generation, eigenvalue solvers, patch tests, MMS convergence, subdomains, MLPG assembly, and hybrid coupling):
+Validate the entire numerical suite (41 unit tests across 9 modules covering mesh generation, eigenvalue solvers, patch tests, MMS convergence, subdomains, MLPG assembly, and hybrid coupling):
 
 ```bash
 python3 -m unittest discover 2D/tests -v
@@ -211,37 +217,38 @@ Extending the stabilized vector nodal meshless methodology to three dimensions (
 
 All execution scripts for the 2D formulation are located in [`2D/scripts/`](2D/scripts/) and can be run directly from the repository root.
 
-### 5.1 Reproduction of Manuscript Figures & Tables (EABE Submission)
+### 5.1 Reproduction of Manuscript Figures & Tables (EABE Revision `EABE-D-26-01553`)
 
-| Script in [`2D/scripts/`](2D/scripts/) | Output in Manuscript | Scientific Topic / Contribution |
+The revised EABE manuscript (10 figures, 16 tables) combines baseline scripts in [`2D/scripts/`](2D/scripts/) with the dedicated 11-script revision campaign in [`2D/scripts/eabe_revision/`](2D/scripts/eabe_revision/) (also mirrored in the companion repository [`rencmbr/vnmm2d-eabe`](https://github.com/rencmbr/vnmm2d-eabe)):
+
+| Script | Location | Scientific Topic / Output in Revised Manuscript |
 | :--- | :--- | :--- |
-| [`generate_dual_whitney_vnmm_equivalence_figure_2d.py`](2D/scripts/generate_dual_whitney_vnmm_equivalence_figure_2d.py) | **Figure 1** | Geometric and numerical proof of exact dual equivalence between VNMM $\mathcal{L}^1$ and Whitney edge elements. |
-| [`generate_matrix_a_singularities_figure_2d.py`](2D/scripts/generate_matrix_a_singularities_figure_2d.py) | **Figure 2** | Classification of the 4 pathological singularity configurations of matrix $\mathbf{A}$, geometric decoupling, and admissible support. |
-| [`generate_conforming_mesh_vnmm_l1_figure_2d.py`](2D/scripts/generate_conforming_mesh_vnmm_l1_figure_2d.py) | **Figure 3** | Conforming simplicial triangulation topology used for the Whitney equivalence proof. |
-| [`generate_efem_vs_vnmm_l1_figure_2d.py`](2D/scripts/generate_efem_vs_vnmm_l1_figure_2d.py) | **Figure 4** | Asymptotic convergence rates demonstrating numerical identity between Edge FEM and VNMM $\mathcal{L}^1$ in the conforming case. |
-| [`generate_convergence_l1_vs_p1_pi_figure_2d.py`](2D/scripts/generate_convergence_l1_vs_p1_pi_figure_2d.py) | **Figure 5** | Vector interpolation benchmark: $\mathcal{O}(1)$ curl stagnation in $\mathcal{L}^1$ vs. restoration of $\mathcal{O}(h)$ curl convergence in $\mathcal{P}^1$. |
-| [`generate_manuscript_results_figures_2d.py`](2D/scripts/generate_manuscript_results_figures_2d.py) | **Figures 6, 7, and 8** | Batch generation: stochastic robustness under disorder (Fig. 6), div-curl spectral purification (Fig. 7), and convergence vs. Edge FEM (Fig. 8). |
-| [`generate_manuscript_random_cavity_figure_2d.py`](2D/scripts/generate_manuscript_random_cavity_figure_2d.py) | **Figure 9** | Spectral cavity validation on irregular point clouds with arbitrary vector directors. |
-| [`galerkin_patch_test_2d.py`](2D/scripts/galerkin_patch_test_2d.py) | **Table 6** | Variational patch test across 7 affine vector modes: machine precision ($\le 7.4 \times 10^{-14}$) for complete basis $\mathcal{P}^1$. |
-| [`galerkin_source_problem_2d.py`](2D/scripts/galerkin_source_problem_2d.py) | **Table 7** | Method of Manufactured Solutions (MMS) with source term: verified $L^2$ and $H(\mathbf{curl})$ error convergence. |
-| [`s_div_sensitivity_study_2d.py`](2D/scripts/s_div_sensitivity_study_2d.py) | **Table 9** | Parametric sensitivity of cavity cutoff wavenumbers and spurious mode shift as a function of $s_{\text{div}}$. |
-| [`base_case_integration_study_2d.py`](2D/scripts/base_case_integration_study_2d.py) | **Table 10** | Quadrature sensitivity and background integration cell density trade-off ($3\times 3$ Gauss rule). |
-| [`comparative_convergence_vnmm_vs_fem_2d.py`](2D/scripts/comparative_convergence_vnmm_vs_fem_2d.py) | **Table 11** | 6-mesh systematic convergence comparison: pure VNMM 2D vs. Nédélec Edge FEM. |
-| [`random_cavity_convergence_analysis_2d.py`](2D/scripts/random_cavity_convergence_analysis_2d.py) | **Table 12** | Spectral accuracy and modal statistics on randomly perturbed/jittered clouds. |
+| [`generate_dual_whitney_vnmm_equivalence_figure_2d.py`](2D/scripts/generate_dual_whitney_vnmm_equivalence_figure_2d.py) | `2D/scripts/` | **Fig. 1:** Geometric and numerical proof of exact local dual equivalence between VNMM $\mathcal{L}^1$ and Whitney edge elements. |
+| [`generate_matrix_a_singularities_figure_2d.py`](2D/scripts/generate_matrix_a_singularities_figure_2d.py) | `2D/scripts/` | **Fig. 2:** Classification of the 4 pathological singularity configurations of matrix $\mathbf{A}$, geometric decoupling, and admissible support. |
+| [`generate_efem_vs_vnmm_l1_figure_2d.py`](2D/scripts/generate_efem_vs_vnmm_l1_figure_2d.py) | `2D/scripts/` | **Fig. 3:** Conforming-simplex convergence verifying numerical identity between Edge FEM and VNMM $\mathcal{L}^1$. |
+| [`generate_convergence_l1_vs_p1_pi_figure_2d.py`](2D/scripts/generate_convergence_l1_vs_p1_pi_figure_2d.py) | `2D/scripts/` | **Fig. 4:** Vector interpolation benchmark: $\mathcal{O}(1)$ curl stagnation in $\mathcal{L}^1$ vs. restored $\mathcal{O}(h)$ curl convergence in $\mathcal{P}^1$. |
+| [`generate_manuscript_results_figures_2d.py`](2D/scripts/generate_manuscript_results_figures_2d.py) | `2D/scripts/` | **Figs. 5 and 10:** Stochastic conditioning/robustness under disorder and systematic VNMM vs. Edge FEM convergence. |
+| [`galerkin_patch_test_2d.py`](2D/scripts/galerkin_patch_test_2d.py) | `2D/scripts/` | **Table 5:** Variational patch test across 7 affine vector modes (machine precision $\le 7.4 \times 10^{-14}$ for $\mathcal{P}^1$). |
+| [`exp1_quadrature_convergence.py`](2D/scripts/eabe_revision/exp1_quadrature_convergence.py) | `2D/scripts/eabe_revision/` | **Table 10:** Quadrature order ($2\times 2$ to $5\times 5$) and background integration cell density sensitivity. |
+| [`exp2_mms_extended.py`](2D/scripts/eabe_revision/exp2_mms_extended.py) | `2D/scripts/eabe_revision/` | **Tables 6–7 & Fig. 6:** Extended MMS convergence ($N = 9$ to $45$) on regular and jittered clouds. |
+| [`exp3_tangential_jumps_and_pec_trace.py`](2D/scripts/eabe_revision/exp3_tangential_jumps_and_pec_trace.py) | `2D/scripts/eabe_revision/` | **Table 11:** Transition-skeleton tangential/normal jumps, PEC trace error, and penalty-only IPDG comparison. |
+| [`exp4_mode_branch_tracking.py`](2D/scripts/eabe_revision/exp4_mode_branch_tracking.py) | `2D/scripts/eabe_revision/` | **Table 9 & Fig. 7:** MAC + $R_{\mathrm{div}}$ mode branch tracking and $s_{\mathrm{div}}$ sensitivity on regular and jittered clouds. |
+| [`exp5_multiseed_and_graded_clouds.py`](2D/scripts/eabe_revision/exp5_multiseed_and_graded_clouds.py) | `2D/scripts/eabe_revision/` | **Tables 12–13 & Fig. 8:** 10-seed stochastic clouds, smoothly graded clouds, and anisotropic clouds. |
+| [`exp6_complex_geometry_and_sdiv_transfer.py`](2D/scripts/eabe_revision/exp6_complex_geometry_and_sdiv_transfer.py) | `2D/scripts/eabe_revision/` | **Tables 14–15 & Fig. 9:** Non-square ($2{:}1$ rectangle) and curved circular (unit disk) cavities with *a priori* $s_{\mathrm{div}}$ transfer. |
+| [`exp7_cost_benchmark_vnmm_vs_efem.py`](2D/scripts/eabe_revision/exp7_cost_benchmark_vnmm_vs_efem.py) | `2D/scripts/eabe_revision/` | **Table 16 & Fig. 10:** Accuracy--assembly-cost benchmarking (VNMM 2D vs. lowest-order Nédélec Edge FEM). |
+| [`generate_revision_figures.py`](2D/scripts/eabe_revision/generate_revision_figures.py) | `2D/scripts/eabe_revision/` | Generates revision figures (Figs. 6–10) from the cached JSON datasets produced by `exp1`–`exp7`. |
 
 #### Reproduction Quick Commands:
 ```bash
-# 1. Run the Galerkin Patch Test (Table 6):
+# 1. Run the Galerkin Patch Test (Table 5):
 python3 2D/scripts/galerkin_patch_test_2d.py
 
-# 2. Run the Method of Manufactured Solutions (MMS) source problem (Table 7):
-python3 2D/scripts/galerkin_source_problem_2d.py
+# 2. Run any EABE revision benchmark (exp1 through exp7):
+python3 2D/scripts/eabe_revision/exp6_complex_geometry_and_sdiv_transfer.py
+python3 2D/scripts/eabe_revision/exp7_cost_benchmark_vnmm_vs_efem.py
 
-# 3. Generate key manuscript result figures (Figures 6, 7, and 8):
-python3 2D/scripts/generate_manuscript_results_figures_2d.py
-
-# 4. Generate systematic convergence comparison VNMM vs Edge FEM (Table 11):
-python3 2D/scripts/comparative_convergence_vnmm_vs_fem_2d.py
+# 3. Regenerate revision figures from JSON outputs:
+python3 2D/scripts/eabe_revision/generate_revision_figures.py
 ```
 
 ---
@@ -288,7 +295,11 @@ python3 2D/scripts/comparative_convergence_vnmm_vs_fem_2d.py
 | [`mlpg_source_problem_2d.py`](2D/scripts/mlpg_source_problem_2d.py) | `2D/scripts/` | MMS asymptotic convergence order study ($h \to 0$) under pure Dirichlet and mixed Dirichlet--Neumann (PMC) conditions ($\mathcal{O}(h^2)$ in $L^2$, $\mathcal{O}(h)$ in $H(\mathbf{curl})$). |
 | [`mlpg_cavity_eigenvalues_2d.py`](2D/scripts/mlpg_cavity_eigenvalues_2d.py) | `2D/scripts/` | 2D PEC resonant cavity eigensolver, spectral purification with $s_{\mathrm{div}}$, cutoff wavenumber comparisons, and CPU assembly benchmarks. |
 | [`parametric_analysis_alpha_s_mlpg_2d.py`](2D/scripts/parametric_analysis_alpha_s_mlpg_2d.py) | `2D/scripts/` | Comprehensive sweep of $\alpha_s \in [0.30, 2.00]$ analyzing domain coverage, support containment, MMS accuracy, and cavity eigenvalues. |
-| [`generate_mlpg_figures.py`](paper/mlpg-vnmm/generate_mlpg_figures.py) | `paper/mlpg-vnmm/` | Standalone generator reproducing all 6 publication figures for the VNMM-MLPG manuscript. |
+| [`study_alpha_gamma_and_beta2_2d.py`](2D/scripts/study_alpha_gamma_and_beta2_2d.py) | `2D/scripts/` | Parametric study of $\alpha_s$, $\gamma$, and $\beta_2$ stabilization scaling in 2D MLPG. |
+| [`study_eigenfunction_accuracy_2d.py`](2D/scripts/study_eigenfunction_accuracy_2d.py) | `2D/scripts/` | Modal eigenfunction accuracy and field reconstruction verification for MLPG. |
+| [`study_fine_mesh_beta_cstab_2d.py`](2D/scripts/study_fine_mesh_beta_cstab_2d.py) | `2D/scripts/` | Fine-mesh convergence and $c_{\mathrm{stab}}$ / $\beta$ scaling benchmark up to $81\times 81$. |
+| [`test_mlpg_boundary_flux_mms.py`](2D/scripts/test_mlpg_boundary_flux_mms.py) | `2D/scripts/` | Boundary-flux MMS consistency verification for VNMM-MLPG. |
+| [`generate_mlpg_figures.py`](paper/mlpg-vnmm/generate_mlpg_figures.py) | `paper/mlpg-vnmm/` | Standalone generator reproducing all 7 publication figures (PDF) for the VNMM-MLPG manuscript. |
 
 #### MLPG Execution Quick Commands:
 ```bash
@@ -398,11 +409,11 @@ If this codebase, the stabilized 2D formulation, or the truly cell-free VNMM-MLP
 }
 
 @article{mesquita2026mlpg,
-  title={A Truly Cell-Free Vector Nodal Meshless Method via Meshless Local Petrov--Galerkin (VNMM-MLPG) for 2D Electromagnetic Problems},
+  title={A Truly Cell-Free Vector Nodal Meshless Method via Meshless Local Petrov--Galerkin for Two-Dimensional Electromagnetic Eigenvalue Problems},
   author={Mesquita, Renato C. and da Silva, Elson J. and Gon{\c{c}}alves, B{\'a}rbara M. F. and Ortiz, Luilly A. G.},
-  journal={Engineering Analysis with Boundary Elements},
+  journal={International Journal for Numerical Methods in Engineering},
   year={2026},
-  note={Targeted submission. Public repository at \url{https://github.com/rencmbr/VNMM}}
+  note={Submitted. Public repository at \url{https://github.com/rencmbr/VNMM}}
 }
 ```
 

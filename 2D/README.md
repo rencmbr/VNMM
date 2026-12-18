@@ -37,8 +37,9 @@ The 2D codebase implements the stabilized formulation described in the scientifi
 │   ├── fem_edge_2d.py          # Pure triangular Nédélec 1st-kind edge finite element solver
 │   └── fem_vnmm_hybrid_2d.py   # Direct coupled Edge-FEM + VNMM 2D solver
 │
-├── scripts/                # Execution scripts, benchmarks, parameter studies, and figure generators
-│   ├── generate_*_2d.py        # Standalone scripts to reproduce Figures 1 to 9 of the stabilized paper
+├── scripts/                # Execution scripts, benchmarks, parameter studies, and figure generators (67 scripts total)
+│   ├── eabe_revision/          # EABE 1st major revision campaign (11 scripts: exp1–exp7, diagnostics, figures)
+│   ├── generate_*_2d.py        # Standalone scripts to reproduce baseline manuscript figures
 │   ├── galerkin_patch_test_2d.py # Variational patch test verifying machine-precision consistency
 │   ├── galerkin_source_problem_2d.py # Method of Manufactured Solutions (MMS) source problem
 │   ├── dimensionless_*_2d.py   # Dimensionless matrix formulation, scaling, and threshold sweeps
@@ -46,6 +47,8 @@ The 2D codebase implements the stabilized formulation described in the scientifi
 │   ├── mlpg_patch_test_2d.py   # MLPG Galerkin patch test across 7 affine vector modes (machine precision ~10^-15)
 │   ├── mlpg_source_problem_2d.py # MLPG asymptotic convergence (MMS) under Dirichlet and mixed Dirichlet-Neumann
 │   ├── mlpg_cavity_eigenvalues_2d.py # MLPG resonant cavity eigensolver, spectral purification, and benchmark vs. Gauss
+│   ├── study_*_2d.py           # MLPG stabilization, eigenfunction accuracy, and fine-mesh (up to 81x81) studies
+│   ├── test_mlpg_boundary_flux_mms.py # Boundary-flux MMS verification for MLPG
 │   └── parametric_analysis_alpha_s_mlpg_2d.py # Parametric sweep of subdomain factor alpha_s in [0.30, 2.00]
 │
 ├── meshes/                 # Benchmark point clouds and node coordinate datasets
@@ -54,7 +57,7 @@ The 2D codebase implements the stabilized formulation described in the scientifi
 │   ├── dense_mesh_2d.csv       # Standard dense benchmark cloud
 │   └── dense_mesh_1928_2d.csv  # High-density 1,928-node cloud
 │
-└── tests/                  # Automated unit test suite (41 passing tests across 7 modules)
+└── tests/                  # Automated unit test suite (41 passing tests across 9 modules)
     ├── test_mlpg_assembler_2d.py          # Unit tests for MLPG closed-form integration, stabilization, and assembly
     ├── test_mlpg_cavity_eigenvalues_2d.py # Unit tests for MLPG cavity eigensolver, s_div purification, and speedup
     ├── test_mlpg_patch_test_2d.py         # Unit tests for MLPG patch test across 7 modes on regular and jitter clouds
@@ -77,16 +80,22 @@ All scripts and tests can be executed from the root of the repository:
 python3 -m unittest discover 2D/tests -v
 ```
 
-### Reproducing Stabilized VNMM-Gauss Results:
+### Reproducing Stabilized VNMM-Gauss Results (EABE Revision):
 ```bash
-# 1. Variational Patch Test (Table 6 in paper):
+# 1. Variational Patch Test (Table 5 in revised paper):
 python3 2D/scripts/galerkin_patch_test_2d.py
 
-# 2. Method of Manufactured Solutions (Table 7 in paper):
-python3 2D/scripts/galerkin_source_problem_2d.py
+# 2. Extended Method of Manufactured Solutions (Tables 6-7 & Fig. 6):
+python3 2D/scripts/eabe_revision/exp2_mms_extended.py
 
-# 3. Manuscript figures generation:
-python3 2D/scripts/generate_manuscript_results_figures_2d.py
+# 3. Non-square & curved geometries with a priori s_div transfer (Tables 14-15 & Fig. 9):
+python3 2D/scripts/eabe_revision/exp6_complex_geometry_and_sdiv_transfer.py
+
+# 4. Accuracy-cost benchmark VNMM vs. Edge FEM (Table 16 & Fig. 10):
+python3 2D/scripts/eabe_revision/exp7_cost_benchmark_vnmm_vs_efem.py
+
+# 5. Revision figures generation (Figs. 6-10):
+python3 2D/scripts/eabe_revision/generate_revision_figures.py
 ```
 
 ### Running Truly Cell-Free VNMM-MLPG Benchmarks:
