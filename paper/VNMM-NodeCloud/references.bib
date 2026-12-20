@@ -1,0 +1,350 @@
+% References for Automatic Node-Cloud and Director Generation in VNMM
+
+% --- VNMM / EMM Background ---
+@article{lima2017edge,
+  author  = {Lima, Na{\'i}sses Z. and Mesquita, Renato C.},
+  title   = {Edge Meshless Method Applied to Vector Electromagnetic Problems},
+  journal = {IEEE Transactions on Magnetics},
+  volume  = {53},
+  number  = {6},
+  pages   = {1--4},
+  year    = {2017},
+  doi     = {10.1109/TMAG.2017.2653769}
+}
+
+@article{silva2018new,
+  author  = {Silva, P. M. I. and Mesquita, Renato C. and Lima, Na{\'i}sses Z.},
+  title   = {New vectorial {$H(\mathrm{curl})$} shape functions for the edge meshless method},
+  journal = {IET Science, Measurement \& Technology},
+  volume  = {12},
+  number  = {6},
+  pages   = {821--828},
+  year    = {2018},
+  doi     = {10.1049/iet-smt.2018.0111}
+}
+
+@article{ortiz2021nodal,
+  author  = {Ortiz, Luilly A. G. and Mesquita, Renato C. and Lima, Na{\'i}sses Z.},
+  title   = {Nodal Meshless Method With Vectorial Shape Functions Based on {$H(\mathrm{curl})$}},
+  journal = {IEEE Transactions on Magnetics},
+  volume  = {57},
+  number  = {6},
+  pages   = {1--4},
+  year    = {2021},
+  doi     = {10.1109/TMAG.2021.3061526}
+}
+
+@article{goncalves2023vector,
+  author  = {Gon{\c{c}}alves, B{\'a}rbara M. F. and Silva, Elson J. and Mesquita, Renato C.},
+  title   = {Vector Nodal Meshless Method for {3-D} Applications},
+  journal = {IEEE Transactions on Magnetics},
+  volume  = {59},
+  number  = {5},
+  pages   = {1--4},
+  year    = {2023},
+  doi     = {10.1109/TMAG.2022.3233527}
+}
+
+@article{stable_vnmm2d_2026,
+  author  = {Mesquita, Renato C. and Silva, Elson J. and Gon{\c{c}}alves, B{\'a}rbara M. F. and Ortiz, Luilly A. G.},
+  title   = {A Stabilized Vector Nodal Meshless Method for {$H(\mathbf{curl})$} {2D} Electromagnetic Problems on Irregular Point Clouds},
+  journal = {SSRN Electronic Journal, Preprint},
+  year    = {2026},
+  doi     = {10.2139/ssrn.7661625}
+}
+
+@book{wendland2005scattered,
+  author    = {Wendland, Holger},
+  title     = {Scattered Data Approximation},
+  publisher = {Cambridge University Press},
+  address   = {Cambridge},
+  year      = {2005}
+}
+
+% --- Quasi-Random / Low-Discrepancy Sequences ---
+@article{halton1960efficiency,
+  author  = {Halton, John H.},
+  title   = {On the efficiency of certain quasi-random sequences of points in evaluating multi-dimensional integrals},
+  journal = {Numerische Mathematik},
+  volume  = {2},
+  number  = {1},
+  pages   = {84--90},
+  year    = {1960},
+  doi     = {10.1007/BF01386213}
+}
+
+@article{sobol1967distribution,
+  author  = {Sobol', Il'ya M.},
+  title   = {On the distribution of points in a cube and the approximate evaluation of integrals},
+  journal = {USSR Computational Mathematics and Mathematical Physics},
+  volume  = {7},
+  number  = {4},
+  pages   = {86--112},
+  year    = {1967},
+  doi     = {10.1016/0041-5553(67)90144-9}
+}
+
+% --- Poisson-Disk Sampling & Modern Meshless Node Generation ---
+@inproceedings{bridson2007fast,
+  author    = {Bridson, Robert},
+  title     = {Fast {P}oisson disk sampling in arbitrary dimensions},
+  booktitle = {ACM SIGGRAPH 2007 Sketches},
+  pages     = {22--es},
+  year      = {2007},
+  doi       = {10.1145/1278780.1278807}
+}
+
+@article{fornberg2015fast,
+  author  = {Fornberg, Bengt and Flyer, Natasha},
+  title   = {Fast generation of {2-D} node distributions for mesh-free {PDE} discretizations},
+  journal = {Computers \& Mathematics with Applications},
+  volume  = {69},
+  number  = {7},
+  pages   = {531--544},
+  year    = {2015},
+  doi     = {10.1016/j.camwa.2015.01.009}
+}
+
+@article{shankar2018robust,
+  author  = {Shankar, Varun and Kirby, Robert M. and Fogelson, Aaron L.},
+  title   = {Robust node generation for mesh-free discretizations on irregular domains and surfaces},
+  journal = {SIAM Journal on Scientific Computing},
+  volume  = {40},
+  number  = {4},
+  pages   = {A2584--A2607},
+  year    = {2018},
+  doi     = {10.1137/17M114090X}
+}
+
+@article{slak2019generation,
+  author  = {Slak, Jure and Kosec, Gregor},
+  title   = {On generation of node distributions for meshless {PDE} discretizations},
+  journal = {SIAM Journal on Scientific Computing},
+  volume  = {41},
+  number  = {5},
+  pages   = {A3202--A3229},
+  year    = {2019},
+  doi     = {10.1137/18M1231456}
+}
+
+@article{vandersande2021fast,
+  author  = {van der Sande, Kiera and Fornberg, Bengt},
+  title   = {Fast variable density {3-D} node generation},
+  journal = {SIAM Journal on Scientific Computing},
+  volume  = {43},
+  number  = {1},
+  pages   = {A242--A257},
+  year    = {2021},
+  doi     = {10.1137/20M1337016}
+}
+
+@article{depolli2022parallel,
+  author  = {Depolli, Matja{\v{z}} and Slak, Jure and Kosec, Gregor},
+  title   = {Parallel domain discretization algorithm for {RBF-FD} and other meshless numerical methods for solving {PDE}s},
+  journal = {Computers \& Structures},
+  volume  = {264},
+  pages   = {106773},
+  year    = {2022},
+  doi     = {10.1016/j.compstruc.2022.106773}
+}
+
+% --- Geometric Optimization (CVT / Lloyd) ---
+@article{lloyd1982least,
+  author  = {Lloyd, Stuart P.},
+  title   = {Least squares quantization in {PCM}},
+  journal = {IEEE Transactions on Information Theory},
+  volume  = {28},
+  number  = {2},
+  pages   = {129--137},
+  year    = {1982},
+  doi     = {10.1109/TIT.1982.1056489}
+}
+
+@article{du1999centroidal,
+  author  = {Du, Qiang and Faber, Vance and Gunzburger, Max},
+  title   = {Centroidal {V}oronoi tessellations: Applications and algorithms},
+  journal = {SIAM Review},
+  volume  = {41},
+  number  = {4},
+  pages   = {637--676},
+  year    = {1999},
+  doi     = {10.1137/S0036144599352836}
+}
+
+% --- Physics-Based Packing & Force-Balance Schemes ---
+@inproceedings{shimada1995bubble,
+  author    = {Shimada, Kenji and Gossard, David C.},
+  title     = {Bubble mesh: Automated triangular meshing of non-manifold geometry by sphere packing},
+  booktitle = {Proceedings of the Third ACM Symposium on Solid Modeling and Applications},
+  pages     = {409--419},
+  year      = {1995},
+  doi       = {10.1145/218013.218095}
+}
+
+@article{persson2004simple,
+  author  = {Persson, Per-Olof and Strang, Gilbert},
+  title   = {A simple mesh generator in {MATLAB}},
+  journal = {SIAM Review},
+  volume  = {46},
+  number  = {2},
+  pages   = {329--345},
+  year    = {2004},
+  doi     = {10.1137/S0036144503429121}
+}
+
+% --- Open-Source Software & Mesh/Node Generators ---
+@article{geuzaine2009gmsh,
+  author  = {Geuzaine, Christophe and Remacle, Jean-Fran{\c{c}}ois},
+  title   = {Gmsh: A {3-D} finite element mesh generator with built-in pre- and post-processing facilities},
+  journal = {International Journal for Numerical Methods in Engineering},
+  volume  = {79},
+  number  = {11},
+  pages   = {1309--1331},
+  year    = {2009},
+  doi     = {10.1002/nme.2579}
+}
+
+@article{slak2021medusa,
+  author  = {Slak, Jure and Kosec, Gregor},
+  title   = {Medusa: A {C++} library for solving {PDE}s using strong form mesh-free methods},
+  journal = {ACM Transactions on Mathematical Software},
+  volume  = {47},
+  number  = {3},
+  pages   = {1--25},
+  year    = {2021},
+  doi     = {10.1145/3450966}
+}
+
+@article{virtanen2020scipy,
+  author  = {Virtanen, Pauli and Gommers, Ralf and Oliphant, Travis E. and Haberland, Matt and Reddy, Tyler and Cournapeau, David and Burovski, Evgeni and Peterson, Pearu and Weckesser, Warren and Bright, Jonathan and others},
+  title   = {{SciPy} 1.0: Fundamental algorithms for scientific computing in {Python}},
+  journal = {Nature Methods},
+  volume  = {17},
+  number  = {3},
+  pages   = {261--272},
+  year    = {2020},
+  doi     = {10.1038/s41592-019-0686-2}
+}
+
+@misc{hines_rbf,
+  author       = {Hines, Trever},
+  title        = {{RBF}: Python package for radial basis function interpolation and meshfree {PDE}s},
+  howpublished = {\url{https://github.com/treverhines/RBF}},
+  year         = {2024}
+}
+
+@misc{shankar_kernelpack,
+  author       = {Shankar, Varun},
+  title        = {{KernelPack-JAX}: Meshfree differentiable {GPU} framework for node generation and {PDE}s},
+  howpublished = {\url{https://github.com/VarShankar/kernelpack-jax}},
+  year         = {2024}
+}
+
+@misc{vandersande_nodegen,
+  author       = {van der Sande, Kiera},
+  title        = {\texttt{node\_generation}: Variable-density node generation for meshless {PDE} discretizations},
+  howpublished = {\url{https://github.com/kierav/node_generation}},
+  year         = {2021}
+}
+
+@misc{schlomer_dmsh,
+  author       = {Schl{\"o}mer, Nico},
+  title        = {\texttt{dmsh}: Simple 2D mesh generator in {Python}},
+  howpublished = {\url{https://github.com/nschloe/dmsh}},
+  year         = {2023}
+}
+
+@article{roberts2021seismicmesh,
+  author  = {Roberts, Keith and Gioria, Rafael and Pringle, William},
+  title   = {{SeismicMesh}: Triangular meshing for seismology},
+  journal = {Journal of Open Source Software},
+  volume  = {6},
+  number  = {57},
+  pages   = {2687},
+  year    = {2021},
+  doi     = {10.21105/joss.02687}
+}
+
+@misc{levy_geogram,
+  author       = {L{\'e}vy, Bruno},
+  title        = {{Geogram}: A programming library of geometric algorithms},
+  howpublished = {\url{https://github.com/BrunoLevy/geogram}},
+  year         = {2024}
+}
+
+% --- Non-Convex Maxwell Regularization ---
+@article{costabel2002weighted,
+  author  = {Costabel, Martin and Dauge, Monique},
+  title   = {Weighted regularization of {M}axwell equations in polyhedral domains: A rehabilitation of nodal finite elements},
+  journal = {Numerische Mathematik},
+  volume  = {93},
+  number  = {2},
+  pages   = {239--277},
+  year    = {2002},
+  doi     = {10.1007/s002110100388}
+}
+
+% --- Directional Fields, Nematic Symmetry, Low-Discrepancy & D-Optimality ---
+@book{degennes1993physics,
+  author    = {de Gennes, Pierre-Gilles and Prost, Jacques},
+  title     = {The Physics of Liquid Crystals},
+  edition   = {2nd},
+  publisher = {Oxford University Press},
+  address   = {Oxford},
+  year      = {1993},
+  isbn      = {978-0-19-852024-8}
+}
+
+@article{lebwohl1972nematic,
+  author  = {Lebwohl, P. A. and Lasher, G.},
+  title   = {Nematic-Liquid-Crystal Order---{A} {M}onte {C}arlo Calculation},
+  journal = {Physical Review A},
+  volume  = {6},
+  number  = {1},
+  pages   = {426--429},
+  year    = {1972},
+  doi     = {10.1103/PhysRevA.6.426}
+}
+
+@book{niederreiter1992random,
+  author    = {Niederreiter, Harald},
+  title     = {Random Number Generation and Quasi-{M}onte {C}arlo Methods},
+  series    = {CBMS-NSF Regional Conference Series in Applied Mathematics},
+  volume    = {63},
+  publisher = {SIAM},
+  address   = {Philadelphia},
+  year      = {1992},
+  doi       = {10.1137/1.9781611970081}
+}
+
+@article{vaxman2016directional,
+  author  = {Vaxman, Amir and Campen, Marcel and Diamanti, Olga and Panozzo, Daniele and Bommes, David and Hildebrandt, Klaus and Ben-Chen, Mirela},
+  title   = {Directional Field Synthesis, Design, and Processing},
+  journal = {Computer Graphics Forum},
+  volume  = {35},
+  number  = {2},
+  pages   = {545--572},
+  year    = {2016},
+  doi     = {10.1111/cgf.12864}
+}
+
+@book{pukelsheim2006optimal,
+  author    = {Pukelsheim, Friedrich},
+  title     = {Optimal Design of Experiments},
+  series    = {Classics in Applied Mathematics},
+  volume    = {50},
+  publisher = {SIAM},
+  address   = {Philadelphia},
+  year      = {2006},
+  doi       = {10.1137/1.9780898719109}
+}
+
+@book{cormen2022introduction,
+  author    = {Cormen, Thomas H. and Leiserson, Charles E. and Rivest, Ronald L. and Stein, Clifford},
+  title     = {Introduction to Algorithms},
+  edition   = {4th},
+  publisher = {The MIT Press},
+  address   = {Cambridge, MA},
+  year      = {2022},
+  isbn      = {978-0-262-04630-5}
+}

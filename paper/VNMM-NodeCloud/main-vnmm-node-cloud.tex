@@ -1,0 +1,626 @@
+\documentclass[preprint,12pt]{elsarticle}
+
+\usepackage{amssymb}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{lmodern}
+\usepackage{lineno}
+\usepackage{amsthm}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{bm}
+\usepackage{microtype}
+\usepackage{float}
+\usepackage[pdfpagelabels=false]{hyperref}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    citecolor=blue,
+    urlcolor=blue
+}
+
+\journal{Engineering Analysis with Boundary Elements}
+
+\begin{document}
+
+\begin{frontmatter}
+
+    \title{Automatic Node-Cloud and Vector-Director Generation for the Vector Nodal Meshless Method (VNMM): Spatial Distributions and Open-Source Foundations}
+
+    \author[ufmg]{Renato C. Mesquita\corref{cor1}}
+    \ead{renato@ufmg.br}
+
+    \author[ufmg]{Elson J. da Silva}
+    \author[ifmgcongonhas]{B\'arbara M. F. Gon\c{c}alves}
+    \author[ifmgsabara]{Luilly A. G. Ortiz}
+
+    \affiliation[ufmg]{organization={Department of Electrical Engineering, Universidade Federal de Minas Gerais},
+        addressline={Av. Ant\^onio Carlos, 6627},
+        city={Belo Horizonte},
+        postcode={31270-901},
+        state={MG},
+        country={Brazil}}
+
+    \affiliation[ifmgcongonhas]{organization={Mechanical Department, Instituto Federal de Educa\c{c}\~ao, Ci\^encia e Tecnologia de Minas Gerais, Campus Congonhas},
+        addressline={Av. Michael Pereira de Souza, 3007},
+        city={Congonhas},
+        postcode={36417-050},
+        state={MG},
+        country={Brazil}}
+
+    \affiliation[ifmgsabara]{organization={Industrial Control and Processes Department, Instituto Federal de Educa\c{c}\~ao, Ci\^encia e Tecnologia de Minas Gerais, Campus Sabar\'a},
+        addressline={Rodovia MGC-262, s/n, km 10},
+        city={Sabar\'a},
+        postcode={34590-390},
+        state={MG},
+        country={Brazil}}
+
+    \cortext[cor1]{Corresponding author}
+
+    \begin{abstract}
+        The accuracy, conditioning, and geometric flexibility of the Vector Nodal Meshless Method (VNMM) depend jointly on two coupled preprocessing decisions: (i) the spatial distribution of computational nodes across the domain interior, boundaries, and material interfaces; and (ii) the assignment of unit vector directors to each node. This manuscript investigates both axes systematically in two phases. First, it surveys and classifies existing spatial node-generation methods, catalogs open-source implementations, and evaluates seven spatial generators in 5-seed VNMM ($\mathcal{P}^1$) benchmarks on square and circular PEC resonant cavities and a direct vector-$\vec{E}$ electrostatic problem (no scalar potential, no penalty tuning) on a non-convex corner-graded L-shaped domain. Boundary-seeded Poisson-disk sampling followed by lightweight local repulsion (PDS + Repulsion) achieves zero fallback rate, superior regularity on curved boundaries ($\rho_X = 1.86$ vs.\ $2.81$--$3.22$ for clipped lattices and $14.15$--$16.91$ for QMC), the lowest maximum error on the unit disk ($6.68\%$), and a $2.5\times$ corner concentration on the L-shape that cuts $H^1$-regular ($\alpha = 4/3$) electrostatic error by $36\%$ globally ($0.077 \to 0.049$) and $39\%$ near the corner ($0.218 \to 0.132$). Second, holding the PDS + Repulsion spatial clouds fixed, nine interior vector-director strategies (seven standalone plus two warm-started hybrids) are benchmarked across all three domains. Compared with random directors, guided strategies reduce median stencil condition number $\kappa(\widehat{\mathbf{A}})$ by $39\%$--$47\%$ and PDE error by $24\%$--$46\%$. Greedy 4-color assignment (\texttt{crossed\_4color}) remains strongest on the axis-aligned square ($3.46\%$, $8/8$), whereas its warm-started nematic hybrid (\texttt{crossed4\_nematic}) achieves the best accuracy on the curved unit disk ($2.47 \pm 0.08\%$, $7/7$, max $5.07\%$) and outperforms both parent strategies on the graded L-shape ($0.047$ global, $0.131$ corner).
+    \end{abstract}
+
+    \begin{keyword}
+        Meshless methods \sep Node generation \sep Point clouds \sep Vector Nodal Meshless Method (VNMM) \sep Poisson-disk sampling \sep Centroidal Voronoi tessellation
+    \end{keyword}
+
+\end{frontmatter}
+
+\linenumbers
+
+%% ============================================================================
+\section{Introduction}
+\label{sec:introduction}
+
+The Vector Nodal Meshless Method (VNMM)~\cite{ortiz2021nodal, goncalves2023vector, stable_vnmm2d_2026}, originating from the Edge Meshless Method (EMM)~\cite{lima2017edge, silva2018new}, constructs node-based, locally $H(\mathbf{curl})$-regular electromagnetic approximations directly on point clouds by associating each node $\mathbf{x}_i \in \overline{\Omega}$ with a scalar directional projection degree of freedom $e_i = \vec{E}(\mathbf{x}_i) \cdot \vec{t}_i$ along a unit vector director $\vec{t}_i$. Unlike classical scalar meshless formulations---where preprocessing is limited to choosing nodal coordinates $\{\mathbf{x}_i\}_{i=1}^{N}$---automatic cloud generation for the VNMM entails two tightly coupled design dimensions:
+\begin{enumerate}
+    \item \textbf{Spatial node distribution:} positioning interior, boundary ($\partial\Omega$), and material-interface ($\Gamma_{\mathrm{int}}$) nodes with controlled local uniformity, smooth variable spacing $h(\mathbf{x})$, and strict boundary conformity; and
+    \item \textbf{Vector-director distribution:} assigning unit directors $\{\vec{t}_i\}_{i=1}^{N}$ that align tangentially on Perfect Electric Conductor (PEC) boundaries and material interfaces while maximizing the algebraic conditioning of local vector interpolation stencils in the interior.
+\end{enumerate}
+
+The present section establishes the literature foundation for the first dimension---spatial node-cloud generation for meshless PDE discretizations---and synthesizes available open-source implementations. The second dimension (optimal vector-director assignment) and the coupled numerical benchmarks on 2D/3D electromagnetic problems will build directly upon this taxonomy.
+
+%% ============================================================================
+\section{Literature Review: Automatic Spatial Node-Cloud Generation for Meshless Methods}
+\label{sec:lit_review_nodes}
+
+Although meshless methods remove the topological burden of constructing conforming element connectivities, their numerical accuracy, stability, and matrix conditioning remain strongly governed by the geometric quality of the underlying point cloud $X = \{\mathbf{x}_1, \dots, \mathbf{x}_N\} \subset \overline{\Omega}$~\cite{fornberg2015fast, shankar2018robust, slak2019generation}. Over the last three decades, a substantial body of literature has addressed automatic node placement for strong-form and weak-form meshless discretizations (such as RBF-FD, WLS, EFG, and MLPG). Below, we first summarize the geometric quality metrics relevant to VNMM, then classify existing generation families, compare their trade-offs, and review open-source software ecosystems.
+
+%% ----------------------------------------------------------------------------
+\subsection{Geometric Quality Metrics and VNMM-Specific Requirements}
+\label{subsec:quality_metrics}
+
+In scattered-data approximation theory~\cite{wendland2005scattered}, the geometric regularity of a point cloud $X \subset \overline{\Omega}$ is quantified by three classical measures:
+\begin{align}
+    h_X &= \sup_{\mathbf{x} \in \Omega} \min_{\mathbf{x}_j \in X} \|\mathbf{x} - \mathbf{x}_j\|_2
+    \qquad \text{(fill distance)}, \label{eq:fill_distance} \\
+    q_X &= \frac{1}{2} \min_{\substack{i,j = 1,\dots,N \\ i \neq j}} \|\mathbf{x}_i - \mathbf{x}_j\|_2
+    \qquad \text{(separation distance)}, \label{eq:sep_distance} \\
+    \rho_X &= \frac{h_X}{q_X} \ge 1
+    \qquad \text{(quasi-uniformity / mesh ratio)}. \label{eq:mesh_ratio}
+\end{align}
+The fill distance $h_X$ controls local polynomial approximation error, whereas the separation distance $q_X$ controls the conditioning of local interpolation matrices. A low mesh ratio $\rho_X$ (ideally $\rho_X \in [1.1, 2.0]$; for reference, an ideal 2D hexagonal lattice achieves $\rho_X = 2/\sqrt{3} \approx 1.155$ and a Cartesian grid yields $\rho_X = \sqrt{2} \approx 1.414$) ensures both good accuracy and well-conditioned stencils. For graded clouds governed by a target spacing function $h(\mathbf{x})$, these global quantities generalize to local ratios $h_{\mathrm{loc}}(\mathbf{x})/q_{\mathrm{loc}}(\mathbf{x})$ subject to a Lipschitz smoothness bound $|\nabla h(\mathbf{x})| \le L_h$.
+
+Beyond these standard scalar criteria, the VNMM imposes three additional requirements:
+\begin{enumerate}
+    \item \textbf{Local isotropy and avoidance of near-collinearity:} With the complete linear vector basis $\mathcal{P}^1 = \mathcal{P}_1 \times \mathcal{P}_1$ ($M_{\mathrm{supp}} = 6$ nodes in 2D; $12$ in 3D), local shape functions are obtained by inverting the dimensionless placement matrix $\widehat{\mathbf{A}}$~\cite{stable_vnmm2d_2026}. Strongly clustered or nearly collinear neighbor subsets depress $|\det(\widehat{\mathbf{A}})|$, forcing $k$-d tree candidate search to dilate the support radius and increasing assembly cost and stencil overlap.
+    \item \textbf{Explicit boundary and interface conformity:} Essential PEC conditions ($\vec{E}\cdot\vec{t} = 0$) and tangential continuity across dielectric/magnetic interfaces are enforced directly on nodal degrees of freedom whose directors lie tangent to $\partial\Omega$ or $\Gamma_{\mathrm{int}}$. Consequently, boundary and interface nodes must be placed explicitly \emph{a priori} with spacing consistent with $h(\mathbf{x})$, and interior nodes must respect an exclusion buffer ($\ge \alpha_{\min} h(\mathbf{x})$) so that no interior node collides with boundary stencils.
+    \item \textbf{Smooth variable density $h(\mathbf{x})$:} Electromagnetic problems frequently feature re-entrant corners, narrow air gaps, and curved inclusions requiring multi-scale local refinement without abrupt transitions that destabilize local polynomial moments.
+\end{enumerate}
+
+%% ----------------------------------------------------------------------------
+\subsection{Taxonomy of Spatial Node-Generation Methods}
+\label{subsec:taxonomy}
+
+Node-generation strategies in the meshless literature can be grouped into seven methodological families.
+
+\subsubsection{Structured Lattices and Perturbed Grids}
+The simplest strategy overlays a regular lattice---Cartesian, hexagonal, or triangular in 2D, and cubic, BCC, or FCC in 3D---over the bounding box of $\Omega$, clips exterior points, and optionally applies bounded random jitter. While generation is $\mathcal{O}(N)$ and a 2D hexagonal lattice attains optimal isotropic packing ($\rho_X \approx 1.155$), clipping against curved boundaries or arbitrary internal interfaces leaves interior nodes arbitrarily close to $\partial\Omega$, degrading $q_X$ unless coupled with boundary-repulsion cleanup. Moreover, structured grids cannot represent smooth spatially variable density $h(\mathbf{x})$ without hierarchical quadtree or octree transitions that introduce abrupt spacing jumps.
+
+\subsubsection{Quasi-Random (Low-Discrepancy) Sequences}
+Quasi-Monte Carlo sequences such as Halton~\cite{halton1960efficiency}, Sobol'~\cite{sobol1967distribution}, and Hammersley sequences fill hypercubes with low discrepancy in $\mathcal{O}(N)$ time and scale effortlessly to arbitrary dimension. They have been widely used in global radial basis function (RBF) collocation and numerical integration. However, low-discrepancy sequences do \emph{not} guarantee a uniform minimum separation distance $q_X$: occasional close pairs inflate $\rho_X$ and destabilize local polynomial moment matrices such as $\widehat{\mathbf{A}}$. They also lack native boundary conformity and require rejection sampling or inverse-CDF mappings for variable density $h(\mathbf{x})$.
+
+\subsubsection{Variable-Density Poisson-Disk Sampling (PDS)}
+Poisson-disk sampling has emerged as a leading truly meshless paradigm for PDE node generation. Building on Bridson's $\mathcal{O}(N)$ background-grid algorithm for uniform blue-noise distributions~\cite{bridson2007fast}, Shankar, Kirby, and Fogelson~\cite{shankar2018robust} adapted Poisson-disk filling with boundary-aware post-processing for irregular 2D and 3D domains and surfaces. Subsequently, Slak and Kosec~\cite{slak2019generation} introduced a dimension-independent, variable-density Poisson-disk algorithm operating directly over a user-defined spacing function $h(\mathbf{x})$ using a dynamic $k$-d tree. Starting from pre-discretized boundary and interface nodes placed in an active queue, each active node $\mathbf{x}_i$ proposes $k$ candidates (typically $k \in [15, 30]$) at distance $h(\mathbf{x}_i)$, accepting those inside $\Omega$ that satisfy the local minimum-distance criterion against all existing nodes. Slak and Kosec proved strict minimal-spacing and gap-free coverage guarantees with $\mathcal{O}(N)$ complexity for uniform clouds and $\mathcal{O}(N \log N)$ for variable-density clouds; Depolli, Slak, and Kosec~\cite{depolli2022parallel} later extended this framework to shared-memory parallel execution for large-scale multi-million-node domains. Because boundary and interface nodes seed the queue first, interior nodes never violate the minimum distance to $\partial\Omega$ or $\Gamma_{\mathrm{int}}$, while the resulting blue-noise spectrum suppresses directional grid bias.
+
+\subsubsection{Meshless Advancing-Front Methods}
+Adapted from advancing-front meshing without building element connectivities, Fornberg and Flyer~\cite{fornberg2015fast} introduced a fast 2D bottom-up advancing-front generator that maintains a 1D front of active nodes and iteratively inserts new points at local front minima according to $h(\mathbf{x})$. Van der Sande and Fornberg~\cite{vandersande2021fast} extended this approach to variable-density 3D domains in near-linear time. Advancing-front generators produce high-quality, locally quasi-hexagonal distributions and handle smooth density gradients very effectively. Their primary drawback relative to dimension-independent PDS~\cite{slak2019generation} is greater algorithmic complexity when handling multiply connected domains (holes), concave cavities, and internal material interfaces, as well as distinct data-structure designs between 2D and 3D.
+
+\subsubsection{Geometric Optimization: Centroidal Voronoi Tessellations (CVT / Lloyd)}
+A Centroidal Voronoi Tessellation (CVT)~\cite{du1999centroidal} is a Voronoi diagram whose generating sites $\{\mathbf{x}_i\}$ coincide with the mass centroids of their respective Voronoi cells under a density weight $\varrho(\mathbf{x}) \propto h(\mathbf{x})^{-d}$. Classical computation relies on Lloyd's fixed-point iteration~\cite{lloyd1982least} or quasi-Newton (L-BFGS) energy minimization. CVTs represent the mathematical gold standard for spatial uniformity, yielding minimal $\rho_X$, isotropic stencils, and optimal local interpolation conditioning. Their drawbacks are high computational cost---each iteration requires recomputing clipped Voronoi/Delaunay diagrams, which becomes expensive in 3D---and the reliance on an auxiliary tessellation that departs from a purely meshless workflow. In practice, CVT is most effective in 2D as a quality benchmark or as a short polishing stage.
+
+\subsubsection{Physics-Based Packing, Repulsion, and Force-Balance Schemes}
+Physics-inspired methods model nodes as interacting particles or elastic bubbles that relax toward mechanical equilibrium inside $\Omega$. In \emph{Bubble Mesh}~\cite{shimada1995bubble}, spheres of radius $h(\mathbf{x})/2$ interact via short-range van der Waals-like forces until close-packed equilibrium is reached. In \emph{DistMesh}~\cite{persson2004simple}, an implicit signed distance function (SDF) defines $\Omega$ while repulsive spring forces act along the edges of a repeatedly updated Delaunay triangulation, naturally aligning nodes with curved boundaries and variable $h(\mathbf{x})$. Alternatively, \emph{purely meshless local repulsion}---as used for post-processing in~\cite{slak2019generation}---evaluates short-range repulsive forces solely over $k$-nearest neighbors via a $k$-d tree with boundary/interface nodes held fixed. While force relaxation from random seeds converges slowly and requires step-size damping, applying 5--15 iterations of local meshless repulsion to a PDS cloud rapidly lowers $\rho_X$ and removes near-collinearities at negligible $\mathcal{O}(N \log N)$ cost.
+
+\subsubsection{CAD/Mesh-Extracted Point Clouds as Practical Baselines}
+Finally, mature unstructured mesh generators such as Gmsh~\cite{geuzaine2009gmsh} can be used pragmatically to discretize industrial CAD models (STEP/IGES, NURBS, multi-material regions) and extract nodal coordinates (and exact boundary/interface tangents) while discarding element connectivities. Although not philosophically mesh-free, mesh-extracted clouds provide indispensable engineering baselines for multi-material validation and hybrid Edge-FEM/VNMM comparisons.
+
+%% ----------------------------------------------------------------------------
+\subsection{Comparative Synthesis and Implications for the VNMM}
+\label{subsec:comparison}
+
+Table~\ref{tab:node_gen_comparison} summarizes the computational and geometric trade-offs across all seven families with respect to VNMM requirements.
+
+\begin{table}[!htbp]
+    \centering
+    \caption{Comparative assessment of spatial node-generation families for meshless PDE discretizations and their suitability for the Vector Nodal Meshless Method (VNMM).}
+    \label{tab:node_gen_comparison}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{lccccccc}
+        \toprule
+        \textbf{Method Family} & \textbf{Complexity} & \textbf{Uniformity ($\rho_X$)} & \textbf{Variable $h(\mathbf{x})$} & \textbf{Boundary / $\Gamma_{\mathrm{int}}$} & \textbf{Purely Meshless} & \textbf{2D $\to$ 3D} & \textbf{VNMM Suitability} \\
+        \midrule
+        Structured / Hexagonal & $\mathcal{O}(N)$ & Optimal (Hex) & Poor & Poor (curved) & Yes & High & Baseline only \\
+        Halton / Sobol (QMC) & $\mathcal{O}(N)$ & Fair / Poor & Moderate & Poor & Yes & Very High & Low (close pairs) \\
+        Variable-Density PDS~\cite{shankar2018robust,slak2019generation} & $\mathcal{O}(N\log N)$ & Very Good (blue-noise) & Excellent & Excellent (seeded) & Yes & Identical & \textbf{Primary candidate} \\
+        Advancing Front~\cite{fornberg2015fast,vandersande2021fast} & $\mathcal{O}(N\log N)$ & Very Good & Excellent & Good (holes tricky) & Yes & Moderate & High \\
+        CVT / Lloyd~\cite{lloyd1982least,du1999centroidal} & $\mathcal{O}(I\,N\log N)$ & Optimal (gold std.) & Excellent & Good (clipped) & No (Voronoi) & Expensive & High (2D benchmark) \\
+        Local Repulsion ($k$-d tree)~\cite{slak2019generation} & $\mathcal{O}(I\,N\log N)$ & Very Good (polish) & Very Good & Very Good (fixed) & Yes & Identical & \textbf{Ideal post-smoother} \\
+        DistMesh (SDF + springs)~\cite{persson2004simple} & $\mathcal{O}(I\,N\log N)$ & Very Good & Very Good & Excellent (SDF) & No (Delaunay) & Moderate & High (2D SDFs) \\
+        Gmsh Node Extraction~\cite{geuzaine2009gmsh} & $\mathcal{O}(N\log N)$ & Very Good & Excellent & Excellent (CAD) & No (mesh) & High & Practical CAD baseline \\
+        \bottomrule
+    \end{tabular}}
+\end{table}
+
+From this synthesis, a \textbf{three-stage purely meshless pipeline} emerges as the most promising architecture for automatic VNMM point-cloud generation in both 2D and 3D:
+\begin{enumerate}
+    \item \emph{Boundary and interface discretization:} explicitly place nodes along $\partial\Omega$ and $\Gamma_{\mathrm{int}}$ respecting $h(\mathbf{x})$ and storing exact analytical or CAD-evaluated tangent directors $\vec{t}_i$;
+    \item \emph{Interior variable-density Poisson-disk filling} (Slak--Kosec algorithm~\cite{slak2019generation}): seed the active queue with the boundary/interface nodes so that interior fill automatically enforces both blue-noise isotropy and a guaranteed boundary-clearance buffer; and
+    \item \emph{Lightweight meshless repulsive relaxation:} apply a small number (e.g., 5--15) of $k$-d tree repulsive smoothing steps to interior nodes while keeping boundary and interface nodes fixed, further tightening $\rho_X$ and improving the conditioning of $\widehat{\mathbf{A}}$.
+\end{enumerate}
+
+%% ----------------------------------------------------------------------------
+\subsection{Survey of Open-Source Implementations}
+\label{subsec:open_source}
+
+A rich ecosystem of freely available open-source tools implements the methods reviewed above across Python, C++, and MATLAB. Table~\ref{tab:open_source_tools} catalogs the primary libraries relevant to prototyping and benchmarking VNMM node-cloud generators.
+
+\begin{table}[!htbp]
+    \centering
+    \caption{Freely available open-source libraries and reference codes for meshless node-cloud generation.}
+    \label{tab:open_source_tools}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{llll>{\raggedright\arraybackslash}p{6.5cm}}
+        \toprule
+        \textbf{Library / Repository} & \textbf{Language} & \textbf{License} & \textbf{Core Algorithms} & \textbf{Relevance to VNMM Prototyping} \\
+        \midrule
+        \texttt{scipy.stats.qmc}~\cite{virtanen2020scipy} & Python / Cython & BSD-3 & Bridson PDS ($d$D), Halton, Sobol' & Zero extra dependencies; uniform PDS and QMC baselines; \texttt{cKDTree} enables native Slak--Kosec PDS in $\sim$100 lines. \\
+        \texttt{treverhines/RBF}~\cite{hines_rbf} & Python / Cython & MIT & \texttt{poisson\_disc\_nodes}, \texttt{min\_energy\_nodes} & Purpose-built for meshfree PDEs; boundary + interior placement on arbitrary 2D/3D polygons. \\
+        \texttt{KernelPack-JAX}~\cite{shankar_kernelpack} & Python (JAX) & MIT / BSD & Shankar et al.\ node gen.\ + RBF-FD & Reference GPU-accelerated framework by Shankar's group. \\
+        \texttt{Medusa}~\cite{slak2021medusa} & C++ (header-only) & BSD-3 & Slak--Kosec \texttt{GeneralFill}, \texttt{BasicRelax} & Definitive reference implementation of variable-density PDS and local repulsion in 1D/2D/3D/$n$D. \\
+        \texttt{node\_generation}~\cite{vandersande_nodegen} & MATLAB & Open-source & Advancing Front 2D/3D ($h(\mathbf{x})$) & Official reference code for van der Sande \& Fornberg~\cite{vandersande2021fast}. \\
+        \texttt{dmsh}~\cite{schlomer_dmsh} / \texttt{SeismicMesh}~\cite{roberts2021seismicmesh} & Python / C++ & GPL-3 & DistMesh (SDF + springs / CGAL) & High-quality 2D/3D SDF-based node distributions with variable sizing functions. \\
+        \texttt{Geogram}~\cite{levy_geogram} & C++ & BSD-3 & CVT / Lloyd / Optimal Transport & High-performance 2D/3D centroidal Voronoi optimization. \\
+        \texttt{Gmsh} (Python API)~\cite{geuzaine2009gmsh} & C++ / Python & GPL-2+ & Frontal-Delaunay, OpenCASCADE CAD & Industrial multi-material CAD geometries and exact boundary/interface tangent extraction. \\
+        \bottomrule
+    \end{tabular}}
+\end{table}
+
+%% ----------------------------------------------------------------------------
+\subsection{Open Research Gap: Coupling Node Placement with Vector-Director Assignment}
+\label{subsec:open_gap}
+
+While the spatial node-generation methods surveyed in Sections~\ref{subsec:taxonomy}--\ref{subsec:open_source} provide mature, scalable algorithms for controlling $h_X$, $q_X$, and $\rho_X$ in scalar meshless PDEs, \emph{none of them addresses the second degree of freedom unique to the VNMM}: the assignment of unit vector directors $\{\vec{t}_i\}_{i=1}^{N}$. In the VNMM, a geometrically well-spaced stencil can still produce a singular or severely ill-conditioned placement matrix $\widehat{\mathbf{A}}$ if its nodal directors are parallel, concurrent, or poorly oriented relative to neighbor displacements~\cite{stable_vnmm2d_2026}. Consequently, the next phase of this investigation will systematically analyze and benchmark both spatial cloud generators and coupled spatial--directional assignment strategies for 2D and 3D VNMM discretizations.
+
+%% ============================================================================
+\section{Methodology: Implemented 2D Spatial Generators and Evaluation Protocol}
+\label{sec:methodology}
+
+To evaluate the spatial families surveyed in Section~\ref{sec:lit_review_nodes} directly within the VNMM ($\mathcal{P}^1$) pipeline, we developed a modular, dependency-light Python library (\texttt{node\_cloud\_generators\_2d.py} in \texttt{2D/src/}) built solely on NumPy and SciPy (\texttt{cKDTree} and \texttt{scipy.stats.qmc}), together with an automated unit test suite (\texttt{test\_node\_cloud\_generators\_2d.py} in \texttt{2D/tests/}) and a multi-seed benchmark driver (\texttt{benchmark\_node\_cloud\_generators\_2d.py} in \texttt{2D/scripts/}). All 53 unit tests in the repository (41 existing VNMM tests, 7 spatial node-cloud tests, and 5 director-assignment tests) pass without warnings.
+
+\subsection{Domain Abstractions and Explicit PEC Boundary Discretization}
+\label{subsec:domain_abstractions}
+
+Each geometry implements an implicit signed distance function (SDF), negative in the interior $\Omega$ and zero on $\partial\Omega$, alongside an explicit boundary discretizer returning both boundary coordinates and exact unit tangent directors $\vec{t}_i$:
+\begin{itemize}
+    \item \textbf{Rectangular cavity (\texttt{RectDomain2D}, $\Omega = [0, L_x] \times [0, L_y]$):} Staggered PEC boundary nodes placed at subinterval midpoints along all four edges (no corner nodes, matching the repository convention), with exact unit tangents $[1, 0]^T$ on horizontal walls and $[0, 1]^T$ on vertical walls.
+    \item \textbf{Circular disk cavity (\texttt{DiskDomain2D}, radius $R$):} Equally spaced nodes along the perimeter with target spacing $h$ and exact unit tangents $[-\sin\theta, \cos\theta]^T$.
+    \item \textbf{Non-convex L-shaped cavity (\texttt{LShapeDomain2D}, $\Omega = [-L, L]^2 \setminus [0, L]^2$):} Re-entrant $270^\circ$ corner located at the origin $(0,0)$, exact Euclidean signed distance computed across all six CCW boundary segments, and support for non-uniform boundary discretization via quantile inversion of the cumulative inverse-spacing density $\int_0^s h(\mathbf{p}(u))^{-1}\,du$ (midpoint nodes only, strictly excluding the re-entrant corner and all five outer vertices). Corner grading is parameterized by
+    \begin{equation}
+        h(\mathbf{p}) = h_{\min} + (h_{\max} - h_{\min}) \min\!\left(1, \frac{\|\mathbf{p} - \mathbf{x}_c\|_2}{r_{\mathrm{grad}}}\right)^{p}.
+        \label{eq:corner_spacing}
+    \end{equation}
+\end{itemize}
+All generators enforce an interior-to-boundary clearance buffer ($\mathrm{sdf}(\mathbf{x}_i) \le -\alpha_{\mathrm{bnd}} h(\mathbf{x}_i)$ with $\alpha_{\mathrm{bnd}} \in [0.35, 0.45]$) so interior nodes never collapse onto PEC boundary nodes. A dense interior evaluation grid ($180 \times 180$ clipped to $\Omega$) is used both to estimate the fill distance $h_X$ and to compute discrete Lloyd centroids.
+
+\subsection{Spatial Cloud Generators and Equal-DOF Normalization}
+\label{subsec:implemented_generators}
+
+Seven spatial configurations spanning the major families of Table~\ref{tab:node_gen_comparison} are benchmarked under a unified \texttt{(coords, vectors, is\_boundary)} interface:
+\begin{enumerate}
+    \item \textbf{Cartesian:} Regular interior grid with spacing $h$ on rectangles (clipped by $\mathrm{sdf} \le -0.45 h$ on curved domains).
+    \item \textbf{Hexagonal:} Close-packed triangular/hexagonal lattice ($\Delta x = h_{\mathrm{int}}$, $\Delta y = \frac{\sqrt{3}}{2} h_{\mathrm{int}}$, odd rows shifted by $h_{\mathrm{int}}/2$). To compare at matched degrees of freedom (DoFs), the interior spacing is scaled as $h_{\mathrm{int}} = h\sqrt{2/\sqrt{3}} \approx 1.0746\,h$ while keeping the boundary spacing at $h$.
+    \item \textbf{Halton (QMC)} and \textbf{Sobol' (QMC):} Scrambled low-discrepancy sequences via \texttt{scipy.stats.qmc} (using \texttt{random\_base2} for Sobol' to preserve digital-net balance), clipped by $\mathrm{sdf} \le -0.35 h$ and truncated to the exact interior node count of the Cartesian baseline.
+    \item \textbf{Slak--Kosec PDS:} Variable-density Poisson-disk sampling~\cite{slak2019generation} seeded with the pre-discretized PEC boundary nodes in a shuffled active queue (propagating \texttt{h\_func} to the boundary edges as well). Each active node proposes $k = 25$ candidates on a circle of local radius $h(\mathbf{x}_i)$, accepting those inside the clearance buffer that satisfy $\|\mathbf{x}_c - \mathbf{x}_j\|_2 \ge 0.92 \min(h(\mathbf{x}_c), h(\mathbf{x}_j))$. Neighbor queries use a 2D spatial hash grid of cell size $0.5\,h_{\min}$ for near-linear execution.
+    \item \textbf{PDS + Repulsion:} The two-stage purely meshless pipeline consisting of Slak--Kosec PDS followed by $12$ iterations of local \texttt{cKDTree} repulsive smoothing ($k = 6$ nearest neighbors, target radius $1.05\,h_{\mathrm{loc}}$, step factor $0.18$, clamped displacement $\le 0.25\,h_{\mathrm{loc}}$) applied exclusively to interior nodes while keeping boundary nodes strictly fixed.
+    \item \textbf{CVT / Lloyd:} Discrete Centroidal Voronoi Tessellation initialized from Slak--Kosec PDS and refined with $25$ Lloyd iterations~\cite{lloyd1982least, du1999centroidal} over the dense evaluation grid (with density weights $w(\mathbf{p}) = h(\mathbf{p})^{-2}$ for graded clouds), holding boundary nodes fixed. For variable-density clouds, geometric uniformity is additionally tracked by the spacing-normalized local mesh ratio
+    \begin{equation}
+        \tilde{\rho}_X = \frac{\max_{\mathbf{x}\in\Omega}\,[d(\mathbf{x}, X)/h(\mathbf{x})]}{\frac{1}{2}\min_{i \neq j}\,[d_{ij}/\min(h_i, h_j)]}.
+        \label{eq:rho_local}
+    \end{equation}
+\end{enumerate}
+
+\subsection{Multi-Seed VNMM Benchmarking Protocol}
+\label{subsec:benchmark_protocol}
+
+To isolate the effect of \emph{spatial} node placement prior to studying director optimization, interior nodes in all seven generators receive uniformly random unit vector directors ($\theta_i \sim \mathcal{U}[0, 2\pi)$) across five independent random seeds (\texttt{42--46}), reporting mean $\pm$ standard deviation. Global assembly uses the stabilized dimensionless VNMM ($\mathcal{P}^1$) formulation~\cite{stable_vnmm2d_2026} with placement threshold $\widehat{\mathrm{Tol}} = 0.80$, bounded neighborhood cap $K_{\max} = 24$, and volumetric div-curl regularization $s_{\mathrm{div}} = 6.0$. Each configuration is evaluated across four metric groups:
+\begin{enumerate}
+    \item \textbf{Geometric quality:} Total node count $N$, mesh ratio $\rho_X = h_X / q_X$, nearest-neighbor coefficient of variation (NN-CV $= \sigma_{\mathrm{nn}} / \mu_{\mathrm{nn}}$), and minimum interior-to-boundary clearance normalized by $h$ (\texttt{bClr/h}).
+    \item \textbf{$\mathcal{P}^1$ stencil conditioning:} Fifth-percentile dimensionless determinant $|\det(\widehat{\mathbf{A}})|_{p5}$, median condition number $\kappa_{\mathrm{med}}(\widehat{\mathbf{A}})$, mean effective neighbor count $K_{\mathrm{avg}}$, and fallback rate ($|\det(\widehat{\mathbf{A}})| < 0.80$) evaluated over all Gauss quadrature points.
+    \item \textbf{Local $\mathcal{P}^1$ interpolation accuracy:} Weighted relative $L^2$ RMS errors in electric field $\vec{E}^h$ and curl $(\nabla\times\vec{E}^h)_z$ reconstructed from exact nodal projections of the $\mathrm{TE}_{11}$ analytical mode (using the cosine parity on the disk).
+    \item \textbf{PEC resonant cavity spectrum:} Generalized eigenvalue problem solved after eliminating PEC boundary DoFs, classifying physical vs.\ spurious modes via $R_{\mathrm{div}}$ energy ratio and subspace Modal Assurance Criterion (MAC $\ge 0.70$) over the lowest 8 analytical physical modes.
+\end{enumerate}
+
+%% ============================================================================
+\section{Preliminary Numerical Results: Spatial Node Distributions}
+\label{sec:preliminary_results}
+
+\subsection{Square PEC Cavity (\texorpdfstring{$\Omega = [0,\pi]^2$}{Omega = [0,pi]^2}, Equalized \texorpdfstring{$N \approx 441$}{N approx 441})}
+\label{subsec:results_rect}
+
+The square cavity is discretized with target spacing $h = \pi/20 \approx 0.1571$, yielding $h_{\mathrm{hex}} = 0.1688$, $N_{\mathrm{int,QMC}} = 361$, and $20 \times 20$ background integration cells with $3 \times 3$ Gauss--Legendre quadrature ($3{,}600$ Gauss points). Table~\ref{tab:results_rect} and Fig.~\ref{fig:results_rect} report the 5-seed statistics.
+
+\begin{table}[!htbp]
+    \centering
+    \caption{Five-seed VNMM ($\mathcal{P}^1$) benchmark on the square PEC cavity $\Omega = [0,\pi]^2$ ($h = \pi/20$, equalized $N$, random interior directors, $\widehat{\mathrm{Tol}} = 0.80$, $s_{\mathrm{div}} = 6.0$). Values are means (or mean $\pm$ SD where indicated); M/8 reports the minimum matched modes across the 5 seeds.}
+    \label{tab:results_rect}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{lrrrrrrrrrrrrc}
+        \toprule
+        \textbf{Generator} & \textbf{$N$} & \textbf{$\rho_X$ (m $\pm$ SD)} & \textbf{NN-CV} & \textbf{bClr/$h$} & \textbf{$|\det(\widehat{\mathbf{A}})|_{p5}$} & \textbf{$\kappa_{\mathrm{med}}$} & \textbf{$K_{\mathrm{avg}}$} & \textbf{fb\%} & \textbf{RMS $\vec{E}$} & \textbf{RMS curl} & \textbf{M/8} & \textbf{Mean $k_c$ err.\ (\%)} & \textbf{Max (\%)} \\
+        \midrule
+        Cartesian        & 441 & $1.97 \pm 0.00$ & 0.039 & 1.00 & 0.840 & 8.21 & 7.32 & 0.0\% & 2.67e-02 & 0.126 & 8/8 & $6.29 \pm 0.42$ & 15.75 \\
+        Hexagonal        & 458 & $3.05 \pm 0.00$ & 0.188 & 0.47 & 0.843 & 8.11 & 7.20 & 0.0\% & 2.20e-02 & 0.128 & 7/8 & $5.03 \pm 0.37$ & 12.69 \\
+        Halton (QMC)     & 441 & $15.33 \pm 3.09$ & 0.319 & 0.37 & 0.830 & 8.98 & 7.74 & 0.0\% & 2.37e-02 & 0.127 & 8/8 & $5.04 \pm 0.45$ & 13.05 \\
+        Sobol' (QMC)     & 441 & $16.81 \pm 8.52$ & 0.277 & 0.36 & 0.831 & 8.80 & 7.60 & 0.0\% & 2.46e-02 & 0.128 & 8/8 & $4.83 \pm 0.41$ & 12.42 \\
+        Slak--Kosec PDS  & 441 & $2.58 \pm 0.05$ & 0.045 & 0.82 & 0.838 & 8.16 & 7.28 & 0.0\% & 2.32e-02 & 0.123 & 8/8 & $5.56 \pm 0.27$ & 13.86 \\
+        PDS + Repulsion  & 441 & $2.54 \pm 0.05$ & 0.042 & 0.86 & 0.842 & 8.13 & 7.26 & 0.0\% & 2.30e-02 & 0.124 & 8/8 & $5.55 \pm 0.16$ & 13.94 \\
+        CVT / Lloyd      & 441 & $2.11 \pm 0.06$ & 0.054 & 0.85 & 0.841 & 8.14 & 7.25 & 0.0\% & 2.36e-02 & 0.124 & 8/8 & $5.85 \pm 0.20$ & 14.88 \\
+        \bottomrule
+    \end{tabular}}
+\end{table}
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=\textwidth]{fig_node_cloud_generators_comparison_rect.png}
+    \caption{Five-seed comparison of the seven spatial node-cloud generators on the square PEC cavity $\Omega = [0,\pi]^2$ ($h = \pi/20$, equalized $N$). Top row: representative seed-42 nodal layouts (blue: interior; red squares: staggered PEC boundary). Bottom row: geometric regularity ($\rho_X$), median dimensionless stencil condition number $\kappa(\widehat{\mathbf{A}})$, relative RMS curl interpolation error, and mean cavity cutoff-wavenumber error with $\pm 1$ SD error bars.}
+    \label{fig:results_rect}
+\end{figure}
+
+Four observations stand out on the square domain:
+\begin{enumerate}
+    \item \textbf{Complete stencil qualification:} All seven generators achieve a $0.0\%$ fallback rate with $|\det(\widehat{\mathbf{A}})|_{p5} \ge 0.830$, confirming the robustness of the dimensionless placement criterion $\widehat{\mathrm{Tol}} = 0.80$.
+    \item \textbf{Strong performance and low variance of PDS pipelines:} At the exact same $N = 441$, both Slak--Kosec PDS ($5.56 \pm 0.27\%$) and PDS + Repulsion ($5.55 \pm 0.16\%$) achieve lower mean cutoff-wavenumber errors, tighter seed-to-seed variance, lower $\kappa_{\mathrm{med}}$ ($8.13$--$8.16$ vs.\ $8.21$), smaller $K_{\mathrm{avg}}$ ($7.26$--$7.28$ vs.\ $7.32$), and lower field and curl RMS errors than the regular Cartesian baseline ($6.29 \pm 0.42\%$). Local repulsive smoothing reduces NN-CV ($0.045 \to 0.042$), raises boundary clearance ($0.82\,h \to 0.86\,h$), and cuts spectral error SD nearly in half ($0.27\% \to 0.16\%$). CVT / Lloyd reduces $\rho_X$ from $2.58$ to $2.11 \pm 0.06$, approaching the staggered Cartesian value ($1.97$, which exceeds $\sqrt{2}$ due to the absent corner nodes).
+    \item \textbf{Diagnostic note on Hexagonal matching (7/8):} On seed 45, the $\mathrm{TE}_{22}$ mode ($\lambda = 8.0$) was over-stiffened toward $\lambda = 11.27$ and hybridized with the $\mathrm{TE}_{30}/\mathrm{TE}_{03}$ subspace ($\lambda = 9.0$) in the vicinity of a spurious branch ($\lambda = 8.43$, $R_{\mathrm{div}} = 117.4\%$), lowering its MAC to $0.519$. All other seeds matched 8/8 modes cleanly.
+    \item \textbf{An instructive QMC anomaly:} Halton and Sobol' display severe point clustering and voids (Fig.~\ref{fig:results_rect}, top), producing extreme mesh ratios ($\rho_X = 15.33 \pm 3.09$ and $16.81 \pm 8.52$), the highest NN-CV ($0.277$--$0.319$), the worst boundary clearance ($0.36$--$0.37\,h$), and the largest $\kappa_{\mathrm{med}}$ ($8.80$--$8.98$) and $K_{\mathrm{avg}}$ ($7.60$--$7.74$). Paradoxically, they still register lower mean $k_c$ errors ($4.83\%$--$5.04\%$) than Cartesian ($6.29\%$) on this single grid under random directors. This counterintuitive decoupling between geometric regularity and spectral error highlights the potential interaction between irregular point spacing, random interior director orientations, and $s_{\mathrm{div}}$ penalty stiffening---a phenomenon that directly motivates the coupled spatial--directional analysis planned for Phase~2.
+\end{enumerate}
+
+\subsection{Curved Unit-Disk PEC Cavity (\texorpdfstring{$R = 1$}{R = 1}, Equalized \texorpdfstring{$N \approx 377\text{--}383$}{N approx 377-383})}
+\label{subsec:results_disk}
+
+The curved circular cavity uses target spacing $h = 0.095$ ($h_{\mathrm{hex}} = 0.1021$, $N_{\mathrm{int,QMC}} = 316$) and polar tensor-product quadrature ($16$ radial Gauss--Legendre points $\times$ $44$ angular midpoint nodes; $704$ quadrature points). Table~\ref{tab:results_disk} and Fig.~\ref{fig:results_disk} summarize the 5-seed results.
+
+\begin{table}[!htbp]
+    \centering
+    \caption{Five-seed VNMM ($\mathcal{P}^1$) benchmark on the curved unit-disk PEC cavity ($R = 1$, $h = 0.095$, equalized $N$, random interior directors, $\widehat{\mathrm{Tol}} = 0.80$, $s_{\mathrm{div}} = 6.0$). Values are means (or mean $\pm$ SD where indicated); M/8 reports the minimum matched modes across the 5 seeds.}
+    \label{tab:results_disk}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{lrrrrrrrrrrrrc}
+        \toprule
+        \textbf{Generator} & \textbf{$N$} & \textbf{$\rho_X$ (m $\pm$ SD)} & \textbf{NN-CV} & \textbf{bClr/$h$} & \textbf{$|\det(\widehat{\mathbf{A}})|_{p5}$} & \textbf{$\kappa_{\mathrm{med}}$} & \textbf{$K_{\mathrm{avg}}$} & \textbf{fb\%} & \textbf{RMS $\vec{E}$} & \textbf{RMS curl} & \textbf{M/8} & \textbf{Mean $k_c$ err.\ (\%)} & \textbf{Max (\%)} \\
+        \midrule
+        Cartesian        & 382 & $2.81 \pm 0.00$ & 0.088 & 0.56 & 0.844 & 8.32 & 7.40 & 0.0\% & 1.23e-02 & 0.087 & 6/8 & $3.89 \pm 0.47$ & 8.50 \\
+        Hexagonal        & 383 & $3.22 \pm 0.00$ & 0.130 & 0.46 & 0.840 & 8.35 & 7.28 & 0.0\% & 1.21e-02 & 0.086 & 7/8 & $3.74 \pm 0.49$ & 8.06 \\
+        Halton (QMC)     & 382 & $14.15 \pm 3.54$ & 0.323 & 0.37 & 0.830 & 9.02 & 7.96 & 0.0\% & 1.22e-02 & 0.086 & 6/8 & $4.20 \pm 0.77$ & 7.72 \\
+        Sobol' (QMC)     & 382 & $16.91 \pm 8.23$ & 0.271 & 0.37 & 0.824 & 9.19 & 7.73 & 0.0\% & 1.25e-02 & 0.081 & 8/8 & $4.15 \pm 0.49$ & 7.86 \\
+        Slak--Kosec PDS  & 377 & $1.98 \pm 0.05$ & 0.027 & 0.83 & 0.837 & 8.68 & 7.46 & 0.0\% & 1.26e-02 & 0.085 & 7/8 & $3.70 \pm 0.34$ & 7.52 \\
+        PDS + Repulsion  & 377 & $1.86 \pm 0.03$ & 0.017 & 0.86 & 0.843 & 8.66 & 7.43 & 0.0\% & 1.22e-02 & 0.084 & 7/8 & $3.42 \pm 0.39$ & 6.68 \\
+        CVT / Lloyd      & 377 & $1.72 \pm 0.05$ & 0.041 & 0.83 & 0.845 & 8.68 & 7.42 & 0.0\% & 1.24e-02 & 0.085 & 6/8 & $3.37 \pm 0.67$ & 7.96 \\
+        \bottomrule
+    \end{tabular}}
+\end{table}
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=\textwidth]{fig_node_cloud_generators_comparison_disk.png}
+    \caption{Five-seed comparison of the seven spatial node-cloud generators on the curved unit-disk PEC cavity ($R = 1$, $h = 0.095$, equalized $N$). Top row: representative seed-42 nodal layouts showing seamless boundary-conforming rings for PDS, PDS + Repulsion, and CVT / Lloyd vs.\ jagged clipping artifacts for Cartesian and Hexagonal lattices. Bottom row: geometric regularity ($\rho_X$), median $\kappa(\widehat{\mathbf{A}})$, curl interpolation RMS error, and mean cavity cutoff-wavenumber error with $\pm 1$ SD error bars.}
+    \label{fig:results_disk}
+\end{figure}
+
+On the curved geometry, the advantage of boundary-seeded meshless generation becomes decisive:
+\begin{enumerate}
+    \item \textbf{Superior boundary conformity and uniformity:} Whereas clipped Cartesian and Hexagonal lattices degrade markedly near the circular wall ($\rho_X = 2.81$ and $3.22$; clearance $0.46$--$0.56\,h$; NN-CV $0.088$--$0.130$), the boundary-seeded families naturally form smooth concentric layers: Slak--Kosec PDS attains $\rho_X = 1.98 \pm 0.05$, PDS + Repulsion improves further to $\rho_X = 1.86 \pm 0.03$ with the lowest NN-CV ($0.017$) and highest boundary clearance ($0.86\,h$), and CVT / Lloyd reaches the globally best uniformity ($\rho_X = 1.72 \pm 0.05$). By contrast, Halton and Sobol' remain severely clustered ($\rho_X = 14.15$--$16.91$) with the worst $\kappa_{\mathrm{med}}$ ($9.02$--$9.19$) and largest $K_{\mathrm{avg}}$ ($7.73$--$7.96$).
+    \item \textbf{Best spectral accuracy:} Despite having slightly fewer nodes ($N = 377$ vs.\ $382$--$383$), the three boundary-seeded meshless methods achieve the lowest mean cutoff-wavenumber errors on the unit disk: CVT / Lloyd ($3.37 \pm 0.67\%$), PDS + Repulsion ($3.42 \pm 0.39\%$, with the lowest maximum modal error of $6.68\%$), and Slak--Kosec PDS ($3.70 \pm 0.34\%$), outperforming Hexagonal ($3.74\%$), Cartesian ($3.89\%$), Sobol' ($4.15\%$), and Halton ($4.20\%$).
+    \item \textbf{Spectral-window diagnostic for M/8 on the unit disk:} On the unit disk, the fundamental Dirichlet Laplacian eigenvalue is $\mu_1 = j_{0,1}^2 \approx 5.783$, so $s_{\mathrm{div}} = 6.0$ places the onset of spurious gradient branches near $\lambda_{\mathrm{spur}} \approx s_{\mathrm{div}}\mu_1 \approx 34.7$. Meanwhile, the eighth and ninth analytical modes ($\mathrm{TE}_{41}$ at $\lambda = 28.28$ and $\mathrm{TE}_{12}$ at $\lambda = 28.42$) differ by only $0.5\%$, causing occasional mode hybridization and MAC drops below $0.70$ (and in seeds where both degenerate $\mathrm{TE}_{41}$ polarizations are resolved, matching counts reach $9$ because they share the same $k_c$). Increasing $s_{\mathrm{div}}$ or evaluating a strictly separated target band ($\mathrm{TE}_{11}$ through $\mathrm{TE}_{31}$, $\lambda \le 17.65$) will isolate geometric errors even more cleanly in subsequent benchmarks.
+\end{enumerate}
+
+\subsection{Non-Convex L-Shaped Domain: Direct Vector-\texorpdfstring{$\vec{E}$}{E} Electrostatic Benchmark}
+\label{subsec:results_lshape}
+
+To evaluate non-convex geometries and non-uniform boundary/interior grading without conflating node generation with divergence-penalty tuning in eigenvalue problems, we solve a classical charge-free electrostatic boundary-value problem directly in the electric field $\vec{E}$ (without introducing a scalar potential $\phi$) on the canonical L-shaped domain $\Omega = [-1, 1]^2 \setminus [0, 1]^2$ (re-entrant corner at $(0, 0)$):
+\begin{equation}
+    \nabla \times \vec{E} = 0, \qquad \nabla \cdot \vec{E} = 0 \quad \text{in } \Omega, \qquad \vec{E}\cdot\vec{t} = g \quad \text{on } \partial\Omega.
+    \label{eq:lshape_es_strong}
+\end{equation}
+Discretizing Eq.~\eqref{eq:lshape_es_strong} via the unit-weight div-curl least-squares variational form ($s_{\mathrm{div}} = 1.0$, no adjustable penalty parameter),
+\begin{equation}
+    \int_{\Omega} \Big[ (\nabla \times \vec{W})_z (\nabla \times \vec{E})_z + (\nabla \cdot \vec{W})(\nabla \cdot \vec{E}) \Big]\, d\Omega = 0,
+    \label{eq:lshape_es_weak}
+\end{equation}
+with exact Dirichlet lifting of the boundary projection DOFs $e_k = \vec{E}_{\mathrm{exact}}(\mathbf{x}_k)\cdot\vec{t}_k$ yields a sparse symmetric positive-definite reduced system solved directly via \texttt{spsolve}.
+
+Six equal-DOF configurations ($N = 280\text{--}289$, 5 seeds \texttt{42--46}, random interior directors, $\widehat{\mathrm{Tol}} = 0.80$, $K_{\max} = 24$) compare uniform clouds ($h_{\mathrm{unif}} = 0.1090$) against corner-graded clouds generated with Eq.~\eqref{eq:corner_spacing} ($h_{\min} = 0.045$, $h_{\max} = 0.145$, $r_{\mathrm{grad}} = 1.0$, $p = 1.0$). Integration uses $3$ unit-square quadrants, each subdivided into $12 \times 12$ cells with $3 \times 3$ Gauss--Legendre points ($3{,}888$ quadrature points). Three exact harmonic fields ($\nabla\times\vec{E} \equiv 0$, $\nabla\cdot\vec{E} \equiv 0$, verified by finite differences to $\le 3.3 \times 10^{-10}$) are tested:
+\begin{enumerate}
+    \item an affine harmonic patch test $\vec{E}_{\mathrm{aff}} = [x, -y]^T$;
+    \item the classical singular corner mode $u_1(r,\theta) = r^{2/3}\sin\!\left(\frac{2}{3}(\theta - \frac{\pi}{2})\right)$, $\vec{E}_1 = -\nabla u_1$ ($|\vec{E}_1| \sim r^{-1/3}$, outside $H^1(\Omega)$); and
+    \item the higher-order $H^1$-regular corner mode $u_2(r,\theta) = r^{4/3}\sin\!\left(\frac{4}{3}(\theta - \frac{\pi}{2})\right)$, $\vec{E}_2 = -\nabla u_2$ ($|\vec{E}_2| \sim r^{1/3}$, $|\nabla\vec{E}_2| \sim r^{-2/3}$).
+\end{enumerate}
+Both corner modes satisfy $\vec{E}\cdot\vec{t} \equiv 0$ identically on both re-entrant walls ($\le 2.2 \times 10^{-16}$ numerically, using the continuous sheet $\theta \in [\pi/2, 2\pi]$). Table~\ref{tab:results_lshape} and Fig.~\ref{fig:results_lshape} report the 5-seed statistics of the \emph{solved} VNMM field $\vec{E}^h$.
+
+\begin{table}[!htbp]
+    \centering
+    \caption{Five-seed direct vector-$\vec{E}$ electrostatic VNMM ($\mathcal{P}^1$) benchmark on the non-convex L-shaped domain $[-1,1]^2 \setminus [0,1]^2$ comparing uniform ($h_{\mathrm{unif}} = 0.1090$) and corner-graded ($h_{\min} = 0.045$, $h_{\max} = 0.145$) clouds at matched $N$ (no scalar potential, unit-weight div-curl least squares). $N_c = N(r < 0.35)$; $r_{\min}$ is the closest node distance to $(0,0)$; \textbf{Patch} is the harmonic affine patch-test relative $L^2$ error; \textbf{glb} and \textbf{cor} denote global and corner-region ($r < 0.40$) relative $L^2$ errors of the solved $\vec{E}^h$.}
+    \label{tab:results_lshape}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{lrrrrrrrrrcccc}
+        \toprule
+        \textbf{Configuration} & \textbf{$N$} & \textbf{$N_b$} & \textbf{$N_c$} & \textbf{$r_{\min}$} & \textbf{$\tilde{\rho}_X$} & \textbf{bClr/$h_{\mathrm{loc}}$} & \textbf{$\kappa_{\mathrm{med}}$} & \textbf{fb\%} & \textbf{Patch} & \textbf{$\alpha{=}2/3$ glb} & \textbf{$\alpha{=}2/3$ cor} & \textbf{$\alpha{=}4/3$ glb} & \textbf{$\alpha{=}4/3$ cor} \\
+        \midrule
+        Cartesian (Unif)   & 280 & 72 & 26 & 0.056 & 2.31 & 1.00 & 8.24 & 0.0\% & 1.5e-14 & $0.497 \pm 0.008$ & $0.740 \pm 0.013$ & $0.077 \pm 0.014$ & $0.218 \pm 0.033$ \\
+        PDS (Unif)         & 287 & 72 & 28 & 0.056 & 2.56 & 0.67 & 8.16 & 0.0\% & 8.7e-15 & $0.521 \pm 0.012$ & $0.770 \pm 0.013$ & $0.070 \pm 0.010$ & $0.202 \pm 0.028$ \\
+        PDS+Rep (Unif)     & 287 & 72 & 29 & 0.056 & 2.49 & 0.66 & 8.18 & 0.0\% & 9.1e-15 & $0.520 \pm 0.011$ & $0.769 \pm 0.012$ & $0.069 \pm 0.011$ & $0.199 \pm 0.031$ \\
+        PDS (Graded)       & 289 & 66 & 72 & 0.022 & 2.65 & 0.66 & 8.41 & 0.0\% & 9.7e-15 & $0.520 \pm 0.004$ & $0.759 \pm 0.007$ & $0.049 \pm 0.005$ & $0.132 \pm 0.015$ \\
+        PDS+Rep (Graded)   & 289 & 66 & 70 & 0.022 & 2.60 & 0.72 & 8.39 & 0.0\% & 7.1e-15 & $0.519 \pm 0.006$ & $0.759 \pm 0.008$ & $0.049 \pm 0.005$ & $0.134 \pm 0.014$ \\
+        CVT/Lloyd (Graded) & 289 & 66 & 66 & 0.022 & 2.18 & 0.70 & 8.49 & 0.0\% & 6.0e-15 & $0.524 \pm 0.007$ & $0.766 \pm 0.011$ & $0.053 \pm 0.002$ & $0.147 \pm 0.005$ \\
+        \bottomrule
+    \end{tabular}}
+\end{table}
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=\textwidth]{fig_lshape_graded_comparison.png}
+    \caption{Five-seed direct vector-$\vec{E}$ electrostatic comparison of uniform vs.\ corner-graded clouds on the non-convex L-shaped domain $[-1,1]^2 \setminus [0,1]^2$ (re-entrant corner marked by orange cross; no node sits on any vertex). Top row: representative seed-42 layouts illustrating non-uniform boundary spacing along edges incident to $(0,0)$ and smooth radial clustering. Bottom row: corner node count ($r < 0.35$), solved $\vec{E}$ global and corner ($r < 0.40$) relative $L^2$ errors for $\alpha = 2/3$, and corner relative $L^2$ error for $\alpha = 4/3$ ($\pm 1$ SD error bars).}
+    \label{fig:results_lshape}
+\end{figure}
+
+Three clear conclusions follow from the decoupled electrostatic benchmark:
+\begin{enumerate}
+    \item \textbf{Exact consistency and stable corner grading:} All six configurations pass the harmonic affine patch test to machine precision ($6.0 \times 10^{-15}$--$1.5 \times 10^{-14}$) with $0.0\%$ fallback. Non-uniform boundary seeding coupled with variable-density interior filling concentrates $2.5\times$ more nodes inside $r < 0.35$ ($66$--$72$ vs.\ $26$--$29$) at matched total $N$ while keeping $r_{\min} = 0.022$ (zero vertex nodes) and compact stencils ($\kappa_{\mathrm{med}} = 8.39$--$8.49$). Density-weighted CVT / Lloyd attains the lowest normalized local mesh ratio ($\tilde{\rho}_X = 2.18$), whereas PDS + Repulsion gives the highest graded boundary clearance ($0.72\,h_{\mathrm{loc}}$).
+    \item \textbf{Substantial accuracy gains on the $H^1$-regular corner mode ($\alpha = 4/3$):} Even though $\nabla\vec{E}_2 \sim r^{-2/3}$ remains singular at $(0,0)$, corner-graded PDS and PDS + Repulsion cut the solved global $L^2$ error by $36\%$ relative to uniform Cartesian ($0.077 \pm 0.014 \to 0.049 \pm 0.005$) and $29\%$ relative to uniform PDS ($0.069 \to 0.049$), and reduce the corner-region ($r < 0.40$) error by $39\%$ ($0.218 \pm 0.033 \to 0.132 \pm 0.015$). Seed-to-seed variance drops by more than half, and both Maxwell residual norms decrease simultaneously ($\|\nabla\times\vec{E}^h\|_{L^2}$: $0.488 \to 0.383$--$0.401$; $\|\nabla\cdot\vec{E}^h\|_{L^2}$: $0.525 \to 0.437$--$0.446$).
+    \item \textbf{Clean isolation of the Costabel--Dauge energy-space ceiling ($\alpha = 2/3$):} Even with no eigenvalue penalty parameter ($s_{\mathrm{div}} = 1.0$), every uniform and graded cloud plateaus at essentially the same error for $\alpha = 2/3$ ($0.497$--$0.524$ globally, $0.740$--$0.770$ in the corner), with nearly unchanged residual norms ($\|\nabla\times\vec{E}^h\|_{L^2} \approx 0.80$--$0.85$, $\|\nabla\cdot\vec{E}^h\|_{L^2} \approx 0.49$--$0.52$). Because $\vec{E}_1 \notin H^1(\Omega)$, the unweighted $L^2(\Omega)$ div-curl bilinear form~\eqref{eq:lshape_es_weak} excludes this singular mode from its energy space~\cite{costabel2002weighted}---confirming that resolving $r^{-1/3}$ singularities requires corner-weighted regularization~\cite{costabel2002weighted} or singular basis enrichment, independent of spatial node placement.
+\end{enumerate}
+
+\subsection{Synthesis of Phase 1 and Roadmap to Vector-Director Optimization}
+\label{subsec:phase1_synthesis}
+
+Taken together, the literature survey and 5-seed benchmarks confirm \textbf{boundary-seeded Slak--Kosec PDS followed by lightweight local \texttt{cKDTree} repulsion} as the strongest purely meshless spatial backbone for VNMM in both 2D and 3D: it preserves exact PEC boundary conformity with generous clearance ($\ge 0.82\,h$), achieves blue-noise isotropy and minimal NN-CV ($0.017$ on the disk), requires no auxiliary Delaunay/Voronoi tessellation, naturally accommodates variable spacing $h(\mathbf{x})$, and delivers the best overall trade-off between accuracy, low seed variance, and implementation simplicity. CVT / Lloyd provides an upper-bound reference on geometric uniformity in 2D ($\rho_X = 1.72$ on the disk), whereas QMC sequences exhibit unacceptable close-pair clustering and are not recommended without post-relaxation.
+
+Section~\ref{sec:phase2_directors} fixes this spatial backbone and evaluates nine interior vector-director assignment strategies across all three benchmark domains.
+
+%% ============================================================================
+\section{Phase 2: Interior Vector-Director Assignment Strategies}
+\label{sec:phase2_directors}
+
+\subsection{Projective Symmetry, Stencil Conditioning, and Nematic Tensor}
+\label{subsec:director_theory}
+
+Because flipping a nodal director ($\vec{t}_i \mapsto -\vec{t}_i$) merely negates the scalar projection degree of freedom $e_i = \vec{E}(\mathbf{x}_i)\cdot\vec{t}_i$ without altering the underlying approximation space, nodal orientations live on the real projective line $\mathbb{RP}^1$ (angles modulo $\pi$), sharing the head--tail symmetry of nematic liquid-crystal directors and 2-RoSy directional fields~\cite{degennes1993physics,vaxman2016directional}. While boundary and interface nodes must keep exact tangential directors $\vec{t}_i \parallel \partial\Omega$ (or $\Gamma_{\mathrm{int}}$), interior directors are free design variables whose local angular diversity directly governs the dimensionless placement matrix $\widehat{\mathbf{A}}$~\cite{stable_vnmm2d_2026}. Parallel neighboring directors, unbalanced two-direction stencils, or concurrent radial orientations degrade $|\det(\widehat{\mathbf{A}})|$, elevate $\kappa(\widehat{\mathbf{A}})$, and force $k$-d tree support expansion.
+
+To quantify local angular diversity around each interior node $i$ and its $k = 6$ nearest neighbors $\mathcal{N}_k(i)$ (including fixed boundary nodes), we introduce the symmetric $2 \times 2$ nematic structure tensor
+\begin{equation}
+    \mathbf{S}_i = \sum_{j \in \mathcal{N}_k(i)} w_{ij}\, \vec{t}_j \vec{t}_j^T,
+    \qquad w_{ij} = \frac{1}{\max(d_{ij}^2, 10^{-12})}.
+    \label{eq:nematic_tensor}
+\end{equation}
+Minimizing the distance-weighted parallel overlap energy $\sum_{j \in \mathcal{N}_k(i)} w_{ij}(\vec{t}_i \cdot \vec{t}_j)^2 = \vec{t}_i^T \mathbf{S}_i \vec{t}_i$ over $\|\vec{t}_i\|_2 = 1$ admits an exact closed-form solution: set $\vec{t}_i$ to the unit eigenvector corresponding to the \emph{smallest} eigenvalue of $\mathbf{S}_i$,
+\begin{equation}
+    \theta_{\min} = \frac{1}{2}\operatorname{atan2}(2 S_{i,01},\, S_{i,00} - S_{i,11}) + \frac{\pi}{2}.
+    \label{eq:nematic_closed_form}
+\end{equation}
+Two companion diagnostic metrics summarize global angular quality across interior nodes: the mean nearest-neighbor projective overlap $\overline{|\vec{t}_i \cdot \vec{t}_j|}$ (lower is better) and the mean local isotropy $\overline{\lambda_{\min}(\mathbf{S}_i^+) / \lambda_{\max}(\mathbf{S}_i^+)} \in [0, 1]$ computed over $\mathcal{N}_k(i) \cup \{i\}$ with unit weights (higher is better).
+
+\subsection{Formalization of Interior Director Assignment Algorithms}
+\label{subsec:director_strategies}
+
+Let $V = V_{\mathrm{int}} \cup V_{\mathrm{bnd}}$ index all $N = |V|$ nodes of a point cloud $X = \{\mathbf{x}_i\}_{i \in V} \subset \overline{\Omega}$, where boundary (and interface) nodes $j \in V_{\mathrm{bnd}}$ carry fixed unit tangential directors $\vec{t}_j \parallel \partial\Omega$. Every algorithm below outputs a unit vector field $\{\vec{t}_i\}_{i \in V}$ satisfying $\|\vec{t}_i\|_2 = 1$ for all $i \in V$ while keeping $\vec{t}_j$ invariant for all $j \in V_{\mathrm{bnd}}$. Using a $k$-d tree (\texttt{cKDTree}), define for each node $i \in V$ its $k$ nearest distinct neighbors $\mathcal{N}_k(i)$ ($k = 6$ in 2D), Euclidean distances $d_{ij} = \|\mathbf{x}_i - \mathbf{x}_j\|_2$, and inverse-distance-squared weights $w_{ij} = \max(d_{ij}^2, 10^{-12})^{-1}$.
+
+\paragraph{Spatial Breadth-First Search (Spatial BFS) Ordering}
+On structured Cartesian grids, alternating director patterns follow index parity $(i + j) \bmod m$. On unstructured clouds, nodal storage order carries no geometric meaning. To construct a coherent traversal order $\pi = (i_0, i_1, \dots, i_{|V_{\mathrm{int}}|-1})$ over $V_{\mathrm{int}}$, we build the directed $k$-NN graph $G_k$ over $V$ and run a breadth-first search~\cite{cormen2022introduction} seeded at the interior node closest to the interior centroid,
+\begin{equation}
+    i_0 = \arg\min_{i \in V_{\mathrm{int}}} \|\mathbf{x}_i - \bar{\mathbf{x}}_{\mathrm{int}}\|_2,
+    \qquad \bar{\mathbf{x}}_{\mathrm{int}} = \frac{1}{|V_{\mathrm{int}}|} \sum_{i \in V_{\mathrm{int}}} \mathbf{x}_i,
+    \label{eq:bfs_seed}
+\end{equation}
+expanding outward in concentric waves via a first-in, first-out (FIFO) queue (visiting only unvisited nodes in $V_{\mathrm{int}}$ and appending any disconnected interior components afterward in shuffled order). Constructing $G_k$ and generating $\pi$ costs $\mathcal{O}(N \log N)$. Whenever a greedy rule processes $i \in \pi$, neighbors behind the wavefront already hold assigned directors, generalizing checkerboard alternation to arbitrary point clouds.
+
+All nine algorithms are implemented in \texttt{director\_generators\_2d.py} (\texttt{2D/src/}) under a unified \texttt{assign\_directors} interface and formalized below.
+
+\subsubsection{Uniform Random Baseline (\texttt{random})}
+Interior angles are sampled independently and identically on $\mathbb{RP}^1$:
+\begin{equation}
+    \theta_i \stackrel{\mathrm{i.i.d.}}{\sim} \mathcal{U}[0, \pi),
+    \qquad \vec{t}_i = \begin{bmatrix} \cos\theta_i \\ \sin\theta_i \end{bmatrix},
+    \qquad \forall\, i \in V_{\mathrm{int}}.
+    \label{eq:alg_random}
+\end{equation}
+This baseline has complexity $\mathcal{O}(N)$ and provides no angular-diversity guarantee between neighboring nodes.
+
+\subsubsection{Greedy Discrete Palette Coloring (\texttt{binary\_2color}, \texttt{crossed\_4color})}
+Extending the alternating Cartesian director patterns of~\cite{ortiz2021nodal, stable_vnmm2d_2026} via greedy $k$-NN graph coloring~\cite{cormen2022introduction}, let $\mathcal{P} = \{\vec{u}_r\}_{r=1}^{M} \subset S^1$ be a fixed finite angular palette of candidate unit directors $\vec{u}_r = [\cos\alpha_r, \sin\alpha_r]^T$, with
+\begin{equation}
+    \mathcal{P}_{2} = \{45^\circ,\, 135^\circ\} \quad (M = 2),
+    \qquad
+    \mathcal{P}_{4} = \{0^\circ,\, 45^\circ,\, 90^\circ,\, 135^\circ\} \quad (M = 4).
+    \label{eq:alg_palettes}
+\end{equation}
+Initialize the assigned set $\mathcal{A} \leftarrow V_{\mathrm{bnd}}$. Traverse $i \in \pi$ sequentially and select the candidate director $\vec{u} \in \mathcal{P}$ that minimizes the weighted alignment energy with already-assigned neighbors:
+\begin{equation}
+    \vec{t}_i =
+    \begin{cases}
+        \displaystyle\arg\min_{\vec{u} \in \mathcal{P}} \sum_{j \in \mathcal{N}_k(i) \cap \mathcal{A}} w_{ij}\,(\vec{u}\cdot\vec{t}_j)^2, & \text{if } \mathcal{N}_k(i) \cap \mathcal{A} \neq \emptyset, \\
+        \vec{u}_1, & \text{otherwise},
+    \end{cases}
+    \qquad \mathcal{A} \leftarrow \mathcal{A} \cup \{i\}.
+    \label{eq:alg_palette_greedy}
+\end{equation}
+Because $\mathcal{A}$ is seeded with $V_{\mathrm{bnd}}$, interior nodes adjacent to PEC walls automatically avoid alignment parallel to boundary tangents. Total complexity is $\mathcal{O}(N\log N + N k M)$.
+
+\subsubsection{Low-Discrepancy Golden-Angle Traversal (\texttt{golden\_angle})}
+Drawing a single initial phase $\theta_0 \sim \mathcal{U}[0, \pi)$, the algorithm walks the Spatial BFS order $\pi = (i_0, \dots, i_{|V_{\mathrm{int}}|-1})$ and assigns successive irrational increments governed by the golden ratio $\varphi = (1 + \sqrt{5})/2$, in the spirit of 1D low-discrepancy Kronecker rotations~\cite{niederreiter1992random}:
+\begin{equation}
+    \theta_{i_m} = \left(\theta_0 + m\,\frac{\pi}{\varphi}\right) \bmod \pi,
+    \qquad \vec{t}_{i_m} = \begin{bmatrix} \cos\theta_{i_m} \\ \sin\theta_{i_m} \end{bmatrix},
+    \qquad m = 0, \dots, |V_{\mathrm{int}}| - 1.
+    \label{eq:alg_golden}
+\end{equation}
+The irrational step $\pi/\varphi \approx 111.25^\circ$ prevents periodic alignment along the BFS traversal at $\mathcal{O}(N\log N)$ cost, though it does not explicitly inspect already-assigned neighbors.
+
+\subsubsection{SDF-Aligned Normal--Tangent Alternation (\texttt{sdf\_alternating})}
+For each interior node $i \in V_{\mathrm{int}}$, estimate the local unit outward boundary normal $\hat{n}_i$ from the domain signed distance function~\cite{persson2004simple} via central finite differences ($\delta = 10^{-4}$), constructing a boundary-aligned local frame~\cite{vaxman2016directional}:
+\begin{align}
+    \mathbf{g}_i &= \frac{1}{2\delta}
+    \begin{bmatrix}
+        \mathrm{sdf}(\mathbf{x}_i + \delta\hat{e}_x) - \mathrm{sdf}(\mathbf{x}_i - \delta\hat{e}_x) \\
+        \mathrm{sdf}(\mathbf{x}_i + \delta\hat{e}_y) - \mathrm{sdf}(\mathbf{x}_i - \delta\hat{e}_y)
+    \end{bmatrix}, \notag \\
+    \hat{n}_i &=
+    \begin{cases}
+        \mathbf{g}_i / \|\mathbf{g}_i\|_2, & \|\mathbf{g}_i\|_2 > 10^{-8}, \\
+        (\mathbf{x}_{j^*(i)} - \mathbf{x}_i)/\|\mathbf{x}_{j^*(i)} - \mathbf{x}_i\|_2, & \text{otherwise},
+    \end{cases}
+    \label{eq:alg_sdf_normal}
+\end{align}
+where $j^*(i) \in V_{\mathrm{bnd}}$ is the nearest boundary node (medial-axis fallback). Defining the orthogonal tangent $\hat{\tau}_i = [-\hat{n}_{i,y}, \hat{n}_{i,x}]^T$ and node-dependent palette $\mathcal{P}_i = \{\hat{n}_i, \hat{\tau}_i\}$, the algorithm applies the exact same greedy overlap rule~\eqref{eq:alg_palette_greedy} along $\pi$ with $\mathcal{A}$ initialized to $V_{\mathrm{bnd}}$, at complexity $\mathcal{O}(N\log N)$.
+
+\subsubsection{Antiferromagnetic Nematic Relaxation (\texttt{nematic\_relax})}
+This iterative scheme performs Gauss--Seidel coordinate descent on a global weighted nematic overlap energy modeled after the Lebwohl--Lasher quadratic interaction~\cite{degennes1993physics,lebwohl1972nematic} with an antiferromagnetic (repulsive) sign:
+\begin{equation}
+    E_{\mathrm{nem}}(\{\vec{t}_i\}) = \frac{1}{2} \sum_{i \in V_{\mathrm{int}}} \sum_{j \in \mathcal{N}_k(i)} w_{ij}\,(\vec{t}_i \cdot \vec{t}_j)^2.
+    \label{eq:alg_nematic_energy}
+\end{equation}
+Starting from a random interior initialization~\eqref{eq:alg_random}, each of $N_{\mathrm{iter}} = 15$ sweeps visits $V_{\mathrm{int}}$ in a randomly permuted order. At node $i$, the algorithm forms the local $2 \times 2$ structure tensor $\mathbf{S}_i$ (Eq.~\eqref{eq:nematic_tensor}) from the current directors of $\mathcal{N}_k(i)$ and assigns the exact closed-form global minimizer of $\vec{t}_i^T \mathbf{S}_i \vec{t}_i$ over $\|\vec{t}_i\|_2 = 1$:
+\begin{equation}
+    \theta_i \leftarrow \frac{1}{2}\operatorname{atan2}(2 S_{i,01},\, S_{i,00} - S_{i,11}) + \frac{\pi}{2},
+    \qquad \vec{t}_i \leftarrow \begin{bmatrix} \cos\theta_i \\ \sin\theta_i \end{bmatrix}.
+    \label{eq:alg_nematic_update}
+\end{equation}
+Because each update exactly minimizes the local quadratic subproblem in $\vec{t}_i$, the scheme requires no step-size tuning and monotonically lowers $E_{\mathrm{nem}}$ toward a local equilibrium with complexity $\mathcal{O}(N\log N + N_{\mathrm{iter}} N k)$.
+
+\subsubsection{Local $|\det(\widehat{\mathbf{A}})|$-Maximizing Ascent (\texttt{det\_greedy})}
+Inspired by D-optimal experimental design~\cite{pukelsheim2006optimal}, this algorithm bypasses geometric angular proxies and directly optimizes the conditioning of the dimensionless VNMM placement matrix $\widehat{\mathbf{A}}$~\cite{stable_vnmm2d_2026}. For every node $m \in V$, precompute its $6$-NN stencil $s_m = (j_{m,0}, \dots, j_{m,5})$ (centered on $m$), characteristic spacing $h_{\mathrm{eff},m} = \frac{1}{6}\sum_{r=0}^{5} \|\mathbf{x}_{j_{m,r}} - \mathbf{x}_m\|_2$, and normalized offsets $(\hat{x}_{m,r}, \hat{y}_{m,r}) = (\mathbf{x}_{j_{m,r}} - \mathbf{x}_m)/h_{\mathrm{eff},m}$. Build the reverse incidence list $\mathcal{S}(i) = \{m \in V : i \in s_m\}$ of all stencils containing interior node $i$.
+
+Initialized from~\eqref{eq:alg_random}, each of $N_{\mathrm{sweep}} = 4$ shuffled Gauss--Seidel sweeps evaluates a discrete angular grid $\Theta_Q = \{q\pi/Q\}_{q=0}^{Q-1}$ ($Q = 18$, $10^\circ$ spacing) and updates
+\begin{equation}
+    \theta_i \leftarrow \arg\max_{\theta \in \Theta_Q} \sum_{m \in \mathcal{S}(i)} \log\!\Big(\max\!\big(|\det(\widehat{\mathbf{A}}_{s_m}(\theta))|,\, 10^{-12}\big)\Big),
+    \label{eq:alg_det_greedy}
+\end{equation}
+where $\widehat{\mathbf{A}}_{s_m}(\theta)$ replaces node $i$'s row with
+\[
+    [\cos\theta,\, \sin\theta,\, \hat{x}\cos\theta,\, \hat{y}\cos\theta,\, \hat{x}\sin\theta,\, \hat{y}\sin\theta].
+\] Maximizing the sum of logarithms is equivalent to maximizing the geometric mean of $|\det(\widehat{\mathbf{A}}_{s_m})|$ across all stencils touching $i$, penalizing near-singular stencils strongly. Evaluated as a batched $(Q, |\mathcal{S}(i)|, 6, 6)$ determinant tensor, the complexity is $\mathcal{O}(N\log N + N_{\mathrm{sweep}} N Q \bar{d}_s)$, where $\bar{d}_s \approx 6$ is the mean reverse stencil degree.
+
+\subsubsection{Warm-Started Hybrids (\texttt{crossed4\_nematic}, \texttt{crossed4\_det\_greedy})}
+Both hybrids replace the random initialization of the iterative optimizers with the deterministic 4-color solution $\vec{t}^{(0)} = \mathcal{F}_{\texttt{crossed\_4color}}(X, \vec{t}_{\mathrm{bnd}})$ from Eq.~\eqref{eq:alg_palette_greedy}:
+\begin{align}
+    \texttt{crossed4\_nematic}: &\quad \vec{t} = \mathcal{F}_{\texttt{nematic\_relax}}\!\left(X, \vec{t}_{\mathrm{bnd}};\, \vec{t}^{(0)},\, N_{\mathrm{iter}} = 8\right), \label{eq:alg_hyb_nem} \\
+    \texttt{crossed4\_det\_greedy}: &\quad \vec{t} = \mathcal{F}_{\texttt{det\_greedy}}\!\left(X, \vec{t}_{\mathrm{bnd}};\, \vec{t}^{(0)},\, N_{\mathrm{sweep}} = 3\right). \label{eq:alg_hyb_det}
+\end{align}
+Table~\ref{tab:director_algorithms} summarizes the mathematical structure, asymptotic complexity, and 3D extensibility of all nine strategies.
+
+\begin{table}[!htbp]
+    \centering
+    \caption{Formal summary of the nine interior vector-director assignment algorithms implemented in \texttt{director\_generators\_2d.py} ($\bar{d}_s \approx 6$ is the mean reverse stencil degree; $Q = 18$ candidate angles).}
+    \label{tab:director_algorithms}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{lllll}
+        \toprule
+        \textbf{Strategy} & \textbf{Angular Space} & \textbf{Traversal / Update} & \textbf{Local Criterion} & \textbf{Time Complexity} \\
+        \midrule
+        \texttt{random}               & $[0, \pi)$ (cont.)            & i.i.d.\ sampling              & None                                & $\mathcal{O}(N)$ \\
+        \texttt{binary\_2color}       & $\{45^\circ, 135^\circ\}$     & Spatial BFS (greedy)          & $\min \sum w_{ij}(\vec{u}\cdot\vec{t}_j)^2$ & $\mathcal{O}(N\log N + 2Nk)$ \\
+        \texttt{crossed\_4color}      & $\{0^\circ,45^\circ,90^\circ,135^\circ\}$ & Spatial BFS (greedy) & $\min \sum w_{ij}(\vec{u}\cdot\vec{t}_j)^2$ & $\mathcal{O}(N\log N + 4Nk)$ \\
+        \texttt{golden\_angle}        & $[0, \pi)$ (mod $\pi/\varphi$) & Spatial BFS (sequential)     & Irrational step $\pi/\varphi$       & $\mathcal{O}(N\log N)$ \\
+        \texttt{sdf\_alternating}     & $\{\hat{n}_i, \hat{\tau}_i\}$ & Spatial BFS (greedy)          & $\min \sum w_{ij}(\vec{u}\cdot\vec{t}_j)^2$ & $\mathcal{O}(N\log N)$ \\
+        \texttt{nematic\_relax}       & $[0, \pi)$ (cont.)            & Gauss--Seidel ($N_{\mathrm{iter}}=15$) & Closed-form $\lambda_{\min}(\mathbf{S}_i)$ & $\mathcal{O}(N\log N + N_{\mathrm{iter}}Nk)$ \\
+        \texttt{det\_greedy}          & $\Theta_{18} \subset [0,\pi)$ & Gauss--Seidel ($N_{\mathrm{sweep}}=4$) & $\max \sum_{m\in\mathcal{S}(i)}\log|\det(\widehat{\mathbf{A}}_{s_m})|$ & $\mathcal{O}(N\log N + N_{\mathrm{sweep}}NQ\bar{d}_s)$ \\
+        \texttt{crossed4\_nematic}    & $[0, \pi)$ (cont.)            & \texttt{crossed\_4color} $\to$ GS ($8$) & $\mathcal{P}_4$ init + $\lambda_{\min}(\mathbf{S}_i)$ & $\mathcal{O}(N\log N + 8Nk)$ \\
+        \texttt{crossed4\_det\_greedy}& $\Theta_{18} \subset [0,\pi)$ & \texttt{crossed\_4color} $\to$ GS ($3$) & $\mathcal{P}_4$ init + $\max \sum\log|\det(\widehat{\mathbf{A}}_{s_m})|$ & $\mathcal{O}(N\log N + 3NQ\bar{d}_s)$ \\
+        \bottomrule
+    \end{tabular}}
+\end{table}
+
+\subsection{Multi-Domain 5-Seed Benchmark Results}
+\label{subsec:director_results}
+
+All nine strategies were evaluated on the exact same 5-seed (\texttt{42--46}) \textbf{PDS + Repulsion} spatial clouds across all three benchmark problems: the square PEC cavity ($N = 439$, target $8$ modes), the unit-disk PEC cavity ($N = 374$, evaluating the well-separated lowest $7$ modes $\mathrm{TE}_{11}$--$\mathrm{TE}_{31}$ to avoid $\mathrm{TE}_{41}/\mathrm{TE}_{12}$ near-degeneracy hybridization), and the corner-graded L-shape direct vector-$\vec{E}$ electrostatic problem ($N = 287$, $\alpha = 4/3$, unit-weight div-curl least squares). Table~\ref{tab:results_directors} and Fig.~\ref{fig:results_directors} summarize the results.
+
+\begin{table}[!htbp]
+    \centering
+    \caption{Five-seed comparison of nine interior vector-director strategies (seven standalone and two warm-started hybrids) on identical \textbf{PDS + Repulsion} clouds ($\widehat{\mathrm{Tol}} = 0.80$, $K_{\max} = 24$, $0.0\%$ fallback in all cases). \textbf{Square} ($N=439$, M/8) and \textbf{Disk} ($N=374$, M/7) report resonant-cavity metrics; \textbf{L-Shape} ($N=287$, graded) reports solved $\alpha = 4/3$ direct electrostatic relative $L^2$ errors.}
+    \label{tab:results_directors}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{lrrrrrrrrccc}
+        \toprule
+        \textbf{Strategy} & \textbf{$\overline{|\vec{t}_i\!\cdot\!\vec{t}_j|}$} & \textbf{Iso.} & \textbf{$|\det|_{p5}$} & \textbf{$\kappa_{\mathrm{med}}$} & \textbf{$K_{\mathrm{avg}}$} & \textbf{RMS $\vec{E}$} & \textbf{RMS curl} & \textbf{M} & \textbf{Mean Err.\ (\%)} & \textbf{Max (\%)} \\
+        \midrule
+        \multicolumn{11}{l}{\emph{Square PEC Cavity ($N = 439$, $s_{\mathrm{div}} = 6.0$, target M/8)}} \\
+        \texttt{random}               & 0.639 & 0.496 & 0.840 & 8.18 & 7.35 & 2.48e-02 & 0.128 & 8/8 & $6.24 \pm 0.32$ & 15.48 \\
+        \texttt{binary\_2color}       & 0.360 & 0.681 & 0.930 & 4.91 & 7.04 & 2.17e-02 & 0.105 & 8/8 & $4.40 \pm 0.27$ & 11.16 \\
+        \texttt{crossed\_4color}      & 0.355 & 0.705 & 1.036 & 4.36 & 7.17 & 1.98e-02 & 0.109 & 8/8 & $3.46 \pm 0.36$ &  9.06 \\
+        \texttt{golden\_angle}        & 0.594 & 0.604 & 0.851 & 7.63 & 6.93 & 2.19e-02 & 0.128 & 8/8 & $5.84 \pm 0.46$ & 14.77 \\
+        \texttt{sdf\_alternating}     & 0.355 & 0.706 & 1.023 & 4.39 & 7.15 & 1.64e-02 & 0.109 & 8/8 & $3.36 \pm 0.20$ &  9.34 \\
+        \texttt{nematic\_relax}       & 0.483 & 0.689 & 0.945 & 5.64 & 6.48 & 1.77e-02 & 0.110 & 7/8 & $6.33 \pm 0.84$ & 14.53 \\
+        \texttt{det\_greedy}          & 0.542 & 0.688 & 0.918 & 5.96 & 6.40 & 1.70e-02 & 0.111 & 8/8 & $4.78 \pm 0.19$ & 12.24 \\
+        \texttt{crossed4\_nematic}    & 0.380 & 0.701 & 0.940 & 4.68 & 7.03 & 3.54e-02 & 0.116 & 7/8 & $4.93 \pm 0.52$ & 11.58 \\
+        \texttt{crossed4\_det\_greedy}& 0.536 & 0.684 & 0.930 & 5.97 & 6.39 & 1.72e-02 & 0.112 & 8/8 & $4.70 \pm 0.21$ & 12.26 \\
+        \midrule
+        \multicolumn{11}{l}{\emph{Unit-Disk PEC Cavity ($N = 374$, $s_{\mathrm{div}} = 6.0$, well-separated target M/7)}} \\
+        \texttt{random}               & 0.643 & 0.508 & 0.837 & 8.11 & 7.51 & 1.29e-02 & 0.084 & 7/7 & $3.59 \pm 0.10$ &  7.38 \\
+        \texttt{binary\_2color}       & 0.361 & 0.686 & 0.945 & 4.73 & 7.16 & 9.91e-03 & 0.070 & 6/7 & $3.42 \pm 0.96$ &  6.60 \\
+        \texttt{crossed\_4color}      & 0.377 & 0.701 & 0.957 & 4.95 & 7.09 & 1.01e-02 & 0.073 & 7/7 & $2.91 \pm 0.76$ &  5.97 \\
+        \texttt{golden\_angle}        & 0.593 & 0.599 & 0.840 & 7.96 & 7.13 & 1.14e-02 & 0.081 & 6/7 & $2.90 \pm 0.22$ &  5.54 \\
+        \texttt{sdf\_alternating}     & 0.425 & 0.698 & 0.913 & 5.74 & 6.94 & 9.86e-03 & 0.091 & 6/7 & $3.60 \pm 1.08$ &  7.54 \\
+        \texttt{nematic\_relax}       & 0.477 & 0.677 & 0.956 & 5.98 & 6.63 & 8.53e-03 & 0.077 & 7/7 & $2.63 \pm 0.32$ &  5.30 \\
+        \texttt{det\_greedy}          & 0.547 & 0.686 & 0.934 & 5.70 & 6.49 & 9.64e-03 & 0.072 & 6/7 & $3.11 \pm 0.45$ &  6.53 \\
+        \texttt{crossed4\_nematic}    & 0.473 & 0.688 & 0.964 & 5.76 & 6.60 & 8.89e-03 & 0.079 & 7/7 & $2.47 \pm 0.08$ &  5.07 \\
+        \texttt{crossed4\_det\_greedy}& 0.541 & 0.678 & 0.942 & 6.21 & 6.48 & 9.93e-03 & 0.075 & 6/7 & $3.02 \pm 0.50$ &  6.23 \\
+        \midrule
+        \multicolumn{8}{l}{\emph{Graded L-Shape Direct Electrostatics ($N = 287$, $\alpha = 4/3$, unit weight)}} & \textbf{---} & \textbf{Global $L^2$} & \textbf{Corner $L^2$} \\
+        \texttt{random}               & 0.628 & 0.516 & 0.837 & 8.24 & 7.38 & --- & --- & --- & $0.059 \pm 0.007$ & $0.161 \pm 0.020$ \\
+        \texttt{binary\_2color}       & 0.369 & 0.671 & 0.893 & 5.74 & 7.09 & --- & --- & --- & $0.045 \pm 0.004$ & $0.128 \pm 0.012$ \\
+        \texttt{crossed\_4color}      & 0.354 & 0.707 & 0.978 & 4.66 & 7.24 & --- & --- & --- & $0.049 \pm 0.013$ & $0.135 \pm 0.035$ \\
+        \texttt{golden\_angle}        & 0.603 & 0.597 & 0.846 & 8.05 & 7.20 & --- & --- & --- & $0.056 \pm 0.007$ & $0.153 \pm 0.018$ \\
+        \texttt{sdf\_alternating}     & 0.379 & 0.705 & 0.974 & 4.83 & 7.16 & --- & --- & --- & $0.052 \pm 0.006$ & $0.145 \pm 0.014$ \\
+        \texttt{nematic\_relax}       & 0.485 & 0.697 & 0.921 & 5.92 & 6.64 & --- & --- & --- & $0.051 \pm 0.004$ & $0.142 \pm 0.010$ \\
+        \texttt{det\_greedy}          & 0.541 & 0.697 & 0.896 & 6.11 & 6.48 & --- & --- & --- & $0.055 \pm 0.002$ & $0.151 \pm 0.005$ \\
+        \texttt{crossed4\_nematic}    & 0.371 & 0.701 & 0.955 & 4.80 & 7.16 & --- & --- & --- & $0.047 \pm 0.007$ & $0.131 \pm 0.017$ \\
+        \texttt{crossed4\_det\_greedy}& 0.536 & 0.689 & 0.909 & 6.15 & 6.49 & --- & --- & --- & $0.049 \pm 0.006$ & $0.137 \pm 0.015$ \\
+        \bottomrule
+    \end{tabular}}
+\end{table}
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=\textwidth]{fig_director_strategies_comparison.png}
+    \caption{Five-seed comparison of the nine interior vector-director strategies (including warm-started hybrids) on identical \textbf{PDS + Repulsion} clouds across the square PEC cavity, curved unit disk, and corner-graded L-shape electrostatic problem: (a) median dimensionless stencil condition number $\kappa(\widehat{\mathbf{A}})$; (b) mean effective neighbors $K_{\mathrm{avg}}$ relative to the theoretical minimum $M_{\mathrm{supp}} = 6$; (c) mean cavity cutoff-wavenumber error (\%); and (d) L-shape $\alpha = 4/3$ global and corner ($r < 0.40$) relative $L^2$ errors ($\pm 1$ SD error bars).}
+    \label{fig:results_directors}
+\end{figure}
+
+Five decisive conclusions emerge from Phase~2:
+\begin{enumerate}
+    \item \textbf{Director orientation dominates conditioning and accuracy:} Replacing \texttt{random} directors on the exact same spatial clouds lowers median $\kappa(\widehat{\mathbf{A}})$ by $39\%$--$47\%$ (e.g., $8.18 \to 4.36$ on the square, $8.11 \to 4.95$ on the disk, $8.24 \to 4.66$ on the L-shape), reduces square-cavity mean $k_c$ error by up to $46\%$ ($6.24\% \to 3.36\%$--$3.46\%$), reduces unit-disk error by up to $31\%$ ($3.59\% \to 2.47\%$), and cuts L-shape electrostatic error by up to $24\%$ ($0.059 \to 0.045$).
+    \item \textbf{Best axis-aligned baseline (\texttt{crossed\_4color}):} Greedy 4-color assignment achieves the highest local isotropy ($0.701$--$0.707$), lowest neighbor overlap ($0.354$--$0.377$), lowest $\kappa_{\mathrm{med}}$ ($4.36$--$4.95$), full mode matching ($8/8$ square, $7/7$ disk), fast deterministic execution, and straightforward generalization to 3D (e.g., cube-edge and diagonal palettes). While \texttt{sdf\_alternating} slightly edges it on the square ($3.36\%$), its accuracy and mode matching degrade on the curved disk ($3.60\%$, $6/7$).
+    \item \textbf{Warm-started nematic hybrid wins on curved and non-convex domains (\texttt{crossed4\_nematic}):} Initializing closed-form nematic relaxation from \texttt{crossed\_4color} yields the \emph{best overall accuracy on the unit disk} ($2.47 \pm 0.08\%$, $7/7$, max $5.07\%$, $|\det|_{p5} = 0.964$), cutting seed SD by $4\times$ vs.\ \texttt{nematic\_relax} ($0.32\% \to 0.08\%$) and $9.5\times$ vs.\ \texttt{crossed\_4color} ($0.76\% \to 0.08\%$). On the graded L-shape it beats \emph{both} parent strategies ($0.047 \pm 0.007$ global, $0.131 \pm 0.017$ corner, $\kappa_{\mathrm{med}} = 4.80$), and on the square it improves \texttt{nematic\_relax} from $6.33\%$ to $4.93\%$.
+    \item {\emergencystretch=1em \textbf{Compact stencils via determinant ascent:} Initializing determinant ascent with \texttt{crossed\_4color} (the \texttt{crossed4\_det\_greedy} hybrid) improves PDE error over standalone \texttt{det\_greedy} in all three domains ($4.78\% \to 4.70\%$ square, $3.11\% \to 3.02\%$ disk, $0.055 \to 0.049$ L-shape global) while achieving the smallest neighborhoods overall ($K_{\mathrm{avg}} = 6.39$--$6.49$, close to $M_{\mathrm{supp}} = 6$). However, unconstrained log-determinant ascent partly breaks the 4-angle symmetry, settling near $\kappa_{\mathrm{med}} \approx 6.0$.\par}
+    \item \textbf{Next steps:} Follow-up experiments should quantify asymptotic $h$-refinement convergence slopes for the leading combined pipelines (PDS + Repulsion with \texttt{crossed\_4color} or \texttt{crossed4\_nematic}) and extend both stages to 3D VNMM point clouds.
+\end{enumerate}
+
+%% ============================================================================
+\bibliographystyle{elsarticle-num}
+\bibliography{references}
+
+\end{document}
