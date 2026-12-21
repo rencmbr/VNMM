@@ -479,7 +479,7 @@ def _print_tables(sf: Dict, cx: Dict):
 
 
 def plot_results(sf: Dict, cx: Dict, out_path: str):
-    fig, axes = plt.subplots(2, 3, figsize=(16.5, 9.6), dpi=160)
+    fig, axes = plt.subplots(2, 3, figsize=(16.5, 9.0), dpi=160)
 
     # --- Row 1: Starfish ---
     ax = axes[0, 0]
@@ -488,11 +488,10 @@ def plot_results(sf: Dict, cx: Dict, out_path: str):
     th = np.linspace(0, 2 * math.pi, 400)
     rb = dom_sf.boundary_radius(th)
     ax.plot(rb * np.cos(th), rb * np.sin(th), "k-", lw=1.2)
-    ax.scatter(coords[~is_b, 0], coords[~is_b, 1], s=14, c="#1f77b4", label="Interior")
-    ax.scatter(coords[is_b, 0], coords[is_b, 1], s=16, c="#d62728", label="Boundary")
+    ax.scatter(coords[~is_b, 0], coords[~is_b, 1], s=14, c="#1f77b4")
+    ax.scatter(coords[is_b, 0], coords[is_b, 1], s=16, c="#d62728")
     ax.set_aspect("equal")
-    ax.set_title("Starfish: PDS + Repulsion (seed 42)")
-    ax.legend(fontsize=7.5, loc="upper right")
+    ax.set_title("(a)", fontweight="bold")
     ax.grid(alpha=0.2)
 
     ax = axes[0, 1]
@@ -503,7 +502,7 @@ def plot_results(sf: Dict, cx: Dict, out_path: str):
     ax.set_xticks(range(len(labels)))
     ax.set_xticklabels(labels, fontsize=8)
     ax.set_ylabel(r"Relative $L^2$ error")
-    ax.set_title("Starfish Spatial Comparison (crossed_4color)")
+    ax.set_title("(b)", fontweight="bold")
     ax.grid(axis="y", alpha=0.25)
 
     ax = axes[0, 2]
@@ -514,7 +513,7 @@ def plot_results(sf: Dict, cx: Dict, out_path: str):
     ax.set_xticks(range(len(d_lbls)))
     ax.set_xticklabels(d_lbls, fontsize=8, rotation=12)
     ax.set_ylabel(r"Relative $L^2$ error")
-    ax.set_title("Starfish Director Comparison (PDS + Repulsion)")
+    ax.set_title("(c)", fontweight="bold")
     ax.grid(axis="y", alpha=0.25)
 
     # --- Row 2: Eccentric Coax ---
@@ -523,11 +522,10 @@ def plot_results(sf: Dict, cx: Dict, out_path: str):
     dom_cx = cx["dom_obj"]
     ax.plot(dom_cx.r_outer * np.cos(th), dom_cx.r_outer * np.sin(th), "k-", lw=1.2)
     ax.plot(dom_cx.offset + dom_cx.r_inner * np.cos(th), dom_cx.r_inner * np.sin(th), "k-", lw=1.2)
-    ax.scatter(coords[~is_b, 0], coords[~is_b, 1], s=12, c="#1f77b4", label="Interior")
-    ax.scatter(coords[is_b, 0], coords[is_b, 1], s=14, c="#d62728", label="PEC Boundaries")
+    ax.scatter(coords[~is_b, 0], coords[~is_b, 1], s=12, c="#1f77b4")
+    ax.scatter(coords[is_b, 0], coords[is_b, 1], s=14, c="#d62728")
     ax.set_aspect("equal")
-    ax.set_title("Eccentric Coax: Gap-Graded PDS + Rep (seed 42)")
-    ax.legend(fontsize=7.5, loc="upper left")
+    ax.set_title("(d)", fontweight="bold")
     ax.grid(alpha=0.2)
 
     ax = axes[1, 1]
@@ -543,7 +541,7 @@ def plot_results(sf: Dict, cx: Dict, out_path: str):
     ax.set_xticks(x)
     ax.set_xticklabels(labels, fontsize=7.5)
     ax.set_ylabel(r"Relative $L^2$ error")
-    ax.set_title("Eccentric Coax TEM Spatial Comparison")
+    ax.set_title("(e)", fontweight="bold")
     ax.legend(fontsize=8)
     ax.grid(axis="y", alpha=0.25)
 
@@ -559,16 +557,11 @@ def plot_results(sf: Dict, cx: Dict, out_path: str):
     ax.set_xticks(x)
     ax.set_xticklabels(d_lbls, fontsize=8, rotation=12)
     ax.set_ylabel(r"Relative $L^2$ error")
-    ax.set_title("Eccentric Coax TEM Director Comparison")
+    ax.set_title("(f)", fontweight="bold")
     ax.legend(fontsize=8)
     ax.grid(axis="y", alpha=0.25)
 
-    fig.suptitle(
-        "Complex 2D VNMM ($\\mathcal{P}^1$) Benchmarks: Starfish & Eccentric Coaxial Cable (5 seeds: 42--46)",
-        fontsize=12.5,
-        fontweight="bold",
-    )
-    plt.tight_layout(rect=[0, 0, 1, 0.95])
+    plt.tight_layout()
     fig.savefig(out_path, dpi=180)
     plt.close(fig)
 

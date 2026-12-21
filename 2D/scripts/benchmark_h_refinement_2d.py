@@ -393,7 +393,7 @@ def _print_lshape_table(data: Dict):
 
 
 def plot_convergence(rect_data: Dict, disk_data: Dict, lshape_data: Dict, out_path: str):
-    fig, axes = plt.subplots(1, 3, figsize=(16.5, 5.2), dpi=160)
+    fig, axes = plt.subplots(1, 3, figsize=(16.5, 4.8), dpi=160)
 
     style_map = {
         "random": ("o-", "#7f8c8d", "Random"),
@@ -424,7 +424,7 @@ def plot_convergence(rect_data: Dict, disk_data: Dict, lshape_data: Dict, out_pa
     ax.set_xticks(sorted({round(v, 4) for v in all_h}))
     ax.get_xaxis().set_major_formatter(matplotlib.ticker.FormatStrFormatter("%.2f"))
     ax.xaxis.set_minor_formatter(plt.NullFormatter())
-    ax.set_title("Square PEC Cavity\nMean $k_c$ error (%) (8 modes)")
+    ax.set_title("(a)", fontweight="bold")
     ax.set_xlabel(r"$h_{\mathrm{eff}} = \sqrt{|\Omega|/N}$")
     ax.set_ylabel("Mean relative $k_c$ error (%)")
     ax.grid(True, which="both", alpha=0.25)
@@ -453,7 +453,7 @@ def plot_convergence(rect_data: Dict, disk_data: Dict, lshape_data: Dict, out_pa
     ax.set_xticks(sorted({round(v, 4) for v in all_h}))
     ax.get_xaxis().set_major_formatter(matplotlib.ticker.FormatStrFormatter("%.2f"))
     ax.xaxis.set_minor_formatter(plt.NullFormatter())
-    ax.set_title("Unit-Disk PEC Cavity\nMean $k_c$ error (%) (7 modes)")
+    ax.set_title("(b)", fontweight="bold")
     ax.set_xlabel(r"$h_{\mathrm{eff}} = \sqrt{|\Omega|/N}$")
     ax.set_ylabel("Mean relative $k_c$ error (%)")
     ax.grid(True, which="both", alpha=0.25)
@@ -488,18 +488,13 @@ def plot_convergence(rect_data: Dict, disk_data: Dict, lshape_data: Dict, out_pa
     ax.set_xticks(lshape_ticks)
     ax.get_xaxis().set_major_formatter(matplotlib.ticker.FormatStrFormatter("%.2f"))
     ax.xaxis.set_minor_formatter(plt.NullFormatter())
-    ax.set_title(r"L-Shape Electrostatics ($\alpha = 4/3$)" + "\nGlobal relative $L^2$ error")
+    ax.set_title("(c)", fontweight="bold")
     ax.set_xlabel(r"$h_{\mathrm{eff}} = \sqrt{|\Omega|/N}$")
     ax.set_ylabel(r"Relative $L^2$ error $\|\vec{E}^h - \vec{E}\|_{L^2} / \|\vec{E}\|_{L^2}$")
     ax.grid(True, which="both", alpha=0.25)
     ax.legend(fontsize=7.5, loc="lower right")
 
-    fig.suptitle(
-        "VNMM ($\\mathcal{P}^1$) h-Refinement Convergence on PDS + Repulsion Clouds (3 seeds: 42--44)",
-        fontsize=12.5,
-        fontweight="bold",
-    )
-    plt.tight_layout(rect=[0, 0, 1, 0.94])
+    plt.tight_layout()
     fig.savefig(out_path, dpi=180)
     plt.close(fig)
 

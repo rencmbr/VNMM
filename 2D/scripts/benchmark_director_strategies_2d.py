@@ -371,9 +371,8 @@ def plot_comparison(rect_blk: Dict, disk_blk: Dict, ls_blk: Dict, n_seeds: int, 
     strats = list(DIRECTOR_STRATEGIES)
     x = np.arange(len(strats))
     xlabels = [LABELS[s] for s in strats]
-    colors = ["#7f8c8d", "#4c72b0", "#55a868", "#ccb974", "#8172b3", "#d95f02", "#c0392b", "#17becf", "#8c564b"]
 
-    fig, axes = plt.subplots(2, 2, figsize=(15.0, 8.4), constrained_layout=True)
+    fig, axes = plt.subplots(2, 2, figsize=(15.0, 7.8), constrained_layout=True)
 
     # Panel (a): Median cond(A_hat) across all 3 domains (grouped bars)
     ax = axes[0, 0]
@@ -382,7 +381,8 @@ def plot_comparison(rect_blk: Dict, disk_blk: Dict, ls_blk: Dict, n_seeds: int, 
     ax.bar(x,     [r["cond_hat_med"]["mean"] for r in disk_blk["results"]], w, label="Unit Disk", color="#2e8b57", edgecolor="k", lw=0.4)
     ax.bar(x + w, [r["cond_hat_med"]["mean"] for r in ls_blk["results"]],   w, label="L-Shape (Graded)", color="#d95f02", edgecolor="k", lw=0.4)
     ax.set_xticks(x); ax.set_xticklabels(xlabels, fontsize=7.6)
-    ax.set_title("(a) Median Stencil Condition Number $\\kappa(\\widehat{\\mathbf{A}})$", fontweight="bold")
+    ax.set_ylabel(r"$\kappa_{\mathrm{med}}(\widehat{\mathbf{A}})$", fontsize=9.5)
+    ax.set_title("(a)", fontweight="bold")
     ax.grid(axis="y", ls="--", alpha=0.4); ax.legend(fontsize=8.2)
 
     # Panel (b): Mean effective neighbor count K_avg across all 3 domains
@@ -392,7 +392,8 @@ def plot_comparison(rect_blk: Dict, disk_blk: Dict, ls_blk: Dict, n_seeds: int, 
     ax.bar(x + w, [r["k_avg"]["mean"] for r in ls_blk["results"]],   w, label="L-Shape (Graded)", color="#d95f02", edgecolor="k", lw=0.4)
     ax.axhline(6.0, color="k", ls=":", lw=1.0, label="Minimum $M_{\\mathrm{supp}}=6$")
     ax.set_xticks(x); ax.set_xticklabels(xlabels, fontsize=7.6)
-    ax.set_title("(b) Mean Effective Neighbors $K_{\\mathrm{avg}}$ ($\\widehat{\\mathrm{Tol}}=0.80$)", fontweight="bold")
+    ax.set_ylabel(r"$K_{\mathrm{avg}}$", fontsize=9.5)
+    ax.set_title("(b)", fontweight="bold")
     ax.set_ylim(5.5, max([r["k_avg"]["mean"] for blk in (rect_blk, disk_blk, ls_blk) for r in blk["results"]]) * 1.12)
     ax.grid(axis="y", ls="--", alpha=0.4); ax.legend(fontsize=8.0)
 
@@ -406,7 +407,8 @@ def plot_comparison(rect_blk: Dict, disk_blk: Dict, ls_blk: Dict, n_seeds: int, 
     ax.bar(x - w2 / 2, rm, w2, yerr=rs, capsize=3, label="Square (M=8)", color="#1f4e79", edgecolor="k", lw=0.4)
     ax.bar(x + w2 / 2, dm, w2, yerr=ds, capsize=3, label="Disk (M=7)", color="#2e8b57", edgecolor="k", lw=0.4)
     ax.set_xticks(x); ax.set_xticklabels(xlabels, fontsize=7.6)
-    ax.set_title("(c) Resonant Cavity Mean $k_c$ Error (%)", fontweight="bold")
+    ax.set_ylabel(r"Mean $k_c$ error (%)", fontsize=9.5)
+    ax.set_title("(c)", fontweight="bold")
     ax.grid(axis="y", ls="--", alpha=0.4); ax.legend(fontsize=8.2)
 
     # Panel (d): L-shape alpha=4/3 global & corner L2 error
@@ -418,13 +420,10 @@ def plot_comparison(rect_blk: Dict, disk_blk: Dict, ls_blk: Dict, n_seeds: int, 
     ax.bar(x - w2 / 2, gm, w2, yerr=gs, capsize=3, label="Global $L^2$", color="#64b5cd", edgecolor="k", lw=0.4)
     ax.bar(x + w2 / 2, lm, w2, yerr=ls, capsize=3, label="Corner ($r<0.40$)", color="#d95f02", edgecolor="k", lw=0.4)
     ax.set_xticks(x); ax.set_xticklabels(xlabels, fontsize=7.6)
-    ax.set_title("(d) L-Shape Electrostatics ($\\alpha=4/3$) Relative $L^2$ Error", fontweight="bold")
+    ax.set_ylabel(r"Relative $L^2$ error", fontsize=9.5)
+    ax.set_title("(d)", fontweight="bold")
     ax.grid(axis="y", ls="--", alpha=0.4); ax.legend(fontsize=8.2)
 
-    fig.suptitle(
-        f"VNMM 2D ($\\mathcal{{P}}^1$): Interior Vector-Director Strategies on PDS + Repulsion Clouds ({n_seeds}-seed mean ± 1 SD)",
-        fontsize=12.5, fontweight="bold",
-    )
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     fig.savefig(out_path, dpi=180)
     plt.close(fig)

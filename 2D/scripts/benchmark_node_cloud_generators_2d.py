@@ -302,7 +302,7 @@ def _aggregate_generator(name: str, runs: List[Dict]) -> Dict:
 
 def _plot_comparison(results: List[Dict], domain, domain_kind: str, n_seeds: int, equalize_n: bool, out_path: str):
     n = len(results)
-    fig = plt.figure(figsize=(3.05 * n, 7.9), constrained_layout=True)
+    fig = plt.figure(figsize=(3.05 * n, 7.3), constrained_layout=True)
     gs = fig.add_gridspec(2, n, height_ratios=[1.12, 1.0])
 
     # Top row: scatter plots of the first-seed point clouds
@@ -322,29 +322,27 @@ def _plot_comparison(results: List[Dict], domain, domain_kind: str, n_seeds: int
         ax.set_aspect("equal")
         ax.set_xlim(xmin - pad, xmax + pad)
         ax.set_ylim(ymin - pad, ymax + pad)
-        n_tot = int(round(res["geom"]["n_total"]["mean"]))
-        rho_m = res["geom"]["rho_mesh"]["mean"]
-        ax.set_title(f"{res['name']}\nN={n_tot}, $\\rho_X$={rho_m:.2f}", fontsize=9.5)
+        ax.set_title(res["name"], fontsize=10.0)
         ax.set_xticks([])
         ax.set_yticks([])
 
     # Bottom row: 4 comparative bar charts with +/- 1 std error bars when n_seeds > 1
-    labels = [r["name"].replace(" ", "\n") for r in results]
+    labels = [r["name"] for r in results]
     x = np.arange(n)
     colors = ["#4c72b0", "#55a868", "#c44e52", "#8172b3", "#ccb974", "#64b5cd", "#dd8452"]
 
-    sub_gs = gs[1, :].subgridspec(1, 4, wspace=0.28)
+    sub_gs = gs[1, :].subgridspec(1, 4, wspace=0.24)
     panels = [
-        ("Mesh Ratio $\\rho_X = h_X / q_X$", [r["geom"]["rho_mesh"] for r in results], ".2f"),
-        ("Median $\\kappa(\\widehat{\\mathbf{A}})$", [r["conditioning"]["cond_hat_median"] for r in results], ".1f"),
-        ("Curl Interp. Rel. RMS", [r["interpolation"]["err_curl_rel_rms"] for r in results], ".3f"),
-        ("Cavity Mean $k_c$ Err. (%)", [r["cavity"]["mean_kc_err_pct"] for r in results], ".2f"),
+        ("(a)", r"$\rho_X$", [r["geom"]["rho_mesh"] for r in results]),
+        ("(b)", r"$\kappa_{\mathrm{med}}(\widehat{\mathbf{A}})$", [r["conditioning"]["cond_hat_median"] for r in results]),
+        ("(c)", "Rel. RMS curl", [r["interpolation"]["err_curl_rel_rms"] for r in results]),
+        ("(d)", r"Mean $k_c$ err. (%)", [r["cavity"]["mean_kc_err_pct"] for r in results]),
     ]
-    for p_idx, (title, stats_list, fmt) in enumerate(panels):
+    for p_idx, (title, ylabel, stats_list) in enumerate(panels):
         ax = fig.add_subplot(sub_gs[0, p_idx])
         means = [d["mean"] for d in stats_list]
         stds = [d["std"] for d in stats_list] if n_seeds > 1 else None
-        bars = ax.bar(
+        ax.bar(
             x,
             means,
             yerr=stds,
@@ -356,31 +354,14 @@ def _plot_comparison(results: List[Dict], domain, domain_kind: str, n_seeds: int
             alpha=0.9,
         )
         ax.set_xticks(x)
-        ax.set_xticklabels(labels, fontsize=7.5)
-        ax.set_title(title, fontsize=9.5, fontweight="bold")
+        ax.set_xticklabels(labels, fontsize=8.0, rotation=28, ha="right")
+        ax.set_ylabel(ylabel, fontsize=9.5)
+        ax.set_title(title, fontsize=10.5, fontweight="bold")
         ax.grid(axis="y", linestyle="--", alpha=0.45)
         tops = [m + (s if stds else 0.0) for m, s in zip(means, stds or [0.0] * n) if np.isfinite(m)]
         ymax_b = max(tops, default=1.0)
-        ax.set_ylim(0, ymax_b * 1.22)
-        for idx_b, (bar, m) in enumerate(zip(bars, means)):
-            if np.isfinite(m):
-                err_off = stds[idx_b] if (stds and np.isfinite(stds[idx_b])) else 0.0
-                ax.text(
-                    bar.get_x() + bar.get_width() / 2.0,
-                    m + err_off + 0.02 * ymax_b,
-                    format(m, fmt),
-                    ha="center",
-                    va="bottom",
-                    fontsize=7.2,
-                )
+        ax.set_ylim(0, ymax_b * 1.14)
 
-    eq_tag = "Equalized N" if equalize_n else "Native h"
-    seed_tag = f"{n_seeds}-seed mean ± 1 SD" if n_seeds > 1 else "1 seed"
-    fig.suptitle(
-        f"VNMM 2D ($\\mathcal{{P}}^1$) Spatial Node-Cloud Generators — {domain_kind.upper()} Domain ({eq_tag}, {seed_tag})",
-        fontsize=12,
-        fontweight="bold",
-    )
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     fig.savefig(out_path, dpi=180)
     plt.close(fig)

@@ -308,7 +308,7 @@ def _aggregate(name: str, is_graded: bool, runs: List[Dict]) -> Dict:
 
 def _plot_lshape_results(results: List[Dict], domain: LShapeDomain2D, n_seeds: int, out_path: str):
     n = len(results)
-    fig = plt.figure(figsize=(3.2 * n, 7.9), constrained_layout=True)
+    fig = plt.figure(figsize=(3.2 * n, 7.3), constrained_layout=True)
     gs = fig.add_gridspec(2, n, height_ratios=[1.15, 1.0])
 
     verts = np.vstack([domain.vertices, domain.vertices[0]])
@@ -323,48 +323,39 @@ def _plot_lshape_results(results: List[Dict], domain: LShapeDomain2D, n_seeds: i
         ax.set_aspect("equal")
         ax.set_xlim(-1.08, 1.08)
         ax.set_ylim(-1.08, 1.08)
-        n_tot = int(round(res["geom"]["n_total"]["mean"]))
-        n_cor = int(round(res["geom"]["n_corner_r035"]["mean"]))
-        ax.set_title(f"{res['name']}\nN={n_tot}, N(r<0.35)={n_cor}", fontsize=9.0)
+        ax.set_title(res["name"], fontsize=9.5)
         ax.set_xticks([])
         ax.set_yticks([])
 
-    labels = [r["name"].replace(" (", "\n(") for r in results]
+    labels = [r["name"] for r in results]
     x = np.arange(n)
     colors = ["#4c72b0", "#ccb974", "#64b5cd", "#d95f02", "#c0392b", "#2ca02c"]
-    sub_gs = gs[1, :].subgridspec(1, 4, wspace=0.28)
+    sub_gs = gs[1, :].subgridspec(1, 4, wspace=0.24)
     panels = [
-        ("Nodes near Corner (r < 0.35)", [r["geom"]["n_corner_r035"] for r in results], ".0f"),
-        ("Electrostatic $\\alpha=2/3$: Global $L^2$ Err.", [r["es_alpha_2_3"]["err_E_global"] for r in results], ".3f"),
-        ("Electrostatic $\\alpha=2/3$: Corner $L^2$ Err.", [r["es_alpha_2_3"]["err_E_corner"] for r in results], ".3f"),
-        ("Electrostatic $\\alpha=4/3$: Corner $L^2$ Err.", [r["es_alpha_4_3"]["err_E_corner"] for r in results], ".3f"),
+        ("(a)", r"$N(r < 0.35)$", [r["geom"]["n_corner_r035"] for r in results]),
+        ("(b)", r"Global $L^2$ error", [r["es_alpha_2_3"]["err_E_global"] for r in results]),
+        ("(c)", r"Corner $L^2$ error", [r["es_alpha_2_3"]["err_E_corner"] for r in results]),
+        ("(d)", r"Corner $L^2$ error", [r["es_alpha_4_3"]["err_E_corner"] for r in results]),
     ]
-    for p_idx, (title, stats_list, fmt) in enumerate(panels):
+    for p_idx, (title, ylabel, stats_list) in enumerate(panels):
         ax = fig.add_subplot(sub_gs[0, p_idx])
         means = [d["mean"] for d in stats_list]
         stds = [d["std"] for d in stats_list] if n_seeds > 1 else None
-        bars = ax.bar(
+        ax.bar(
             x, means, yerr=stds,
             capsize=3 if n_seeds > 1 else 0,
             error_kw={"elinewidth": 1.0, "ecolor": "#222222"},
             color=colors[:n], edgecolor="k", linewidth=0.5, alpha=0.9,
         )
         ax.set_xticks(x)
-        ax.set_xticklabels(labels, fontsize=7.2)
-        ax.set_title(title, fontsize=9.1, fontweight="bold")
+        ax.set_xticklabels(labels, fontsize=8.0, rotation=28, ha="right")
+        ax.set_ylabel(ylabel, fontsize=9.5)
+        ax.set_title(title, fontsize=10.5, fontweight="bold")
         ax.grid(axis="y", linestyle="--", alpha=0.45)
         tops = [m + (s if stds else 0.0) for m, s in zip(means, stds or [0.0] * n) if np.isfinite(m)]
         ymax = max(tops, default=1.0)
-        ax.set_ylim(0, ymax * 1.24)
-        for i_b, (bar, m) in enumerate(zip(bars, means)):
-            if np.isfinite(m):
-                off = stds[i_b] if (stds and np.isfinite(stds[i_b])) else 0.0
-                ax.text(bar.get_x() + bar.get_width() / 2.0, m + off + 0.02 * ymax, format(m, fmt), ha="center", va="bottom", fontsize=7.2)
+        ax.set_ylim(0, ymax * 1.14)
 
-    fig.suptitle(
-        f"Non-Convex L-Shape Direct Vector-$\\vec{{E}}$ Electrostatics (no $\\phi$, no penalty): Uniform vs. Corner-Graded ({n_seeds}-seed mean ± 1 SD)",
-        fontsize=11.4, fontweight="bold",
-    )
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     fig.savefig(out_path, dpi=180)
     plt.close(fig)
