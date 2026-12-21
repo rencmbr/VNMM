@@ -72,7 +72,7 @@ from scripts.eabe_revision.common_vnmm_eabe import (
 )
 
 
-def _disk_gauss_points(radius: float = 1.0, n_r: int = 16, n_theta: int = 44) -> Tuple[np.ndarray, np.ndarray]:
+def _disk_gauss_points(radius: float = 1.0, n_r: int = 32, n_theta: int = 96) -> Tuple[np.ndarray, np.ndarray]:
     """Tensor-product Gauss-Legendre (radial) x midpoint (angular) rule on disk."""
     from numpy.polynomial.legendre import leggauss
 
@@ -462,7 +462,7 @@ def main():
     else:
         domain = DiskDomain2D(radius=1.0)
         h = args.h if args.h is not None else 0.095
-        gauss_pts, gauss_weights = _disk_gauss_points(radius=domain.radius, n_r=16, n_theta=44)
+        gauss_pts, gauss_weights = _disk_gauss_points(radius=domain.radius, n_r=32, n_theta=96)
         analytical_modes, _ = analytical_circular_modes(domain.radius, n_modes=12)
         analytical_groups = build_circular_analytical_basis(
             analytical_modes, domain.radius, gauss_pts, gauss_weights

@@ -156,7 +156,7 @@ def run_cavity_domain(
     else:
         domain = DiskDomain2D(1.0)
         h = 0.095
-        gp, gw = _disk_gauss_points(1.0, n_r=16, n_theta=44)
+        gp, gw = _disk_gauss_points(1.0, n_r=32, n_theta=96)
         modes, _ = analytical_circular_modes(1.0, n_modes=12)
         groups = build_circular_analytical_basis(modes, 1.0, gp, gw)
         # Lowest 7 well-separated modes TE_11(c/s), TE_21(c/s), TE_01, TE_31(c/s)
