@@ -350,6 +350,197 @@ class LShapeDomain2D(Domain2D):
         return np.vstack(pts_all), np.vstack(vecs_all)
 
 
+class StarfishDomain2D(Domain2D):
+    """
+    Smooth concave--convex starfish domain bounded in polar coordinates by:
+        r_b(theta) = r0 * (1 + amplitude * cos(n_lobes * theta))
+    """
+
+    def __init__(
+        self,
+        r0: float = 1.0,
+        amplitude: float = 0.25,
+        n_lobes: int = 5,
+        n_sdf_samples: int = 4096,
+    ):
+        if r0 <= 0.0:
+            raise ValueError("r0 must be positive.")
+        if not (0.0 <= amplitude < 1.0):
+            raise ValueError("amplitude must lie in [0, 1).")
+        if n_lobes < 1:
+            raise ValueError("n_lobes must be >= 1.")
+        self.r0 = float(r0)
+        self.amplitude = float(amplitude)
+        self.n_lobes = int(n_lobes)
+        self.n_sdf_samples = int(n_sdf_samples)
+
+        theta = np.linspace(0.0, 2.0 * math.pi, self.n_sdf_samples, endpoint=False)
+        rb = self.boundary_radius(theta)
+        self._bpoly = np.column_stack([rb * np.cos(theta), rb * np.sin(theta)])
+        self._btree = cKDTree(self._bpoly)
+
+    def boundary_radius(self, theta: np.ndarray) -> np.ndarray:
+        return self.r0 * (1.0 + self.amplitude * np.cos(self.n_lobes * theta))
+
+    def boundary_dr(self, theta: np.ndarray) -> np.ndarray:
+        return -self.r0 * self.amplitude * self.n_lobes * np.sin(self.n_lobes * theta)
+
+    @property
+    def area(self) -> float:
+        return math.pi * (self.r0 ** 2) * (1.0 + 0.5 * self.amplitude ** 2)
+
+    @property
+    def bbox(self) -> Tuple[float, float, float, float]:
+        r_max = self.r0 * (1.0 + self.amplitude)
+        return (-r_max, r_max, -r_max, r_max)
+
+    def signed_distance(self, pts: np.ndarray) -> np.ndarray:
+        p = np.atleast_2d(np.asarray(pts, dtype=float))
+        dist, _ = self._btree.query(p)
+        r = np.hypot(p[:, 0], p[:, 1])
+        theta = np.arctan2(p[:, 1], p[:, 0])
+        rb = self.boundary_radius(theta)
+        sdf = np.where(r <= rb, -dist, dist)
+        sdf = np.where(dist <= 1e-14, 0.0, sdf)
+        return sdf if np.ndim(pts) == 2 else sdf[0]
+
+    def boundary_nodes(
+        self, h: float, h_func: Optional[SpacingFunc] = None
+    ) -> Tuple[np.ndarray, np.ndarray]:
+        """
+        Discretize the starfish curve using cumulative inverse-spacing
+        arc-length integration and exact analytical unit tangents.
+        """
+        n_fine = max(self.n_sdf_samples, 2048)
+        th_fine = np.linspace(0.0, 2.0 * math.pi, n_fine + 1, endpoint=True)
+        rb = self.boundary_radius(th_fine)
+        dr = self.boundary_dr(th_fine)
+        speed = np.hypot(rb, dr)
+        dth = 2.0 * math.pi / n_fine
+        ds = 0.5 * (speed[:-1] + speed[1:]) * dth
+
+        if h_func is None:
+            weights = ds / max(float(h), 1e-12)
+        else:
+            th_mid = 0.5 * (th_fine[:-1] + th_fine[1:])
+            rm = self.boundary_radius(th_mid)
+            xm = rm * np.cos(th_mid)
+            ym = rm * np.sin(th_mid)
+            hs = np.array([max(float(h_func(np.array([x, y]))), 1e-12) for x, y in zip(xm, ym)])
+            weights = ds / hs
+
+        cdf = np.concatenate([[0.0], np.cumsum(weights)])
+        total_w = float(cdf[-1])
+        n_nodes = max(12, int(round(total_w)))
+        targets = (np.arange(n_nodes, dtype=float) + 0.5) * (total_w / n_nodes)
+        thetas = np.interp(targets, cdf, th_fine)
+
+        r_n = self.boundary_radius(thetas)
+        dr_n = self.boundary_dr(thetas)
+        cos_t = np.cos(thetas)
+        sin_t = np.sin(thetas)
+        coords = np.column_stack([r_n * cos_t, r_n * sin_t])
+
+        tx = dr_n * cos_t - r_n * sin_t
+        ty = dr_n * sin_t + r_n * cos_t
+        norms = np.hypot(tx, ty)
+        tangents = np.column_stack([tx / norms, ty / norms])
+        return coords, tangents
+
+
+def _discretize_circle_nonuniform(
+    center: Tuple[float, float],
+    radius: float,
+    h: float,
+    ccw: bool = True,
+    h_func: Optional[SpacingFunc] = None,
+    n_fine: int = 2048,
+) -> Tuple[np.ndarray, np.ndarray]:
+    """Discretize a circle with optional variable spacing ``h_func``."""
+    cx, cy = float(center[0]), float(center[1])
+    R = float(radius)
+    th_fine = np.linspace(0.0, 2.0 * math.pi, n_fine + 1, endpoint=True)
+    dth = 2.0 * math.pi / n_fine
+    ds = R * dth
+
+    if h_func is None:
+        n_nodes = max(12, int(round(2.0 * math.pi * R / max(float(h), 1e-12))))
+        thetas = np.linspace(0.0, 2.0 * math.pi, n_nodes, endpoint=False)
+    else:
+        th_mid = 0.5 * (th_fine[:-1] + th_fine[1:])
+        xm = cx + R * np.cos(th_mid)
+        ym = cy + R * np.sin(th_mid)
+        hs = np.array([max(float(h_func(np.array([x, y]))), 1e-12) for x, y in zip(xm, ym)])
+        weights = ds / hs
+        cdf = np.concatenate([[0.0], np.cumsum(weights)])
+        total_w = float(cdf[-1])
+        n_nodes = max(12, int(round(total_w)))
+        targets = (np.arange(n_nodes, dtype=float) + 0.5) * (total_w / n_nodes)
+        thetas = np.interp(targets, cdf, th_fine)
+
+    cos_t = np.cos(thetas)
+    sin_t = np.sin(thetas)
+    coords = np.column_stack([cx + R * cos_t, cy + R * sin_t])
+    if ccw:
+        tangents = np.column_stack([-sin_t, cos_t])
+    else:
+        tangents = np.column_stack([sin_t, -cos_t])
+    return coords, tangents
+
+
+class EccentricCoaxDomain2D(Domain2D):
+    """
+    Multiply connected eccentric coaxial cable cross-section:
+        outer circle centered at (0, 0) with radius ``r_outer``,
+        minus inner circular conductor centered at (offset, 0) with radius ``r_inner``.
+    """
+
+    def __init__(
+        self,
+        r_outer: float = 1.0,
+        r_inner: float = 0.35,
+        offset: float = 0.40,
+    ):
+        if r_outer <= 0.0 or r_inner <= 0.0:
+            raise ValueError("r_outer and r_inner must be positive.")
+        if offset < 0.0:
+            raise ValueError("offset must be non-negative.")
+        if r_inner + offset >= r_outer:
+            raise ValueError("Inner conductor must lie strictly inside outer conductor (r_inner + offset < r_outer).")
+        self.r_outer = float(r_outer)
+        self.r_inner = float(r_inner)
+        self.offset = float(offset)
+
+    @property
+    def area(self) -> float:
+        return math.pi * (self.r_outer ** 2 - self.r_inner ** 2)
+
+    @property
+    def bbox(self) -> Tuple[float, float, float, float]:
+        R = self.r_outer
+        return (-R, R, -R, R)
+
+    def signed_distance(self, pts: np.ndarray) -> np.ndarray:
+        p = np.atleast_2d(np.asarray(pts, dtype=float))
+        d_out = np.hypot(p[:, 0], p[:, 1]) - self.r_outer
+        d_in = self.r_inner - np.hypot(p[:, 0] - self.offset, p[:, 1])
+        sdf = np.maximum(d_out, d_in)
+        sdf = np.where(np.abs(sdf) <= 1e-14, 0.0, sdf)
+        return sdf if np.ndim(pts) == 2 else sdf[0]
+
+    def boundary_nodes(
+        self, h: float, h_func: Optional[SpacingFunc] = None
+    ) -> Tuple[np.ndarray, np.ndarray]:
+        """Discretize outer circle (CCW) and inner conductor circle (CW)."""
+        out_c, out_t = _discretize_circle_nonuniform(
+            center=(0.0, 0.0), radius=self.r_outer, h=h, ccw=True, h_func=h_func
+        )
+        in_c, in_t = _discretize_circle_nonuniform(
+            center=(self.offset, 0.0), radius=self.r_inner, h=h, ccw=False, h_func=h_func
+        )
+        return np.vstack([out_c, in_c]), np.vstack([out_t, in_t])
+
+
 # ---------------------------------------------------------------------------
 # Director assignment & packaging helpers
 # ---------------------------------------------------------------------------
@@ -899,6 +1090,8 @@ __all__ = [
     "RectDomain2D",
     "DiskDomain2D",
     "LShapeDomain2D",
+    "StarfishDomain2D",
+    "EccentricCoaxDomain2D",
     "make_corner_spacing_func",
     "assign_interior_directors",
     "generate_cartesian_cloud",

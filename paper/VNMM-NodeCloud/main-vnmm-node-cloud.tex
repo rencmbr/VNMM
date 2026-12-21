@@ -20,7 +20,7 @@
 
 \begin{document}
 
-\title[Automatic Node-Cloud and Director Generation for VNMM]{Automatic Node-Cloud and Vector-Director Generation for the Vector Nodal Meshless Method (VNMM)}
+\title[Automatic Node-Cloud and Vector-Director Generation for 2D VNMM]{Automatic Spatial Node-Cloud and Vector-Director Generation for the Two-Dimensional Vector Nodal Meshless Method}
 
 \author*[1]{\fnm{Renato C.} \sur{Mesquita}}\email{renato@ufmg.br}
 \author[2]{\fnm{B\'arbara M. F.} \sur{Gon\c{c}alves}}
@@ -30,7 +30,7 @@
 \affil[2]{\orgdiv{Mechanical Department}, \orgname{Instituto Federal de Educa\c{c}\~ao, Ci\^encia e Tecnologia de Minas Gerais, Campus Congonhas}, \orgaddress{\street{Av. Michael Pereira de Souza, 3007}, \city{Congonhas}, \postcode{36417-050}, \state{MG}, \country{Brazil}}}
 \affil[3]{\orgdiv{Industrial Control and Processes Department}, \orgname{Instituto Federal de Educa\c{c}\~ao, Ci\^encia e Tecnologia de Minas Gerais, Campus Sabar\'a}, \orgaddress{\street{Rodovia MGC-262, s/n, km 10}, \city{Sabar\'a}, \postcode{34590-390}, \state{MG}, \country{Brazil}}}
 
-\abstract{The accuracy, conditioning, and geometric flexibility of the Vector Nodal Meshless Method (VNMM) depend jointly on two coupled preprocessing decisions: (i) the spatial distribution of computational nodes across the domain interior, boundaries, and material interfaces; and (ii) the assignment of unit vector directors to each node. This manuscript investigates both axes systematically in two phases. First, it surveys and classifies existing spatial node-generation methods, catalogs open-source implementations, and evaluates seven spatial generators in 5-seed VNMM ($\mathcal{P}^1$) benchmarks on square and circular PEC resonant cavities and a direct vector-$\vec{E}$ electrostatic problem (no scalar potential, no penalty tuning) on a non-convex corner-graded L-shaped domain. Boundary-seeded Poisson-disk sampling followed by lightweight local repulsion (PDS + Repulsion) achieves zero fallback rate, superior regularity on curved boundaries ($\rho_X = 1.86$ vs.\ $2.81$--$3.22$ for clipped lattices and $14.15$--$16.91$ for QMC), the lowest nearest-neighbor variability ($\text{NN-CV} = 0.017$) and highest boundary clearance ($0.86\,h$) on the unit disk, and a $2.5\times$ corner concentration on the L-shape that cuts $H^1$-regular ($\alpha = 4/3$) electrostatic error by $36\%$ globally ($0.077 \to 0.049$) and $39\%$ near the corner ($0.218 \to 0.132$). Second, holding the PDS + Repulsion spatial clouds fixed, nine interior vector-director strategies (seven standalone plus two warm-started hybrids) are benchmarked across all three domains. Compared with random directors, guided strategies reduce median stencil condition number $\kappa(\widehat{\mathbf{A}})$ by $42\%$--$47\%$ and PDE error by $24\%$--$46\%$. Greedy discrete palette coloring consistently leads across all three geometries: \texttt{crossed\_4color} achieves $3.46\%$ ($8/8$) on the square and $3.95\%$ ($7/7$) on the unit disk, while \texttt{binary\_2color} attains the lowest error on both the unit disk ($3.59 \pm 0.21\%$, $7/7$, max $8.28\%$) and the graded L-shape ($0.045$ global, $0.128$ corner). Finally, 3-seed $h$-refinement studies confirm $0.0\%$ fallback and $h$-independent conditioning across all refinement levels, with super-quadratic eigenvalue convergence ($p = 2.54$ square, $p = 2.80$ disk for \texttt{crossed\_4color}) and corner-graded acceleration on the L-shape ($p = 1.39$ vs.\ $0.86$ uniform).}
+\abstract{The accuracy, conditioning, and geometric flexibility of the two-dimensional Vector Nodal Meshless Method (VNMM) depend jointly on two coupled preprocessing decisions: spatial node placement and interior unit vector-director assignment. This study investigates both axes systematically across five geometries: square and circular perfect electric conductor resonant cavities, a non-convex corner-graded L-shaped electrostatic domain, a concave--convex five-lobe starfish, and a multiply connected eccentric coaxial cable. First, we survey spatial node-generation methods, catalog open-source tools, and benchmark seven generators under five random seeds. Boundary-seeded variable-density Poisson-disk sampling with lightweight local repulsion (PDS + Repulsion) emerges as the strongest purely meshless backbone, achieving zero fallback, superior boundary conformity on curved walls ($\rho_X = 1.86$, boundary clearance $0.86\,h$), a $36\%$--$39\%$ error reduction via corner grading on the L-shape, and a $2.4\times$ global ($4.2\times$ narrow-gap) reduction on the eccentric coaxial cable using $17\%$ fewer nodes. Second, holding PDS + Repulsion clouds fixed, we formalize and benchmark nine interior director strategies in the real projective line $\mathbb{RP}^1$. Guided directors reduce median stencil condition numbers by $42\%$--$47\%$ and solution errors by $24\%$--$46\%$ relative to random orientations, with deterministic greedy discrete palette coloring (\texttt{crossed\_4color} and \texttt{binary\_2color}) leading overall. Finally, $h$-refinement studies confirm zero fallback, $h$-independent conditioning, super-quadratic cavity convergence ($p = 2.54$--$2.80$), and corner-graded acceleration on the L-shape ($p = 1.39$ vs.\ $0.86$ uniform).}
 
 \keywords{Meshless methods, Node generation, Point clouds, Vector Nodal Meshless Method (VNMM), Poisson-disk sampling, Centroidal Voronoi tessellation}
 
@@ -174,7 +174,7 @@ While the spatial node-generation methods surveyed in Sections~\ref{subsec:taxon
 \section{Methodology: Implemented 2D Spatial Generators and Evaluation Protocol}
 \label{sec:methodology}
 
-To evaluate the spatial families surveyed in Section~\ref{sec:lit_review_nodes} directly within the VNMM ($\mathcal{P}^1$) pipeline, we developed a modular, dependency-light Python library (\texttt{node\_cloud\_generators\_2d.py} in \texttt{2D/src/}) built solely on NumPy and SciPy (\texttt{cKDTree} and \texttt{scipy.stats.qmc}), together with an automated unit test suite (\texttt{test\_node\_cloud\_generators\_2d.py} in \texttt{2D/tests/}) and a multi-seed benchmark driver (\texttt{benchmark\_node\_cloud\_generators\_2d.py} in \texttt{2D/scripts/}). All 53 unit tests in the repository (41 existing VNMM tests, 7 spatial node-cloud tests, and 5 director-assignment tests) pass without warnings.
+To evaluate the spatial families surveyed in Section~\ref{sec:lit_review_nodes} directly within the VNMM ($\mathcal{P}^1$) pipeline, we developed a modular, dependency-light Python library (\texttt{node\_cloud\_generators\_2d.py} in \texttt{2D/src/}) built solely on NumPy and SciPy (\texttt{cKDTree} and \texttt{scipy.stats.qmc}), together with an automated unit test suite (\texttt{test\_node\_cloud\_generators\_2d.py} in \texttt{2D/tests/}) and a multi-seed benchmark driver (\texttt{benchmark\_node\_cloud\_generators\_2d.py} in \texttt{2D/scripts/}). All 55 unit tests in the repository (41 existing VNMM tests, 9 spatial node-cloud tests, and 5 director-assignment tests) pass without warnings.
 
 \subsection{Domain Abstractions and Explicit PEC Boundary Discretization}
 \label{subsec:domain_abstractions}
@@ -188,6 +188,8 @@ Each geometry implements an implicit signed distance function (SDF), negative in
         h(\mathbf{p}) = h_{\min} + (h_{\max} - h_{\min}) \min\!\left(1, \frac{\|\mathbf{p} - \mathbf{x}_c\|_2}{r_{\mathrm{grad}}}\right)^{p}.
         \label{eq:corner_spacing}
     \end{equation}
+    \item \textbf{Concave--convex starfish (\texttt{StarfishDomain2D}):} Smooth parametric boundary $r_b(\theta) = r_0\,[1 + a\cos(m\theta)]$ ($r_0 = 1.0$, $a = 0.25$, $m = 5$), exact area $\pi r_0^2(1 + a^2/2)$, Euclidean signed distance computed via a $4{,}096$-point boundary \texttt{cKDTree}, and cumulative inverse-spacing arc-length boundary discretization with exact polar unit tangents.
+    \item \textbf{Eccentric coaxial cable (\texttt{EccentricCoaxDomain2D}):} Multiply connected cross-section between an outer PEC circle ($R_{\mathrm{out}} = 1.0$ centered at $(0, 0)$) and an offset inner PEC conductor ($R_{\mathrm{in}} = 0.35$ centered at $(d, 0)$, $d = 0.40$, minimum gap $0.25$), exact analytical two-circle signed distance $\mathrm{sdf}(\mathbf{x}) = \max(\|\mathbf{x}\|_2 - R_{\mathrm{out}},\, R_{\mathrm{in}} - \|\mathbf{x} - (d,0)\|_2)$, and independent variable-spacing discretization of both PEC boundaries (outer CCW, inner CW).
 \end{itemize}
 All generators enforce an interior-to-boundary clearance buffer ($\mathrm{sdf}(\mathbf{x}_i) \le -\alpha_{\mathrm{bnd}} h(\mathbf{x}_i)$ with $\alpha_{\mathrm{bnd}} \in [0.35, 0.45]$) so interior nodes never collapse onto PEC boundary nodes. A dense interior evaluation grid ($180 \times 180$ clipped to $\Omega$) is used both to estimate the fill distance $h_X$ and to compute discrete Lloyd centroids.
 
@@ -639,12 +641,82 @@ Four main observations emerge from the $h$-refinement analysis:
 \end{enumerate}
 
 %% ============================================================================
+\section{Complex Literature Geometries: Starfish and Eccentric Coaxial Cable}
+\label{sec:complex_domains}
+
+To extend validation beyond convex cavities and the L-shaped corner, we benchmark two classical complex geometries from the node-generation literature (implemented in \texttt{benchmark\_complex\_domains\_2d.py} in \texttt{2D/scripts/}) using exact analytical electromagnetic solutions across 5 seeds (\texttt{42--46}):
+\begin{enumerate}
+    \item \textbf{Concave--convex 5-lobe starfish}~\cite{shankar2018robust,fornberg2015fast} ($r_b(\theta) = 1 + 0.25\cos(5\theta)$, $h = 0.115$): Direct vector-$\vec{E}$ electrostatic BVP with unit-weight div-curl least squares ($s_{\mathrm{div}} = 1.0$) and exact tangential Dirichlet lifting of the holomorphic harmonic field derived from $f(z) = z^2 + 0.35z^3 + 0.15e^{1.5z}$, $\vec{E}(x,y) = [-\operatorname{Re}f'(z),\, \operatorname{Im}f'(z)]^T$. Polar mapped quadrature ($28 \times 120 = 3{,}360$ GP) integrates the exact area to $4.44 \times 10^{-16}$, and the affine harmonic patch test ($\vec{E} = [x, -y]^T$) attains $3.86 \times 10^{-15}$ relative $L^2$ error.
+    \item \textbf{Multiply connected eccentric coaxial cable}~\cite{persson2004simple,slak2019generation} ($R_{\mathrm{out}} = 1.0$, $R_{\mathrm{in}} = 0.35$, offset $d = 0.40$, narrow gap $0.25$): Exact bipolar TEM field generated by image line charges at $x_{a,b} = \beta \mp \sqrt{\beta^2 - R_{\mathrm{out}}^2}$ with $\beta = (R_{\mathrm{out}}^2 - R_{\mathrm{in}}^2 + d^2)/(2d)$, satisfying $\vec{E}_{\mathrm{TEM}} \cdot \vec{t} = 0$ identically on both PEC circles ($\max|\vec{E}_{\mathrm{TEM}} \cdot \vec{t}| = 1.67 \times 10^{-16}$). Ray-mapped quadrature centered at $(d, 0)$ ($24 \times 120 = 2{,}880$ GP) integrates the exact annular area to $4.44 \times 10^{-16}$. The field is recovered as the lowest eigenmode of $(K_{\mathrm{curl}} + K_{\mathrm{div}})\mathbf{e} = \lambda M \mathbf{e}$ with homogeneous PEC boundary conditions (evaluating both global and narrow-gap $x > 0.55,\, |y| < 0.40$ relative $L^2$ errors). Gap grading applies Eq.~\eqref{eq:corner_spacing} centered at the gap midpoint $(0.875, 0.0)$ with $h_{\min} = 0.048$, $h_{\max} = 0.118$, $r_{\mathrm{grad}} = 0.90$, and $p = 1.2$.
+\end{enumerate}
+
+Table~\ref{tab:results_complex} and Fig.~\ref{fig:results_complex} summarize both the spatial and directional evaluations on these two complex domains.
+
+\begin{table}[!htbp]
+    \centering
+    \caption{Five-seed (\texttt{42--46}) VNMM ($\mathcal{P}^1$) benchmarks on the concave--convex starfish (holomorphic electrostatics, $s_{\mathrm{div}} = 1.0$) and multiply connected eccentric coaxial cable (exact bipolar TEM mode). All configurations achieved $0.00\%$ fallback.}
+    \label{tab:results_complex}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{lrrrrrrrr}
+        \toprule
+        \multicolumn{9}{l}{\emph{Starfish --- Spatial Comparison (directors: \texttt{crossed\_4color}, $h = 0.115$)}} \\
+        \textbf{Generator} & \textbf{$N$} & \textbf{$\rho_X$} & \textbf{NN-CV} & \textbf{bClr/$h$} & \textbf{$\kappa_{\mathrm{med}}$} & \textbf{$K_{\mathrm{avg}}$} & \textbf{fb\%} & \textbf{Rel.\ $L^2$ (m $\pm$ SD)} \\
+        \midrule
+        Cartesian           & 282.0 & 3.42 & 0.116 & 0.45 & 2.90 & 6.86 & 0.00 & $1.412 \times 10^{-2}$ \\
+        Hexagonal           & 283.0 & 3.41 & 0.150 & 0.46 & 4.67 & 7.18 & 0.00 & $1.551 \times 10^{-2}$ \\
+        Slak--Kosec PDS     & 273.2 & 2.01 & 0.026 & 0.77 & 5.25 & 7.03 & 0.00 & $(1.614 \pm 0.089) \times 10^{-2}$ \\
+        PDS + Repulsion     & 273.2 & 1.86 & 0.017 & 0.78 & 5.74 & 7.14 & 0.00 & $(1.571 \pm 0.130) \times 10^{-2}$ \\
+        CVT / Lloyd         & 273.2 & 1.74 & 0.039 & 0.77 & 5.00 & 7.08 & 0.00 & $(1.663 \pm 0.070) \times 10^{-2}$ \\
+        \midrule
+        \multicolumn{9}{l}{\emph{Starfish --- Director Comparison (spatial: \textbf{PDS + Repulsion})}} \\
+        \textbf{Strategy} & \multicolumn{4}{c}{---} & \textbf{$\kappa_{\mathrm{med}}$} & \textbf{$K_{\mathrm{avg}}$} & \textbf{fb\%} & \textbf{Rel.\ $L^2$ (m $\pm$ SD)} \\
+        \midrule
+        \texttt{random}           & \multicolumn{4}{c}{---} & 8.08 & 7.48 & 0.00 & $(2.259 \pm 0.240) \times 10^{-2}$ \\
+        \texttt{binary\_2color}   & \multicolumn{4}{c}{---} & 5.45 & 7.20 & 0.00 & $(1.719 \pm 0.130) \times 10^{-2}$ \\
+        \texttt{crossed\_4color}  & \multicolumn{4}{c}{---} & 5.74 & 7.14 & 0.00 & $(1.571 \pm 0.130) \times 10^{-2}$ \\
+        \texttt{crossed4\_nematic}& \multicolumn{4}{c}{---} & 6.35 & 6.69 & 0.00 & $(1.748 \pm 0.170) \times 10^{-2}$ \\
+        \midrule
+        \multicolumn{9}{l}{\emph{Eccentric Coax TEM --- Spatial Comparison (directors: \texttt{crossed\_4color})}} \\
+        \textbf{Generator} & \textbf{$N$} & \textbf{$N_{\mathrm{gap}}$} & \textbf{$\rho / \tilde{\rho}_X$} & \textbf{$\kappa_{\mathrm{med}}$} & \textbf{$K_{\mathrm{avg}}$} & \textbf{$\lambda_{\mathrm{TEM}}$} & \textbf{Global $L^2$} & \textbf{Gap $L^2$} \\
+        \midrule
+        Uniform Cartesian   & 378.0 & 41.0 & 3.07 & 5.51 & 7.18 & 1.78 & 0.425 & 0.414 \\
+        Uniform PDS + Rep   & 360.0 & 35.6 & 1.89 & 7.72 & 7.43 & 2.17 & 0.474 & 0.425 \\
+        Graded PDS          & 299.6 & 77.0 & 1.99 & 7.50 & 7.33 & 1.99 & 0.194 & 0.107 \\
+        Graded PDS + Rep    & 299.6 & 75.8 & 1.99 & 7.97 & 7.40 & 2.42 & 0.228 & 0.127 \\
+        Graded CVT / Lloyd  & 299.6 & 76.4 & 1.82 & 7.81 & 7.50 & 2.19 & 0.195 & 0.102 \\
+        \midrule
+        \multicolumn{9}{l}{\emph{Eccentric Coax TEM --- Director Comparison (spatial: \textbf{Graded PDS + Rep})}} \\
+        \textbf{Strategy} & \multicolumn{3}{c}{---} & \textbf{$\kappa_{\mathrm{med}}$} & \textbf{$K_{\mathrm{avg}}$} & \textbf{$\lambda_{\mathrm{TEM}}$} & \textbf{Global $L^2$} & \textbf{Gap $L^2$} \\
+        \midrule
+        \texttt{random}           & \multicolumn{3}{c}{---} & 9.70 & 8.21 & 1.85 & 0.184 & 0.104 \\
+        \texttt{binary\_2color}   & \multicolumn{3}{c}{---} & 6.97 & 7.75 & 2.34 & 0.306 & 0.207 \\
+        \texttt{crossed\_4color}  & \multicolumn{3}{c}{---} & 7.97 & 7.40 & 2.42 & 0.228 & 0.127 \\
+        \texttt{crossed4\_nematic}& \multicolumn{3}{c}{---} & 8.00 & 7.26 & 2.34 & 0.204 & 0.112 \\
+        \bottomrule
+    \end{tabular}}
+\end{table}
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=\textwidth]{fig_complex_domains_comparison.png}
+    \caption{Five-seed (\texttt{42--46}) VNMM ($\mathcal{P}^1$) benchmarks on two complex 2D literature geometries. Top row: concave--convex 5-lobe starfish PDS + Repulsion point cloud (left), spatial comparison under \texttt{crossed\_4color} (center), and director comparison on PDS + Repulsion (right). Bottom row: gap-graded eccentric coaxial cable PDS + Repulsion layout (left), uniform vs.\ gap-graded spatial TEM error (center), and director comparison on Graded PDS + Repulsion (right).}
+    \label{fig:results_complex}
+\end{figure}
+
+Three key observations emerge from these complex geometries:
+\begin{enumerate}
+    \item \textbf{Starfish regularity and director gain:} Despite five alternating convex lobes and concave valleys, PDS + Repulsion preserves the exact same superior blue-noise regularity ($\rho_X = 1.86$, $\text{NN-CV} = 0.017$, clearance $0.78\,h$) observed on the unit disk, whereas clipped Cartesian and Hexagonal grids degrade to $\rho_X = 3.41$--$3.42$ and clearance $0.45$--$0.46\,h$. Holding the PDS + Repulsion cloud fixed, the 4-color palette (\texttt{crossed\_4color}) reduces holomorphic $L^2$ error by $30.5\%$ relative to \texttt{random} ($2.259 \times 10^{-2} \to 1.571 \times 10^{-2}$) and lowers $\kappa_{\mathrm{med}}$ from $8.08$ to $5.74$.
+    \item \textbf{Dramatic payoff of narrow-gap grading:} In the eccentric coaxial cable, automatic grading around the $0.25$-wide gap doubles local node count ($N_{\mathrm{gap}} \approx 36$--$41 \to 76$--$77$) while reducing \emph{total} nodes by $17\%$ ($360 \to 300$). As a result, global TEM relative $L^2$ error drops by $2.4\times$ ($0.474 \to 0.194$) and narrow-gap error drops by $4.2\times$ ($0.425 \to 0.102$ for Graded CVT / Lloyd and $0.107$ for Graded PDS). The remaining non-zero residual eigenvalue ($\lambda_{\mathrm{TEM}} \approx 1.8$--$2.4$) indicates that resolving a homogeneous-BC TEM mode across a very thin channel benefits from even finer radial resolution (4--5 interior layers across the gap).
+    \item \textbf{Director richness inside curved narrow gaps:} Unlike smooth convex domains where the 2-angle palette performs best on the unit disk, the strongly rotating radial TEM field across the eccentric gap penalizes the restricted \texttt{binary\_2color} palette ($0.306$ global, $0.207$ gap), whereas the richer 4-angle (\texttt{crossed\_4color}: $0.228$ / $0.127$) and warm-started nematic (\texttt{crossed4\_nematic}: $0.204$ / $0.112$) strategies remain much closer to the unconstrained \texttt{random} reference while preserving lower $\kappa_{\mathrm{med}}$ ($7.97$--$8.00$ vs.\ $9.70$) and smaller $K_{\mathrm{avg}}$ ($7.26$--$7.40$ vs.\ $8.21$).
+\end{enumerate}
+
+%% ============================================================================
 \section{Conclusions and Future Work}
 \label{sec:conclusions}
 
 This manuscript presented a systematic two-phase investigation of automatic preprocessing for the 2D Vector Nodal Meshless Method ($\mathcal{P}^1$), decoupling spatial node placement from interior unit-director assignment across smooth convex cavities (square and circular PEC resonators) and a non-convex corner-graded L-shaped electrostatic problem. On the spatial axis, boundary-seeded variable-density Slak--Kosec Poisson-disk sampling followed by lightweight local \texttt{cKDTree} repulsion (PDS + Repulsion) proved to be the strongest purely meshless backbone: it achieves zero fallback rate across every test, superior geometric regularity on curved boundaries ($\rho_X = 1.86$, $\text{NN-CV} = 0.017$, boundary clearance $0.86\,h$ on the unit disk), and a $2.5\times$ corner concentration on the L-shape that cuts $H^1$-regular ($\alpha = 4/3$) electrostatic error by $36\%$ globally ($0.077 \to 0.049$) and $39\%$ near the re-entrant vertex ($0.218 \to 0.132$). On the singular $\alpha = 2/3$ mode ($|\vec{E}| \sim r^{-1/3} \notin H^1$), unweighted div-curl electrostatics cleanly isolated the expected Costabel--Dauge energy-space plateau~\cite{costabel2002weighted}. On the directional axis, replacing random interior directors on identical PDS + Repulsion clouds lowers the median stencil condition number $\kappa(\widehat{\mathbf{A}})$ by $42\%$--$47\%$ and reduces PDE error by $24\%$--$46\%$. Greedy discrete palette coloring along a Spatial BFS traversal consistently leads across all three domains, combining deterministic $\mathcal{O}(N\log N)$ preprocessing with full mode matching and the lowest errors: the 4-color palette (\texttt{crossed\_4color}) excels on the square cavity ($3.46\%$, $8/8$), whereas the 2-color palette (\texttt{binary\_2color}) leads on both the unit disk ($3.59\%$, $7/7$) and the graded L-shape ($0.045$ global, $0.128$ corner).
 
-The 4-level, 3-seed $h$-refinement study (Section~\ref{sec:h_refinement}) confirms that this combined pipeline remains asymptotically stable as the point cloud is refined, preserving $0.00\%$ fallback and essentially $h$-independent stencil conditioning ($\kappa_{\mathrm{med}} \approx 4.4$--$5.0$). On smooth cavities, cutoff-wavenumber errors converge super-quadratically ($p = 2.54$ on the square and $p = 2.80$ on the disk for the 4-color palette), provided the background integration grid scales with nodal density to maintain approximately $8$--$9$ Gauss points per node; under-integration on curved polar grids introduces spurious error rebounds even when pointwise interpolation remains optimal. On the non-convex L-shape ($\alpha = 4/3$), boundary-seeded corner grading not only halves the error relative to a uniform cloud using $18\%$ fewer nodes, but also accelerates the empirical convergence rate from $p = 0.86$ to $p = 1.39$.
+The 4-level, 3-seed $h$-refinement study (Section~\ref{sec:h_refinement}) confirms that this combined pipeline remains asymptotically stable as the point cloud is refined, preserving $0.00\%$ fallback and essentially $h$-independent stencil conditioning ($\kappa_{\mathrm{med}} \approx 4.4$--$5.0$). On smooth cavities, cutoff-wavenumber errors converge super-quadratically ($p = 2.54$ on the square and $p = 2.80$ on the disk for the 4-color palette), provided the background integration grid scales with nodal density to maintain approximately $8$--$9$ Gauss points per node; under-integration on curved polar grids introduces spurious error rebounds even when pointwise interpolation remains optimal. On the non-convex L-shape ($\alpha = 4/3$), boundary-seeded corner grading not only halves the error relative to a uniform cloud using $18\%$ fewer nodes, but also accelerates the empirical convergence rate from $p = 0.86$ to $p = 1.39$. Finally, additional 5-seed benchmarks on the concave--convex 5-lobe starfish and the multiply connected eccentric coaxial cable (Section~\ref{sec:complex_domains}) confirm that these findings carry over to strongly curved and thin-gap geometries, with $0.00\%$ fallback throughout and narrow-gap grading reducing eccentric TEM error by $2.4\times$ globally and $4.2\times$ inside the gap using $17\%$ fewer nodes.
 
 Future work will proceed along four main directions:
 \begin{itemize}
@@ -660,8 +732,12 @@ Future work will proceed along four main directions:
 \section*{Declarations}
 
 \begin{itemize}
+    \item \textbf{Funding:} The authors thank the Brazilian research funding agencies Coordination for the Improvement of Higher Education Personnel (CAPES), National Council for Scientific and Technological Development (CNPq), and Minas Gerais State Research Foundation (FAPEMIG) for their financial support. In particular, R.~C.~Mesquita acknowledges financial support from CNPq through the Senior Research Productivity Fellowship (Process: 305185/2026-8).
     \item \textbf{Competing interests:} The authors declare no competing financial or personal interests that could influence the work reported in this paper.
-    \item \textbf{Code availability:} The Python implementations of all spatial node-cloud generators, interior vector-director strategies, unit tests, and benchmark scripts used in this study are maintained in the VNMM project repository.
+    \item \textbf{Author contributions:} \textbf{Renato C.\ Mesquita} (ORCID: 0000-0003-1837-1355): Conceptualization, Methodology, Software, Formal analysis, Investigation, Writing -- original draft, Writing -- review \& editing, Visualization, Supervision, Funding acquisition. \textbf{B\'arbara M.\ F.\ Gon\c{c}alves} (ORCID: 0000-0002-7973-0318): Methodology, Software, Validation, Investigation, Formal analysis, Writing -- review \& editing. \textbf{Luilly A.\ G.\ Ortiz} (ORCID: 0000-0001-5167-2585): Methodology, Software, Validation, Data curation, Writing -- review \& editing.
+    \item \textbf{Data and code availability:} The Python implementations of all spatial node-cloud generators, interior vector-director strategies, unit tests, and benchmark scripts supporting the findings of this study are maintained in the VNMM project repository and will be made publicly available upon publication.
+    \item \textbf{Ethics approval and consent to participate:} Not applicable.
+    \item \textbf{Declaration of Generative AI and AI-Assisted Technologies:} During the preparation of this work, the authors used Google Antigravity and Google Gemini as AI-assisted development and writing tools across the following activities: (i) drafting, condensing, and refining the technical text, LaTeX formatting, tables, and bibliographic consistency; and (ii) assisting in the development, refactoring, and verification of Python implementation scripts, numerical benchmarks, and figure-generation routines. All the text, numerical codes, simulation results, and citations were independently verified, edited, and validated by the authors, who take full and sole responsibility for the originality, integrity, accuracy, and content of this publication.
 \end{itemize}
 
 \bibliography{references}

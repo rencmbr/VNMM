@@ -18,8 +18,10 @@ for p in [DIR_2D, ROOT_DIR, SCRIPTS_DIR]:
 
 from src.node_cloud_generators_2d import (
     DiskDomain2D,
+    EccentricCoaxDomain2D,
     LShapeDomain2D,
     RectDomain2D,
+    StarfishDomain2D,
     compute_geometric_metrics,
     generate_cartesian_cloud,
     generate_cvt_lloyd_cloud,
@@ -215,6 +217,51 @@ class TestNodeCloudGenerators2D(unittest.TestCase):
                 m = compute_geometric_metrics(coords, is_boundary, dom, h_target=h_max, h_func=h_func, eval_grid_n=120)
                 self.assertTrue(np.isfinite(m["rho_local"]))
                 self.assertGreater(m["q_sep"], 0.0)
+
+    def test_starfish_domain_and_pds_repulsion(self):
+        dom = StarfishDomain2D(r0=1.0, amplitude=0.25, n_lobes=5)
+        expected_area = np.pi * (1.0 + 0.5 * 0.25 ** 2)
+        self.assertAlmostEqual(dom.area, expected_area, places=12)
+        self.assertLess(dom.signed_distance(np.array([0.0, 0.0])), -0.7)
+        self.assertGreater(dom.signed_distance(np.array([1.5, 0.0])), 0.2)
+
+        b_coords, b_vecs = dom.boundary_nodes(h=0.14)
+        np.testing.assert_allclose(dom.signed_distance(b_coords), 0.0, atol=2e-3)
+        np.testing.assert_allclose(np.linalg.norm(b_vecs, axis=1), 1.0, atol=1e-12)
+        # Verify tangency against exact polar derivative
+        th = np.arctan2(b_coords[:, 1], b_coords[:, 0])
+        r = dom.boundary_radius(th)
+        dr = dom.boundary_dr(th)
+        tx = dr * np.cos(th) - r * np.sin(th)
+        ty = dr * np.sin(th) + r * np.cos(th)
+        t_exact = np.column_stack([tx, ty]) / np.hypot(tx, ty)[:, None]
+        np.testing.assert_allclose(np.abs(np.sum(b_vecs * t_exact, axis=1)), 1.0, atol=1e-10)
+
+        coords, vecs, is_b = generate_pds_repulsion_cloud(dom, h=0.14, n_relax=8, seed=42)
+        self.assertTrue(np.all(dom.signed_distance(coords[~is_b]) < 0.0))
+        np.testing.assert_allclose(np.linalg.norm(vecs, axis=1), 1.0, atol=1e-12)
+        m = compute_geometric_metrics(coords, is_b, dom, h_target=0.14, eval_grid_n=120)
+        self.assertGreater(m["min_int_to_bnd_over_h"], 0.25)
+
+    def test_eccentric_coax_domain_and_graded_pds(self):
+        dom = EccentricCoaxDomain2D(r_outer=1.0, r_inner=0.35, offset=0.40)
+        self.assertAlmostEqual(dom.area, np.pi * (1.0 ** 2 - 0.35 ** 2), places=12)
+        # Inside inner conductor is outside the domain (sdf > 0)
+        self.assertGreater(dom.signed_distance(np.array([0.40, 0.0])), 0.3)
+        # Narrow gap midpoint (x=0.875, y=0) is inside the domain (sdf = -0.125)
+        self.assertAlmostEqual(dom.signed_distance(np.array([0.875, 0.0])), -0.125, places=12)
+        with self.assertRaises(ValueError):
+            EccentricCoaxDomain2D(r_outer=1.0, r_inner=0.5, offset=0.55)
+
+        h_func = make_corner_spacing_func(corner=(0.875, 0.0), h_min=0.055, h_max=0.13, r_grad=0.90, power=1.2)
+        coords, vecs, is_b = generate_pds_repulsion_cloud(dom, h=0.13, h_func=h_func, n_relax=8, seed=42)
+        np.testing.assert_allclose(dom.signed_distance(coords[is_b]), 0.0, atol=1e-12)
+        self.assertTrue(np.all(dom.signed_distance(coords[~is_b]) < 0.0))
+        np.testing.assert_allclose(np.linalg.norm(vecs, axis=1), 1.0, atol=1e-12)
+        # Higher node density inside narrow gap (x > 0.55, |y| < 0.40) than opposite side (x < -0.55)
+        n_gap = int(np.sum((coords[:, 0] > 0.55) & (np.abs(coords[:, 1]) < 0.40)))
+        n_opp = int(np.sum((coords[:, 0] < -0.55) & (np.abs(coords[:, 1]) < 0.40)))
+        self.assertGreater(n_gap, n_opp)
 
 
 if __name__ == "__main__":
