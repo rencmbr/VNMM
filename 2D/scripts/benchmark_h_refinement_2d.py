@@ -495,7 +495,7 @@ def plot_convergence(rect_data: Dict, disk_data: Dict, lshape_data: Dict, out_pa
     ax.legend(fontsize=7.5, loc="lower right")
 
     plt.tight_layout()
-    fig.savefig(out_path, dpi=180)
+    fig.savefig(out_path, dpi=300)
     plt.close(fig)
 
 

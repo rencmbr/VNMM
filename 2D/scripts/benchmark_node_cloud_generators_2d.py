@@ -363,7 +363,7 @@ def _plot_comparison(results: List[Dict], domain, domain_kind: str, n_seeds: int
         ax.set_ylim(0, ymax_b * 1.14)
 
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
-    fig.savefig(out_path, dpi=180)
+    fig.savefig(out_path, dpi=300)
     plt.close(fig)
 
 

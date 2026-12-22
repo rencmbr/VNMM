@@ -357,7 +357,7 @@ def _plot_lshape_results(results: List[Dict], domain: LShapeDomain2D, n_seeds: i
         ax.set_ylim(0, ymax * 1.14)
 
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
-    fig.savefig(out_path, dpi=180)
+    fig.savefig(out_path, dpi=300)
     plt.close(fig)
 
 
