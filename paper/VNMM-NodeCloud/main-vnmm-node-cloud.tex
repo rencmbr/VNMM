@@ -430,23 +430,36 @@ Section~\ref{sec:phase2_directors} fixes this spatial backbone and evaluates nin
 \section{Phase 2: Interior Vector-Director Assignment Strategies}
 \label{sec:phase2_directors}
 
+Sections~\ref{sec:methodology} and~\ref{sec:preliminary_results} isolated the first preprocessing axis of Section~\ref{sec:introduction} under uniformly random interior directors and established boundary-seeded \textbf{PDS + Repulsion} as the strongest purely meshless spatial backbone. Even on geometrically regular clouds, however, random orientations leave elevated stencil condition numbers ($\kappa_{\mathrm{med}} \approx 8.1$--$8.7$) and noticeable PDE errors, directly illustrating the open gap identified in Section~\ref{subsec:open_gap}. Addressing the second coupled axis of Eq.~\eqref{eq:vnmm_overview_ahat}, this section fixes the spatial backbone and investigates systematic interior vector-director assignment. Below, we establish the projective $\mathbb{RP}^1$ formulation and nematic structure tensor (Section~\ref{subsec:director_theory}), formalize nine assignment algorithms (Section~\ref{subsec:director_strategies}), benchmark them across all three domains (Section~\ref{subsec:director_results}), and cross-validate all spatial generators under the leading guided director strategy (Section~\ref{subsec:spatial_guided_crossval}).
+
 \subsection{Projective Symmetry, Stencil Conditioning, and Nematic Tensor}
 \label{subsec:director_theory}
 
-Flipping a nodal director ($\vec{t}_i \mapsto -\vec{t}_i$) merely negates $e_i = \vec{E}(\mathbf{x}_i)\cdot\vec{t}_i$ without altering the approximation space. Nodal orientations therefore live on the real projective line $\mathbb{RP}^1$ (angles modulo $\pi$), sharing the head--tail symmetry of nematic liquid crystals and 2-RoSy directional fields~\cite{degennes1993physics,vaxman2016directional}. While boundary and interface nodes must keep exact tangential directors $\vec{t}_i \parallel \partial\Omega$ (or $\Gamma_{\mathrm{int}}$), interior directors are free design variables whose local angular diversity directly governs the dimensionless placement matrix $\widehat{\mathbf{A}}$ (Eq.~\eqref{eq:vnmm_overview_ahat}). Parallel neighboring directors, unbalanced two-direction stencils, or concurrent radial orientations degrade $|\det(\widehat{\mathbf{A}})|$, elevate $\kappa(\widehat{\mathbf{A}})$, and force $k$-d tree support expansion.
+Flipping a nodal director ($\vec{t}_i \mapsto -\vec{t}_i$) merely negates $e_i = \vec{E}(\mathbf{x}_i)\cdot\vec{t}_i$ without altering the approximation space. Nodal orientations therefore live on the real projective line $\mathbb{RP}^1$ (angles modulo $\pi$), sharing the head--tail symmetry of nematic liquid crystals and 2-RoSy directional fields~\cite{degennes1993physics,vaxman2016directional}. In liquid-crystal physics, a \emph{nematic} phase consists of rod-like molecules that possess an orientational axis without head--tail polarity, so $+\vec{t}$ and $-\vec{t}$ represent the exact same physical state. VNMM nodal directors obey this identical unsigned symmetry and behave as headless axes rather than oriented arrows. While boundary and interface nodes must keep exact tangential directors $\vec{t}_i \parallel \partial\Omega$ (or $\Gamma_{\mathrm{int}}$), interior directors are free design variables whose local angular diversity directly governs the dimensionless placement matrix $\widehat{\mathbf{A}}$ (Eq.~\eqref{eq:vnmm_overview_ahat}). Parallel neighboring directors, unbalanced two-direction stencils, or concurrent radial orientations degrade $|\det(\widehat{\mathbf{A}})|$, elevate $\kappa(\widehat{\mathbf{A}})$, and force $k$-d tree support expansion~\cite{stable_vnmm2d_2026}.
 
-To quantify local angular diversity around each interior node $i$ and its $k = 6$ nearest neighbors $\mathcal{N}_k(i)$ (including fixed boundary nodes), we introduce the symmetric $2 \times 2$ nematic structure tensor
+Because $+\vec{t}_j$ and $-\vec{t}_j$ are equivalent, naive vector averaging fails because antiparallel neighbors cancel even though they are parallel. To quantify local alignment around each interior node $i$ and its $k = 6$ nearest neighbors $\mathcal{N}_k(i)$ (including fixed boundary nodes) in a sign-invariant way, consider the distance-weighted parallel overlap energy
 \begin{equation}
-    \mathbf{S}_i = \sum_{j \in \mathcal{N}_k(i)} w_{ij}\, \vec{t}_j \vec{t}_j^T,
-    \qquad w_{ij} = \frac{1}{\max(d_{ij}^2, 10^{-12})}.
+    \begin{aligned}
+        U_i(\vec{t}_i) &= \sum_{j \in \mathcal{N}_k(i)} w_{ij}\,(\vec{t}_i \cdot \vec{t}_j)^2
+        = \vec{t}_i^T \!\left(\sum_{j \in \mathcal{N}_k(i)} w_{ij}\, \vec{t}_j \vec{t}_j^T\right)\! \vec{t}_i
+        = \vec{t}_i^T \mathbf{S}_i \vec{t}_i, \\
+        w_{ij} &= \frac{1}{\max(d_{ij}^2, 10^{-12})},
+    \end{aligned}
     \label{eq:nematic_tensor}
 \end{equation}
-Minimizing the distance-weighted parallel overlap energy $\sum_{j \in \mathcal{N}_k(i)} w_{ij}(\vec{t}_i \cdot \vec{t}_j)^2 = \vec{t}_i^T \mathbf{S}_i \vec{t}_i$ over $\|\vec{t}_i\|_2 = 1$ admits an exact closed-form solution: set $\vec{t}_i$ to the unit eigenvector corresponding to the \emph{smallest} eigenvalue of $\mathbf{S}_i$,
+which defines the symmetric positive semi-definite $2 \times 2$ nematic structure tensor $\mathbf{S}_i = \sum_{j \in \mathcal{N}_k(i)} w_{ij}\, \vec{t}_j \vec{t}_j^T$. Whereas standard nematic liquid crystals favor parallel alignment (maximizing $U_i$), VNMM conditioning requires the opposite---an \emph{antiferromagnetic} (repulsive) interaction that minimizes $U_i(\vec{t}_i)$ over $\|\vec{t}_i\|_2 = 1$ to drive neighboring directors as close to mutually orthogonal as possible.
+
+Writing $\vec{t}_i = [\cos\theta, \sin\theta]^T$ and applying double-angle identities expands $U_i(\vec{t}_i) = \vec{t}_i^T \mathbf{S}_i \vec{t}_i$ (the Rayleigh quotient of $\mathbf{S}_i$ for $\|\vec{t}_i\|_2 = 1$) as
 \begin{equation}
-    \theta_{\min} = \frac{1}{2}\operatorname{atan2}(2 S_{i,01},\, S_{i,00} - S_{i,11}) + \frac{\pi}{2}.
+    \vec{t}_i^T \mathbf{S}_i \vec{t}_i = \frac{S_{i,xx} + S_{i,yy}}{2} + \frac{S_{i,xx} - S_{i,yy}}{2}\cos(2\theta) + S_{i,xy}\sin(2\theta),
+    \label{eq:nematic_rayleigh}
+\end{equation}
+where $S_{i,xx}, S_{i,xy}, S_{i,yy}$ are the entries of $\mathbf{S}_i$. The maximum (largest eigenvalue $\lambda_{\max}$) occurs when $(\cos 2\theta, \sin 2\theta)$ aligns with $(S_{i,xx} - S_{i,yy},\, 2 S_{i,xy})$, i.e., at $\theta_{\max} = \frac{1}{2}\operatorname{atan2}(2 S_{i,xy},\, S_{i,xx} - S_{i,yy})$. Because the eigenvectors of a real symmetric $2 \times 2$ matrix are orthogonal, the global minimizer (corresponding to the smallest eigenvalue $\lambda_{\min}$ of $\mathbf{S}_i$) is shifted by $\pi/2$:
+\begin{equation}
+    \theta_{\min} = \frac{1}{2}\operatorname{atan2}(2 S_{i,xy},\, S_{i,xx} - S_{i,yy}) + \frac{\pi}{2}.
     \label{eq:nematic_closed_form}
 \end{equation}
-Two companion diagnostic metrics summarize global angular quality across interior nodes: the mean nearest-neighbor projective overlap $\overline{|\vec{t}_i \cdot \vec{t}_j|}$ (lower is better) and the mean local isotropy $\overline{\lambda_{\min}(\mathbf{S}_i^+) / \lambda_{\max}(\mathbf{S}_i^+)} \in [0, 1]$ computed over $\mathcal{N}_k(i) \cup \{i\}$ with unit weights (higher is better).
+Two companion diagnostic metrics summarize global angular quality across interior nodes: the mean nearest-neighbor projective overlap $\overline{|\vec{t}_i \cdot \vec{t}_j|}$ (lower is better) and the mean local isotropy $\overline{\lambda_{\min}(\mathbf{S}_i^+) / \lambda_{\max}(\mathbf{S}_i^+)} \in [0, 1]$ computed over $\mathcal{N}_k(i) \cup \{i\}$ with unit weights (higher is better; $0$ indicates purely parallel local directors and $1$ indicates perfect local isotropy).
 
 \subsection{Formalization of Interior Director Assignment Algorithms}
 \label{subsec:director_strategies}
@@ -460,7 +473,7 @@ On structured Cartesian grids, alternating director patterns follow index parity
     \qquad \bar{\mathbf{x}}_{\mathrm{int}} = \frac{1}{|V_{\mathrm{int}}|} \sum_{i \in V_{\mathrm{int}}} \mathbf{x}_i,
     \label{eq:bfs_seed}
 \end{equation}
-expanding outward in concentric waves via a first-in, first-out (FIFO) queue (visiting only unvisited nodes in $V_{\mathrm{int}}$ and appending any disconnected interior components afterward in shuffled order). Constructing $G_k$ and generating $\pi$ costs $\mathcal{O}(N \log N)$. Whenever a greedy rule processes $i \in \pi$, neighbors behind the wavefront already hold assigned directors, generalizing checkerboard alternation to arbitrary point clouds.
+expanding outward in concentric waves via a first-in, first-out (FIFO) queue (visiting only unvisited nodes in $V_{\mathrm{int}}$ and appending any disconnected interior components afterward in shuffled order). Constructing $G_k$ and generating $\pi$ costs $\mathcal{O}(N \log N)$. Whenever a greedy rule processes $i \in \pi$, neighbors behind the wavefront already hold assigned directors, generalizing checkerboard alternation to arbitrary point clouds. Seeding $\pi$ from a single interior root rather than from $V_{\mathrm{bnd}}$ is critical. Inward multi-source propagation from $\partial\Omega$ induces coherent bands of parallel directors along straight walls and incompatible orientation sectors along curved walls that collide inside the domain; in 5-seed tests on the three benchmarks of Section~\ref{subsec:director_results}, boundary-seeded BFS degraded \texttt{crossed\_4color} mean error from $3.46\%$ to $5.13\%$ ($6/8$ modes) on the square, from $3.95\%$ to $6.62\%$ ($\kappa_{\mathrm{med}}: 4.94 \to 6.16$) on the unit disk, and from $0.0486$ to $0.0598$ on the graded L-shape.
 
 All nine algorithms are formalized below.
 
@@ -524,16 +537,16 @@ where $j^*(i) \in V_{\mathrm{bnd}}$ is the nearest boundary node (medial-axis fa
 \subsubsection{Antiferromagnetic Nematic Relaxation (\texttt{nematic\_relax})}
 This iterative scheme performs Gauss--Seidel coordinate descent on a global weighted nematic overlap energy modeled after the Lebwohl--Lasher quadratic interaction~\cite{degennes1993physics,lebwohl1972nematic} with an antiferromagnetic (repulsive) sign:
 \begin{equation}
-    E_{\mathrm{nem}}(\{\vec{t}_i\}) = \frac{1}{2} \sum_{i \in V_{\mathrm{int}}} \sum_{j \in \mathcal{N}_k(i)} w_{ij}\,(\vec{t}_i \cdot \vec{t}_j)^2.
+    U_{\mathrm{nem}}(\{\vec{t}_i\}) = \frac{1}{2} \sum_{i \in V_{\mathrm{int}}} \sum_{j \in \mathcal{N}_k(i)} w_{ij}\,(\vec{t}_i \cdot \vec{t}_j)^2.
     \label{eq:alg_nematic_energy}
 \end{equation}
 Starting from a random interior initialization~\eqref{eq:alg_random}, each of $N_{\mathrm{iter}} = 15$ sweeps visits $V_{\mathrm{int}}$ in a randomly permuted order. At node $i$, the algorithm forms the local $2 \times 2$ structure tensor $\mathbf{S}_i$ (Eq.~\eqref{eq:nematic_tensor}) from the current directors of $\mathcal{N}_k(i)$ and assigns the exact closed-form global minimizer of $\vec{t}_i^T \mathbf{S}_i \vec{t}_i$ over $\|\vec{t}_i\|_2 = 1$:
 \begin{equation}
-    \theta_i \leftarrow \frac{1}{2}\operatorname{atan2}(2 S_{i,01},\, S_{i,00} - S_{i,11}) + \frac{\pi}{2},
+    \theta_i \leftarrow \frac{1}{2}\operatorname{atan2}(2 S_{i,xy},\, S_{i,xx} - S_{i,yy}) + \frac{\pi}{2},
     \qquad \vec{t}_i \leftarrow \begin{bmatrix} \cos\theta_i \\ \sin\theta_i \end{bmatrix}.
     \label{eq:alg_nematic_update}
 \end{equation}
-Because each update exactly minimizes the local quadratic subproblem in $\vec{t}_i$, the scheme requires no step-size tuning and monotonically lowers $E_{\mathrm{nem}}$ toward a local equilibrium with complexity $\mathcal{O}(N\log N + N_{\mathrm{iter}} N k)$.
+Because each update exactly minimizes the local quadratic subproblem in $\vec{t}_i$, the scheme requires no step-size tuning and monotonically lowers $U_{\mathrm{nem}}$ toward a local equilibrium with complexity $\mathcal{O}(N\log N + N_{\mathrm{iter}} N k)$.
 
 \subsubsection{Local $|\det(\widehat{\mathbf{A}})|$-Maximizing Ascent (\texttt{det\_greedy})}
 Inspired by D-optimal experimental design~\cite{pukelsheim2006optimal}, this algorithm bypasses geometric angular proxies and directly optimizes the conditioning of the dimensionless VNMM placement matrix $\widehat{\mathbf{A}}$ (Eq.~\eqref{eq:vnmm_overview_ahat}). For every node $m \in V$, precompute its $6$-NN stencil $s_m = (j_{m,0}, \dots, j_{m,5})$ (centered on $m$), node-centered characteristic spacing $h_{\mathrm{local},m} = \frac{1}{6}\sum_{r=0}^{5} \|\mathbf{x}_{j_{m,r}} - \mathbf{x}_m\|_2$, and normalized offsets $(\hat{x}_{m,r}, \hat{y}_{m,r}) = (\mathbf{x}_{j_{m,r}} - \mathbf{x}_m)/h_{\mathrm{local},m}$. Build the reverse incidence list $\mathcal{S}(i) = \{m \in V : i \in s_m\}$ of all stencils containing interior node $i$.
@@ -551,11 +564,11 @@ Both hybrids replace the random initialization of the iterative optimizers with 
     \texttt{crossed4\_nematic}: &\quad \vec{t} = \mathcal{F}_{\texttt{nematic\_relax}}\!\left(X, \vec{t}_{\mathrm{bnd}};\, \vec{t}^{(0)},\, N_{\mathrm{iter}} = 8\right), \label{eq:alg_hyb_nem} \\
     \texttt{crossed4\_det\_greedy}: &\quad \vec{t} = \mathcal{F}_{\texttt{det\_greedy}}\!\left(X, \vec{t}_{\mathrm{bnd}};\, \vec{t}^{(0)},\, N_{\mathrm{sweep}} = 3\right). \label{eq:alg_hyb_det}
 \end{align}
-Table~\ref{tab:director_algorithms} summarizes the mathematical structure, asymptotic complexity, and 3D extensibility of all nine strategies.
+Table~\ref{tab:director_algorithms} summarizes the mathematical structure and asymptotic complexity of all nine strategies.
 
 \begin{table}[!htbp]
     \centering
-    \caption{Formal summary of the nine interior vector-director assignment algorithms ($\bar{d}_s \approx 6$ is the mean reverse stencil degree; $Q = 18$ candidate angles).}
+    \caption{Summary of the nine interior vector-director assignment algorithms ($\bar{d}_s \approx 6$ is the mean reverse stencil degree; $Q = 18$ candidate angles).}
     \label{tab:director_algorithms}
     \resizebox{\textwidth}{!}{%
     \begin{tabular}{lllll}
@@ -578,14 +591,14 @@ Table~\ref{tab:director_algorithms} summarizes the mathematical structure, asymp
 \subsection{Multi-Domain 5-Seed Benchmark Results}
 \label{subsec:director_results}
 
-All nine strategies were evaluated on the exact same 5-seed (\texttt{42--46}) \textbf{PDS + Repulsion} clouds across three benchmarks. These comprise the square PEC cavity ($N = 439$, target $8$ modes), the unit-disk PEC cavity ($N = 374$, target $7$ well-separated modes $\mathrm{TE}_{11}$--$\mathrm{TE}_{31}$), and the graded L-shape electrostatic problem ($N = 287$, $\alpha = 4/3$, unit-weight div-curl least squares). Excluding $\mathrm{TE}_{41}/\mathrm{TE}_{12}$ on the disk avoids near-degeneracy hybridization. Table~\ref{tab:results_directors} and Fig.~\ref{fig:results_directors} summarize the results.
+All nine interior director strategies (seven standalone and two warm-started hybrids) were evaluated on the exact same 5-seed (\texttt{42--46}) \textbf{PDS + Repulsion} clouds across three benchmarks, using $\widehat{\mathrm{Tol}} = 0.80$ and $K_{\max} = 24$ ($0.0\%$ fallback in all runs). These comprise the square PEC cavity ($N = 439$, target $8$ modes), the unit-disk PEC cavity ($N = 374$, target $7$ well-separated modes $\mathrm{TE}_{11}$--$\mathrm{TE}_{31}$), and the graded L-shape electrostatic problem ($N = 287$, $\alpha = 4/3$, unit-weight div-curl least squares). Excluding $\mathrm{TE}_{41}/\mathrm{TE}_{12}$ on the disk avoids near-degeneracy hybridization. Table~\ref{tab:results_directors} summarizes the quantitative results, while Fig.~\ref{fig:results_directors} illustrates the resulting spatial director fields on the unit-disk cloud for four representative strategies.
 
 \begin{table}[!htbp]
     \centering
-    \caption{Five-seed comparison of nine interior vector-director strategies (seven standalone and two warm-started hybrids) on identical \textbf{PDS + Repulsion} clouds ($\widehat{\mathrm{Tol}} = 0.80$, $K_{\max} = 24$, $0.0\%$ fallback in all cases). \textbf{Square} ($N=439$, M/8) and \textbf{Disk} ($N=374$, M/7) report resonant-cavity metrics; \textbf{L-Shape} ($N=287$, graded) reports solved $\alpha = 4/3$ direct electrostatic relative $L^2$ errors. Here Iso.\ denotes mean local isotropy and $|\det|_{p5}$ abbreviates $|\det(\widehat{\mathbf{A}})|_{p5}$.}
+    \caption{Five-seed comparison of the nine interior vector-director strategies on identical \textbf{PDS + Repulsion} clouds across the three benchmarks. Columns report mean neighbor-director overlap $\overline{|\vec{t}_i\!\cdot\!\vec{t}_j|}$, mean local directional isotropy (Iso.), 5th-percentile normalized determinant $|\det|_{p5} = |\det(\widehat{\mathbf{A}})|_{p5}$, median stencil condition number $\kappa_{\mathrm{med}}$, and mean stencil size $K_{\mathrm{avg}}$. For the cavities, RMS $\vec{E}$ and RMS curl are relative $\mathrm{TE}_{11}$ interpolation errors, M is the number of matched modes, and Mean Err.\ ($\pm 1$ SD) and Max are relative $k_c$ errors (\%). For the L-shape, the last two columns report global and near-corner ($r < 0.40$) relative $L^2$ field errors ($\pm 1$ SD), while cavity-only metrics are marked ``---''.}
     \label{tab:results_directors}
     \resizebox{\textwidth}{!}{%
-    \begin{tabular}{lrrrrrrrrccc}
+    \begin{tabular}{lcccccccccc}
         \toprule
         \textbf{Strategy} & \textbf{$\overline{|\vec{t}_i\!\cdot\!\vec{t}_j|}$} & \textbf{Iso.} & \textbf{$|\det|_{p5}$} & \textbf{$\kappa_{\mathrm{med}}$} & \textbf{$K_{\mathrm{avg}}$} & \textbf{RMS $\vec{E}$} & \textbf{RMS curl} & \textbf{M} & \textbf{Mean Err.\ (\%)} & \textbf{Max (\%)} \\
         \midrule
@@ -628,23 +641,24 @@ All nine strategies were evaluated on the exact same 5-seed (\texttt{42--46}) \t
 \begin{figure}[!htbp]
     \centering
     \includegraphics[width=\textwidth]{fig_director_strategies_comparison.png}
-    \caption{Five-seed VNMM ($\mathcal{P}^1$) comparison of the nine interior vector-director strategies (including warm-started hybrids) on identical \textbf{PDS + Repulsion} clouds across the square PEC cavity, curved unit disk, and corner-graded L-shape electrostatic problem (mean $\pm 1$ SD; $\widehat{\mathrm{Tol}} = 0.80$): (a) median dimensionless stencil condition number $\kappa_{\mathrm{med}}(\widehat{\mathbf{A}})$; (b) mean effective neighbors $K_{\mathrm{avg}}$ relative to the theoretical minimum $M_{\mathrm{supp}} = 6$; (c) resonant-cavity mean $k_c$ error (\%); and (d) L-shape $\alpha = 4/3$ global and corner ($r < 0.40$) relative $L^2$ errors.}
+    \caption{Spatial interior vector-director fields $\vec{t}_i$ on the identical seed-42 \textbf{PDS + Repulsion} unit-disk cloud ($R = 1$, $N = 374$, bidirectional segments without arrowheads reflecting nematic $\pm\vec{t}_i$ symmetry; red squares and black tangential segments denote PEC boundary nodes): (a) \texttt{random}, exhibiting clustered near-parallel neighbors; (b) \texttt{crossed\_4color}, drawing from four discrete orientations ($0^\circ, 45^\circ, 90^\circ, 135^\circ$) and predominantly alternating orthogonal pairs in the bulk with diagonal transitions near the curved boundary; (c) \texttt{sdf\_alternating}, alternating radial ($\hat{n}_i$) and circumferential ($\hat{\tau}_i$) boundary-aligned directions; and (d) \texttt{nematic\_relax}, continuous Gauss--Seidel nematic relaxation. Segment color encodes the canonical nematic angle $\theta_i \in [0^\circ, 180^\circ)$.}
     \label{fig:results_directors}
 \end{figure}
 
-Five decisive conclusions emerge from Phase~2:
+Four decisive conclusions emerge from Phase~2:
 \begin{enumerate}
     \item \textbf{Director orientation dominates conditioning and accuracy:} Replacing \texttt{random} directors on identical clouds lowers median $\kappa(\widehat{\mathbf{A}})$ by $42\%$--$47\%$ ($8.18 \to 4.36$ square, $8.23 \to 4.78$ disk, $8.24 \to 4.66$ L-shape). Mean error drops by up to $46\%$ on the square ($6.24\% \to 3.36\%$--$3.46\%$), up to $39\%$ on the disk ($5.89\% \to 3.59\%$), and up to $24\%$ on the L-shape ($0.059 \to 0.045$).
     \item \textbf{Greedy discrete palette coloring wins across all three domains:} Both \texttt{binary\_2color} and \texttt{crossed\_4color} deliver the best overall accuracy, lowest neighbor overlap ($0.354$--$0.377$), and lowest $\kappa_{\mathrm{med}}$ ($4.36$--$4.94$). They also match all target modes ($8/8$ square, $7/7$ disk) with fast, deterministic execution and direct 3D extensibility. In particular, the 4-color palette (\texttt{crossed\_4color}) leads among general-purpose methods on the square ($3.46 \pm 0.36\%$, $\kappa_{\mathrm{med}} = 4.36$) and performs strongly on the disk ($3.95 \pm 0.57\%$). Meanwhile, \texttt{binary\_2color} achieves the lowest error on both the disk ($3.59 \pm 0.21\%$, max $8.28\%$, $\kappa_{\mathrm{med}} = 4.78$) and the graded L-shape ($0.045 \pm 0.004$ global, $0.128 \pm 0.012$ corner).
     \item \textbf{Domain-dependent behavior of continuous nematic relaxation:} On the graded L-shape, warm-started \texttt{crossed4\_nematic} improves over both parent strategies ($0.047 \pm 0.007$ global, $0.131 \pm 0.017$ corner, $\kappa_{\mathrm{med}} = 4.80$). On the square, it improves \texttt{nematic\_relax} from $6.33\%$ to $4.93\%$. On the well-integrated unit disk ($32 \times 96$ quadrature), however, continuous nematic relaxation yields higher $k_c$ errors ($5.62\%$--$6.00\%$) despite compact stencils ($K_{\mathrm{avg}} = 6.63$--$6.65$). Discrete palettes are therefore more reliable on curved resonant cavities.
     \item {\emergencystretch=1em \textbf{Compact stencils via determinant ascent:} Both \texttt{det\_greedy} and \texttt{crossed4\_det\_greedy} produce the smallest neighborhoods overall ($K_{\mathrm{avg}} = 6.39$--$6.51$, near $M_{\mathrm{supp}} = 6$). They outperform \texttt{random} across all three domains ($4.70\%$--$4.78\%$ square, $4.58\%$--$4.73\%$ disk, $0.049$--$0.055$ L-shape global). However, unconstrained log-determinant ascent partly breaks the 4-angle symmetry ($\kappa_{\mathrm{med}} \approx 5.8$--$6.4$).\par}
-    \item \textbf{Next steps:} Section~\ref{sec:h_refinement} quantifies the asymptotic $h$-refinement convergence slopes of the leading combined pipelines across all three domains, while extending both stages to 3D VNMM point clouds remains a natural next step.
 \end{enumerate}
+
+With the interior director strategies established on a fixed spatial backbone, Section~\ref{subsec:spatial_guided_crossval} next cross-validates whether the spatial generator ranking from Phase~1 changes once guided directors are applied. Section~\ref{sec:h_refinement} then quantifies the asymptotic $h$-refinement convergence slopes of the leading combined pipelines across all three domains.
 
 \subsection{Cross-Validation of Spatial Generators under Guided Directors}
 \label{subsec:spatial_guided_crossval}
 
-Because Phase~1 evaluated spatial generators with \texttt{random} interior directors, a natural question arises. Does the spatial ranking change once the winning guided director strategy (\texttt{crossed\_4color}) is applied? To answer this directly, we ran a paired 5-seed (\texttt{42--46}) cross-validation. Each spatial cloud from Phase~1 is generated once per seed and solved under both \texttt{random} and \texttt{crossed\_4color} directors ($200$ solves total, $0.0\%$ fallback everywhere). Table~\ref{tab:spatial_guided_crossval} and Fig.~\ref{fig:spatial_guided_crossval} report the results.
+Because Phase~1 evaluated spatial generators with \texttt{random} interior directors, a natural question arises. Does the spatial ranking change once the winning guided director strategy (\texttt{crossed\_4color}) is applied? To answer this directly, we ran a paired 5-seed (\texttt{42--46}) cross-validation. Each spatial cloud from Phase~1 is generated once per seed and solved under both \texttt{random} and \texttt{crossed\_4color} directors ($200$ solves total, $0.0\%$ fallback everywhere). Table~\ref{tab:spatial_guided_crossval} reports the quantitative results, while Fig.~\ref{fig:spatial_guided_crossval} illustrates the coupled spatial and directional distributions on the L-shaped domain.
 
 \begin{table}[!htbp]
     \centering
@@ -687,7 +701,7 @@ Because Phase~1 evaluated spatial generators with \texttt{random} interior direc
 \begin{figure}[!htbp]
     \centering
     \includegraphics[width=\textwidth]{fig_spatial_guided_crossval.png}
-    \caption{Paired 5-seed (\texttt{42--46}) spatial $\times$ directional cross-validation comparing \texttt{random} vs.\ \texttt{crossed\_4color} directors on identical clouds (mean $\pm 1$ SD): (a) square PEC cavity (M/8) mean $k_c$ error (\%); (b) unit-disk PEC cavity (M/7, $32 \times 96$ polar GP) mean $k_c$ error (\%); and (c) L-shape direct vector-$\vec{E}$ electrostatics ($\alpha = 4/3$) global relative $L^2$ error.}
+    \caption{Coupled spatial and directional distributions on the seed-42 L-shaped domain ($[-1,1]^2 \setminus [0,1]^2$; segment half-lengths scaled to $34\%$ of each node's nearest-neighbor distance so rods remain legible across the graded density; dashed arc marks the $r = 0.40$ corner-error evaluation zone; red squares and black tangential segments denote boundary nodes): (a) \textbf{Cartesian (Unif)} with \texttt{crossed\_4color} ($N = 280$), forming a near-perfect orthogonal $0^\circ/90^\circ$ checkerboard; (b) \textbf{PDS + Rep (Graded)} with \texttt{random} ($N = 287$), concentrating nodes near the re-entrant corner but leaving clustered near-parallel directors; (c) \textbf{PDS + Rep (Graded)} with \texttt{crossed\_4color} ($N = 287$), preserving clean alternating orthogonal pairs across the graded transition zone; and (d) \textbf{CVT / Lloyd (Graded)} with \texttt{crossed\_4color} ($N = 287$). Segment color encodes the canonical nematic angle $\theta_i \in [0^\circ, 180^\circ)$.}
     \label{fig:spatial_guided_crossval}
 \end{figure}
 
@@ -698,6 +712,8 @@ Four findings stand out from this cross-validation:
     \item \textbf{Persistence of the QMC cavity effect:} Even under \texttt{crossed\_4color}, \texttt{Halton} and \texttt{Sobol'} retain lower cavity $k_c$ errors ($2.71\%$--$2.76\%$ square, $2.84\%$--$3.20\%$ disk) than PDS or CVT. This confirms that the Phase~1 QMC observation is not merely an artifact of random directors. It likely reflects a subtle interaction between non-uniform spacing and global $s_{\mathrm{div}} = 6.0$ penalty stiffening. Still, QMC exhibits unacceptable close pairs ($\rho_X = 14$--$17$, clearance $0.37\,h$) and lacks native grading.
     \item \textbf{Consistency of the recommended meshless pipeline:} Among geometrically well-behaved, boundary-conforming meshless generators, boundary-seeded PDS and PDS + Repulsion paired with \texttt{crossed\_4color} remain robust across every domain. On the square, \texttt{PDS + Repulsion} ($3.46\%$) edges out both unrelaxed PDS ($3.60\%$) and CVT ($3.55\%$). On the disk, it outperforms CVT ($3.95\%$ vs.\ $4.33\%$) while preserving optimal blue-noise regularity ($\rho_X = 1.86$, $\text{NN-CV} = 0.017$, clearance $0.86\,h$).
 \end{enumerate}
+
+Finally, Figs.~\ref{fig:results_directors}(b) and~\ref{fig:spatial_guided_crossval}(a, c, d) reveal a noteworthy structural property of \texttt{crossed\_4color}. Whenever a node's already-assigned neighbors belong strictly to $\{0^\circ, 90^\circ\}$ with total weights $W_0$ and $W_{90}$, the quadratic nematic energy of Eq.~\eqref{eq:nematic_rayleigh} yields $U_i(0^\circ) = W_0$, $U_i(90^\circ) = W_{90}$, and $U_i(45^\circ) = U_i(135^\circ) = (W_0 + W_{90})/2$. Because $\min(W_0, W_{90}) \le (W_0 + W_{90})/2$ holds identically, the greedy BFS traversal automatically locks onto the orthogonal $\{0^\circ, 90^\circ\}$ sub-palette on axis-aligned domains such as the square and the L-shape (where every boundary tangent is also $0^\circ$ or $90^\circ$). On curved domains such as the unit disk (Fig.~\ref{fig:results_directors}(b)), oblique boundary tangents break this lock and recruit the diagonal $\{45^\circ, 135^\circ\}$ orientations specifically along the curved walls. Thus, \texttt{crossed\_4color} acts as a geometry-adaptive palette that matches axis-aligned boundaries with zero overlap while preserving diagonal flexibility on curved geometries.
 
 %% ============================================================================
 \section{Asymptotic \texorpdfstring{$h$}{h}-Refinement Convergence Analysis}
@@ -764,57 +780,76 @@ To extend validation beyond convex cavities and the L-shaped corner, we benchmar
     \item \textbf{Multiply connected eccentric coaxial cable}~\cite{persson2004simple,slak2019generation} ($R_{\mathrm{out}} = 1.0$, $R_{\mathrm{in}} = 0.35$, offset $d = 0.40$, narrow gap $0.25$): Exact bipolar TEM field generated by image line charges at $x_{a,b} = \beta \mp \sqrt{\beta^2 - R_{\mathrm{out}}^2}$ with $\beta = (R_{\mathrm{out}}^2 - R_{\mathrm{in}}^2 + d^2)/(2d)$, satisfying $\vec{E}_{\mathrm{TEM}} \cdot \vec{t} = 0$ identically on both PEC circles ($\max|\vec{E}_{\mathrm{TEM}} \cdot \vec{t}| = 1.67 \times 10^{-16}$). Ray-mapped quadrature centered at $(d, 0)$ ($24 \times 120 = 2{,}880$ GP) integrates the exact annular area to $4.44 \times 10^{-16}$. The field is recovered as the lowest eigenmode of $(K_{\mathrm{curl}} + K_{\mathrm{div}})\mathbf{e} = \lambda M \mathbf{e}$ (curl and divergence stiffness matrices $K_{\mathrm{curl}}, K_{\mathrm{div}}$, mass matrix $M$, and nodal projection vector $\mathbf{e}$) with homogeneous PEC boundary conditions (evaluating both global and narrow-gap $x > 0.55,\, |y| < 0.40$ relative $L^2$ errors). Gap grading applies Eq.~\eqref{eq:corner_spacing} centered at the gap midpoint $(0.875, 0.0)$ with $h_{\min} = 0.048$, $h_{\max} = 0.118$, $r_{\mathrm{grad}} = 0.90$, and $p = 1.2$.
 \end{enumerate}
 
-Table~\ref{tab:results_complex} and Fig.~\ref{fig:results_complex} summarize both the spatial and directional evaluations on these two complex domains.
+Tables~\ref{tab:results_complex_spatial} and~\ref{tab:results_complex_directors} summarize the quantitative spatial and directional evaluations on these two complex domains, while Figs.~\ref{fig:starfish_fields} and~\ref{fig:eccentric_coax_fields} illustrate the resulting director fields and compare the analytical and VNMM electric fields.
 
 \begin{table}[!htbp]
     \centering
-    \caption{Five-seed (\texttt{42--46}) VNMM ($\mathcal{P}^1$) benchmarks on the concave--convex starfish (holomorphic electrostatics, unweighted div-curl) and multiply connected eccentric coaxial cable (exact bipolar TEM mode). All configurations achieved $0.00\%$ fallback. Here $N_{\mathrm{gap}}$ is the node count in the narrow gap and $\lambda_{\mathrm{TEM}}$ is the lowest residual TEM eigenvalue.}
-    \label{tab:results_complex}
-    \resizebox{\textwidth}{!}{%
-    \begin{tabular}{lrrrrrrrr}
+    \caption{Five-seed (\texttt{42--46}) spatial generator comparison for VNMM ($\mathcal{P}^1$) under \texttt{crossed\_4color} directors on the concave--convex starfish (holomorphic electrostatics, unweighted div-curl, $h = 0.115$) and multiply connected eccentric coaxial cable (exact bipolar TEM mode). All configurations achieved $0.00\%$ fallback. Here $N_{\mathrm{gap}}$ is the node count in the narrow gap and $\lambda_{\mathrm{TEM}}$ is the lowest residual TEM eigenvalue.}
+    \label{tab:results_complex_spatial}
+    \footnotesize
+    \setlength{\tabcolsep}{3.5pt}
+    \begin{tabular}{lcccccccc}
         \toprule
-        \multicolumn{9}{l}{\emph{Starfish --- Spatial Comparison (directors: \texttt{crossed\_4color}, $h = 0.115$)}} \\
-        \textbf{Generator} & \textbf{$N$} & \textbf{$\rho_X$} & \textbf{NN-CV} & \textbf{bClr/$h$} & \textbf{$\kappa_{\mathrm{med}}$} & \textbf{$K_{\mathrm{avg}}$} & \textbf{fb\%} & \textbf{Rel.\ $L^2$ (m $\pm$ SD)} \\
+        \multicolumn{9}{l}{\emph{Starfish --- Holomorphic Electrostatics (directors: \texttt{crossed\_4color}, $h = 0.115$)}} \\
+        \textbf{Generator} & \textbf{$N$} & \textbf{$\rho_X$} & \shortstack{\textbf{NN-}\\\textbf{CV}} & \shortstack{\textbf{bClr}\\\textbf{/$h$}} & \textbf{$\kappa_{\mathrm{med}}$} & \textbf{$K_{\mathrm{avg}}$} & \multicolumn{2}{c}{\shortstack{\textbf{Rel.\ $L^2$}\\\textbf{($\times 10^{-2}$)}}} \\
         \midrule
-        Cartesian           & 282.0 & 3.42 & 0.116 & 0.45 & 2.90 & 6.86 & 0.00 & $1.412 \times 10^{-2}$ \\
-        Hexagonal           & 283.0 & 3.41 & 0.150 & 0.46 & 4.67 & 7.18 & 0.00 & $1.551 \times 10^{-2}$ \\
-        Slak--Kosec PDS     & 273.2 & 2.01 & 0.026 & 0.77 & 5.25 & 7.03 & 0.00 & $(1.614 \pm 0.089) \times 10^{-2}$ \\
-        PDS + Repulsion     & 273.2 & 1.86 & 0.017 & 0.78 & 5.74 & 7.14 & 0.00 & $(1.571 \pm 0.130) \times 10^{-2}$ \\
-        CVT / Lloyd         & 273.2 & 1.74 & 0.039 & 0.77 & 5.00 & 7.08 & 0.00 & $(1.663 \pm 0.070) \times 10^{-2}$ \\
+        Cartesian       & 282.0 & 3.42 & 0.116 & 0.45 & 2.90 & 6.86 & \multicolumn{2}{c}{$1.412$} \\
+        Hexagonal       & 283.0 & 3.41 & 0.150 & 0.46 & 4.67 & 7.18 & \multicolumn{2}{c}{$1.551$} \\
+        Slak--Kosec PDS & 273.2 & 2.01 & 0.026 & 0.77 & 5.25 & 7.03 & \multicolumn{2}{c}{$1.614 \pm 0.089$} \\
+        PDS + Repulsion & 273.2 & 1.86 & 0.017 & 0.78 & 5.74 & 7.14 & \multicolumn{2}{c}{$1.571 \pm 0.130$} \\
+        CVT / Lloyd     & 273.2 & 1.74 & 0.039 & 0.77 & 5.00 & 7.08 & \multicolumn{2}{c}{$1.663 \pm 0.070$} \\
         \midrule
-        \multicolumn{9}{l}{\emph{Starfish --- Director Comparison (spatial: \textbf{PDS + Repulsion})}} \\
-        \textbf{Strategy} & \multicolumn{4}{c}{---} & \textbf{$\kappa_{\mathrm{med}}$} & \textbf{$K_{\mathrm{avg}}$} & \textbf{fb\%} & \textbf{Rel.\ $L^2$ (m $\pm$ SD)} \\
+        \multicolumn{9}{l}{\emph{Eccentric Coax TEM (directors: \texttt{crossed\_4color})}} \\
+        \textbf{Generator} & \textbf{$N$} & \textbf{$N_{\mathrm{gap}}$} & \textbf{$\rho / \tilde{\rho}_X$} & \textbf{$\kappa_{\mathrm{med}}$} & \textbf{$K_{\mathrm{avg}}$} & \textbf{$\lambda_{\mathrm{TEM}}$} & \shortstack{\textbf{Global}\\\textbf{$L^2$}} & \shortstack{\textbf{Gap}\\\textbf{$L^2$}} \\
         \midrule
-        \texttt{random}           & \multicolumn{4}{c}{---} & 8.08 & 7.48 & 0.00 & $(2.259 \pm 0.240) \times 10^{-2}$ \\
-        \texttt{binary\_2color}   & \multicolumn{4}{c}{---} & 5.45 & 7.20 & 0.00 & $(1.719 \pm 0.130) \times 10^{-2}$ \\
-        \texttt{crossed\_4color}  & \multicolumn{4}{c}{---} & 5.74 & 7.14 & 0.00 & $(1.571 \pm 0.130) \times 10^{-2}$ \\
-        \texttt{crossed4\_nematic}& \multicolumn{4}{c}{---} & 6.35 & 6.69 & 0.00 & $(1.748 \pm 0.170) \times 10^{-2}$ \\
-        \midrule
-        \multicolumn{9}{l}{\emph{Eccentric Coax TEM --- Spatial Comparison (directors: \texttt{crossed\_4color})}} \\
-        \textbf{Generator} & \textbf{$N$} & \textbf{$N_{\mathrm{gap}}$} & \textbf{$\rho / \tilde{\rho}_X$} & \textbf{$\kappa_{\mathrm{med}}$} & \textbf{$K_{\mathrm{avg}}$} & \textbf{$\lambda_{\mathrm{TEM}}$} & \textbf{Global $L^2$} & \textbf{Gap $L^2$} \\
-        \midrule
-        Uniform Cartesian   & 378.0 & 41.0 & 3.07 & 5.51 & 7.18 & 1.78 & 0.425 & 0.414 \\
-        Uniform PDS + Rep   & 360.0 & 35.6 & 1.89 & 7.72 & 7.43 & 2.17 & 0.474 & 0.425 \\
-        Graded PDS          & 299.6 & 77.0 & 1.99 & 7.50 & 7.33 & 1.99 & 0.194 & 0.107 \\
-        Graded PDS + Rep    & 299.6 & 75.8 & 1.99 & 7.97 & 7.40 & 2.42 & 0.228 & 0.127 \\
-        Graded CVT / Lloyd  & 299.6 & 76.4 & 1.82 & 7.81 & 7.50 & 2.19 & 0.195 & 0.102 \\
-        \midrule
-        \multicolumn{9}{l}{\emph{Eccentric Coax TEM --- Director Comparison (spatial: \textbf{Graded PDS + Rep})}} \\
-        \textbf{Strategy} & \multicolumn{3}{c}{---} & \textbf{$\kappa_{\mathrm{med}}$} & \textbf{$K_{\mathrm{avg}}$} & \textbf{$\lambda_{\mathrm{TEM}}$} & \textbf{Global $L^2$} & \textbf{Gap $L^2$} \\
-        \midrule
-        \texttt{random}           & \multicolumn{3}{c}{---} & 9.70 & 8.21 & 1.85 & 0.184 & 0.104 \\
-        \texttt{binary\_2color}   & \multicolumn{3}{c}{---} & 6.97 & 7.75 & 2.34 & 0.306 & 0.207 \\
-        \texttt{crossed\_4color}  & \multicolumn{3}{c}{---} & 7.97 & 7.40 & 2.42 & 0.228 & 0.127 \\
-        \texttt{crossed4\_nematic}& \multicolumn{3}{c}{---} & 8.00 & 7.26 & 2.34 & 0.204 & 0.112 \\
+        Uniform Cartesian & 378.0 & 41.0 & 3.07 & 5.51 & 7.18 & 1.78 & 0.425 & 0.414 \\
+        Uniform PDS + Rep & 360.0 & 35.6 & 1.89 & 7.72 & 7.43 & 2.17 & 0.474 & 0.425 \\
+        Graded PDS        & 299.6 & 77.0 & 1.99 & 7.50 & 7.33 & 1.99 & 0.194 & 0.107 \\
+        Graded PDS + Rep  & 299.6 & 75.8 & 1.99 & 7.97 & 7.40 & 2.42 & 0.228 & 0.127 \\
+        Graded CVT / Lloyd& 299.6 & 76.4 & 1.82 & 7.81 & 7.50 & 2.19 & 0.195 & 0.102 \\
         \bottomrule
-    \end{tabular}}
+    \end{tabular}
+\end{table}
+
+\begin{table}[!htbp]
+    \centering
+    \caption{Five-seed (\texttt{42--46}) interior vector-director comparison for VNMM ($\mathcal{P}^1$) on fixed \textbf{PDS + Repulsion} backbones for the starfish (holomorphic electrostatics, $h = 0.115$) and eccentric coaxial cable (gap-graded, exact bipolar TEM mode). All configurations achieved $0.00\%$ fallback.}
+    \label{tab:results_complex_directors}
+    \small
+    \setlength{\tabcolsep}{6pt}
+    \begin{tabular}{lccccc}
+        \toprule
+        \multicolumn{6}{l}{\emph{Starfish --- Holomorphic Electrostatics (spatial: \textbf{PDS + Repulsion})}} \\
+        \textbf{Strategy} & \textbf{$\kappa_{\mathrm{med}}$} & \textbf{$K_{\mathrm{avg}}$} & --- & \multicolumn{2}{c}{\textbf{Rel.\ $L^2$ ($\times 10^{-2}$)}} \\
+        \midrule
+        \texttt{random}            & 8.08 & 7.48 & --- & \multicolumn{2}{c}{$2.259 \pm 0.240$} \\
+        \texttt{binary\_2color}    & 5.45 & 7.20 & --- & \multicolumn{2}{c}{$1.719 \pm 0.130$} \\
+        \texttt{crossed\_4color}   & 5.74 & 7.14 & --- & \multicolumn{2}{c}{$1.571 \pm 0.130$} \\
+        \texttt{crossed4\_nematic} & 6.35 & 6.69 & --- & \multicolumn{2}{c}{$1.748 \pm 0.170$} \\
+        \midrule
+        \multicolumn{6}{l}{\emph{Eccentric Coax TEM (spatial: \textbf{Graded PDS + Rep})}} \\
+        \textbf{Strategy} & \textbf{$\kappa_{\mathrm{med}}$} & \textbf{$K_{\mathrm{avg}}$} & \textbf{$\lambda_{\mathrm{TEM}}$} & \textbf{Global $L^2$} & \textbf{Gap $L^2$} \\
+        \midrule
+        \texttt{random}            & 9.70 & 8.21 & 1.85 & 0.184 & 0.104 \\
+        \texttt{binary\_2color}    & 6.97 & 7.75 & 2.34 & 0.306 & 0.207 \\
+        \texttt{crossed\_4color}   & 7.97 & 7.40 & 2.42 & 0.228 & 0.127 \\
+        \texttt{crossed4\_nematic} & 8.00 & 7.26 & 2.34 & 0.204 & 0.112 \\
+        \bottomrule
+    \end{tabular}
 \end{table}
 
 \begin{figure}[!htbp]
     \centering
-    \includegraphics[width=\textwidth]{fig_complex_domains_comparison.png}
-    \caption{Five-seed (\texttt{42--46}) VNMM ($\mathcal{P}^1$) benchmarks on two complex 2D literature geometries (blue: interior nodes; red: boundary nodes). Top row (concave--convex 5-lobe starfish): (a) PDS + Repulsion point cloud (seed 42); (b) spatial comparison under \texttt{crossed\_4color}; and (c) director comparison on PDS + Repulsion. Bottom row (multiply connected eccentric coaxial cable, exact bipolar TEM mode): (d) gap-graded PDS + Repulsion layout (seed 42); (e) uniform vs.\ gap-graded spatial TEM error; and (f) director comparison on Graded PDS + Repulsion.}
-    \label{fig:results_complex}
+    \includegraphics[width=\textwidth]{fig_starfish_fields.png}
+    \caption{Seed-42 VNMM ($\mathcal{P}^1$) holomorphic electrostatics on the concave--convex 5-lobe starfish ($h = 0.115$, $N = 271$, relative $L^2$ error $1.63 \times 10^{-2}$): (a) \textbf{PDS + Repulsion} node cloud with \texttt{crossed\_4color} bidirectional interior directors (segment half-lengths scaled to $34\%$ of each node's nearest-neighbor distance; red squares and black tangential segments denote boundary nodes); (b) analytical electric field magnitude $|\vec{E}|$ and unit direction arrows; and (c) numerical VNMM field on the identical color scale.}
+    \label{fig:starfish_fields}
+\end{figure}
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=\textwidth]{fig_eccentric_coax_fields.png}
+    \caption{Seed-42 VNMM ($\mathcal{P}^1$) bipolar TEM mode on the multiply connected eccentric coaxial cable ($N = 299$, global relative $L^2$ error $0.233$, narrow-gap error $0.108$): (a) gap-graded \textbf{PDS + Repulsion} node cloud with \texttt{crossed\_4color} bidirectional interior directors (segment half-lengths scaled to $34\%$ of each node's nearest-neighbor distance; red squares and black tangential segments denote PEC boundary nodes); (b) analytical TEM electric field magnitude $|\vec{E}_{\mathrm{TEM}}|$ and unit direction arrows; and (c) numerical VNMM TEM eigenmode on the identical color scale.}
+    \label{fig:eccentric_coax_fields}
 \end{figure}
 
 Three key observations emerge from these complex geometries:

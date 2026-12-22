@@ -111,17 +111,15 @@ def replot_lshape():
 
 
 def replot_directors():
-    data = _load_json("benchmark_director_strategies_2d.json")
     out = os.path.join(RESULTS_DIR, "fig_director_strategies_comparison.png")
-    b_dir.plot_comparison(data["rect"], data["disk"], data["lshape"], len(data["config"]["seeds"]), out)
-    print(f"Wrote {out}")
+    n_nodes = b_dir.plot_director_fields_comparison(out, seed=42)
+    print(f"Wrote {out} (N={n_nodes})")
 
 
 def replot_crossval():
-    data = _load_json("benchmark_spatial_guided_2d.json")
     out = os.path.join(RESULTS_DIR, "fig_spatial_guided_crossval.png")
-    b_cv.plot_crossval(data["rect"], data["disk"], data["lshape"], out)
-    print(f"Wrote {out}")
+    counts = b_cv.plot_lshape_crossval_fields(out, seed=42)
+    print(f"Wrote {out} (N={counts})")
 
 
 def replot_h_refinement():
@@ -132,25 +130,11 @@ def replot_h_refinement():
 
 
 def replot_complex():
-    data = _load_json("benchmark_complex_domains_2d.json")
-    seed0 = data["seeds"][0]
-
-    dom_sf = StarfishDomain2D(r0=1.0, amplitude=0.25, n_lobes=5)
-    c_sf, v_sf, b_sf = generate_pds_repulsion_cloud(dom_sf, h=0.115, n_relax=12, director_mode="random", seed=seed0)
-    sf = dict(data["starfish"])
-    sf["sample_layout"] = (c_sf, v_sf, b_sf)
-    sf["dom_obj"] = dom_sf
-
-    dom_cx = EccentricCoaxDomain2D(r_outer=1.0, r_inner=0.35, offset=0.40)
-    h_func = make_corner_spacing_func((0.875, 0.0), h_min=0.048, h_max=0.118, r_grad=0.90, power=1.2)
-    c_cx, v_cx, b_cx = generate_pds_repulsion_cloud(dom_cx, h=0.118, h_func=h_func, n_relax=12, director_mode="random", seed=seed0)
-    cx = dict(data["eccentric_coax"])
-    cx["sample_layout"] = (c_cx, v_cx, b_cx)
-    cx["dom_obj"] = dom_cx
-
-    out = os.path.join(RESULTS_DIR, "fig_complex_domains_comparison.png")
-    b_cx_mod.plot_results(sf, cx, out)
-    print(f"Wrote {out}")
+    out_sf = os.path.join(RESULTS_DIR, "fig_starfish_fields.png")
+    out_cx = os.path.join(RESULTS_DIR, "fig_eccentric_coax_fields.png")
+    info = b_cx_mod.plot_complex_domain_fields(out_sf, out_cx, seed=42)
+    print(f"Wrote {out_sf} ({info['starfish']})")
+    print(f"Wrote {out_cx} ({info['eccentric_coax']})")
 
 
 def main():
@@ -168,7 +152,8 @@ def main():
         "fig_director_strategies_comparison.png",
         "fig_spatial_guided_crossval.png",
         "fig_h_refinement_convergence.png",
-        "fig_complex_domains_comparison.png",
+        "fig_starfish_fields.png",
+        "fig_eccentric_coax_fields.png",
     ]
     for fn in fnames:
         shutil.copy2(os.path.join(RESULTS_DIR, fn), os.path.join(PAPER_DIR, fn))

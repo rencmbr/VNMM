@@ -357,6 +357,104 @@ def plot_crossval(rect_data: Dict, disk_data: Dict, lshape_data: Dict, out_path:
     plt.close(fig)
 
 
+def plot_lshape_crossval_fields(out_path: str, seed: int = 42) -> Dict[str, int]:
+    import colorsys
+    from matplotlib.cm import ScalarMappable
+    from matplotlib.collections import LineCollection
+    from matplotlib.colors import ListedColormap, Normalize
+    from scipy.spatial import cKDTree
+
+    domain = LShapeDomain2D(1.0)
+    h_min, h_max = 0.045, 0.145
+    h_func = make_corner_spacing_func((0.0, 0.0), h_min, h_max, 1.0, 1.0)
+
+    c_probe, _, _ = generate_slak_kosec_pds_cloud(domain, h=h_max, h_func=h_func, director_mode="random", seed=seed)
+    n_target_nodes = len(c_probe)
+    best_h, best_diff = 0.105, 10**9
+    for cand_h in np.linspace(0.085, 0.130, 19):
+        c_try, _, _ = generate_slak_kosec_pds_cloud(domain, h=float(cand_h), director_mode="random", seed=seed)
+        diff = abs(len(c_try) - n_target_nodes)
+        if diff < best_diff:
+            best_diff = diff
+            best_h = float(cand_h)
+    h_unif = best_h
+
+    cloud_cart = generate_cartesian_cloud(domain, h_unif, director_mode="random", seed=seed)
+    cloud_pdsr = generate_pds_repulsion_cloud(domain, h_max, h_func=h_func, n_relax=12, director_mode="random", seed=seed)
+    cloud_cvt = generate_cvt_lloyd_cloud(domain, h_max, h_func=h_func, n_iter=25, eval_grid_n=240, director_mode="random", seed=seed)
+
+    panels = [
+        ("(a)", "Cartesian (Unif)", cloud_cart, "crossed_4color"),
+        ("(b)", "PDS+Rep (Graded)", cloud_pdsr, "random"),
+        ("(c)", "PDS+Rep (Graded)", cloud_pdsr, "crossed_4color"),
+        ("(d)", "CVT/Lloyd (Graded)", cloud_cvt, "crossed_4color"),
+    ]
+
+    n_colors = 256
+    hsv_rgb = [colorsys.hsv_to_rgb(i / n_colors, 0.88, 0.76) for i in range(n_colors)]
+    cmap = ListedColormap(hsv_rgb, name="nematic_cyclic_dark")
+    norm = Normalize(vmin=0.0, vmax=1.0)
+
+    poly = np.array([[-1.0, -1.0], [1.0, -1.0], [1.0, 0.0], [0.0, 0.0], [0.0, 1.0], [-1.0, 1.0], [-1.0, -1.0]])
+    theta_arc = np.linspace(0.5 * np.pi, 2.0 * np.pi, 181)
+    arc_x, arc_y = 0.40 * np.cos(theta_arc), 0.40 * np.sin(theta_arc)
+
+    fig, axes = plt.subplots(2, 2, figsize=(9.6, 9.2))
+    fig.subplots_adjust(left=0.02, right=0.98, top=0.96, bottom=0.11, wspace=0.04, hspace=0.08)
+
+    node_counts: Dict[str, int] = {}
+    for ax, (label, gen_name, (coords, v_ref, is_b), strat) in zip(axes.flat, panels):
+        node_counts[gen_name] = len(coords)
+        vecs = assign_directors(coords, is_b, v_ref, strategy=strat, domain=domain, seed=seed)
+
+        tree = cKDTree(coords)
+        d_nn = tree.query(coords, k=2)[0][:, 1]
+        half_len = 0.34 * d_nn
+
+        ax.fill(poly[:, 0], poly[:, 1], facecolor="#FAFAFC", edgecolor="#333333", lw=0.9, zorder=0)
+        ax.plot(arc_x, arc_y, color="#777777", ls="--", lw=0.85, alpha=0.75, zorder=1)
+
+        int_mask = ~is_b
+        bnd_mask = is_b
+
+        p_int = coords[int_mask]
+        v_int = vecs[int_mask]
+        hl_int = half_len[int_mask, None]
+        ang = np.mod(np.arctan2(v_int[:, 1], v_int[:, 0]), np.pi) / np.pi
+        segs_int = np.stack([p_int - hl_int * v_int, p_int + hl_int * v_int], axis=1)
+        lc_int = LineCollection(segs_int, colors=cmap(norm(ang)), linewidths=1.7, capstyle="round", zorder=2)
+        ax.add_collection(lc_int)
+        ax.scatter(p_int[:, 0], p_int[:, 1], s=3.5, c="#222222", linewidths=0, zorder=3)
+
+        p_bnd = coords[bnd_mask]
+        v_bnd = vecs[bnd_mask]
+        hl_bnd = half_len[bnd_mask, None]
+        segs_bnd = np.stack([p_bnd - hl_bnd * v_bnd, p_bnd + hl_bnd * v_bnd], axis=1)
+        lc_bnd = LineCollection(segs_bnd, colors="#111111", linewidths=1.8, capstyle="round", zorder=2)
+        ax.add_collection(lc_bnd)
+        ax.scatter(p_bnd[:, 0], p_bnd[:, 1], s=10, marker="s", c="#C62828", linewidths=0, zorder=4)
+
+        ax.set_title(label, fontsize=11, fontweight="bold", pad=4)
+        ax.set_aspect("equal")
+        ax.set_xlim(-1.08, 1.08)
+        ax.set_ylim(-1.08, 1.08)
+        ax.axis("off")
+
+    cax = fig.add_axes([0.18, 0.055, 0.64, 0.022])
+    sm = ScalarMappable(norm=norm, cmap=cmap)
+    sm.set_array([])
+    cbar = fig.colorbar(sm, cax=cax, orientation="horizontal")
+    cbar.set_ticks([0.0, 0.25, 0.5, 0.75, 1.0])
+    cbar.set_ticklabels(["0°", "45°", "90°", "135°", "180°"])
+    cbar.ax.tick_params(labelsize=9.5)
+    cbar.set_label(r"Director angle $\theta_i$ (mod $180^\circ$)", fontsize=10.5, labelpad=5)
+
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    fig.savefig(out_path, dpi=300, bbox_inches="tight")
+    plt.close(fig)
+    return node_counts
+
+
 def main():
     os.makedirs(RESULTS_DIR, exist_ok=True)
     seeds = [42, 43, 44, 45, 46]
@@ -377,9 +475,9 @@ def main():
     fig_path = os.path.join(RESULTS_DIR, "fig_spatial_guided_crossval.png")
     with open(json_path, "w") as f:
         json.dump({"seeds": seeds, "elapsed_s": elapsed, "rect": rect_data, "disk": disk_data, "lshape": lshape_data}, f, indent=2)
-    plot_crossval(rect_data, disk_data, lshape_data, fig_path)
+    counts = plot_lshape_crossval_fields(fig_path, seed=seeds[0])
     print(f"Saved JSON:   {json_path}")
-    print(f"Saved Figure: {fig_path}")
+    print(f"Saved Figure: {fig_path} (L-shape seed={seeds[0]}, N={counts})")
 
 
 if __name__ == "__main__":

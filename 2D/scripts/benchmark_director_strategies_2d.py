@@ -429,6 +429,90 @@ def plot_comparison(rect_blk: Dict, disk_blk: Dict, ls_blk: Dict, n_seeds: int, 
     plt.close(fig)
 
 
+def plot_director_fields_comparison(out_path: str, seed: int = 42) -> int:
+    import colorsys
+    from matplotlib.cm import ScalarMappable
+    from matplotlib.collections import LineCollection
+    from matplotlib.colors import ListedColormap, Normalize
+
+    domain = DiskDomain2D(1.0)
+    h = 0.095
+    coords, v_ref, is_b = generate_pds_repulsion_cloud(
+        domain, h=h, n_relax=12, director_mode="random", seed=seed
+    )
+    strategies = ["random", "crossed_4color", "sdf_alternating", "nematic_relax"]
+    panel_labels = ["(a)", "(b)", "(c)", "(d)"]
+
+    n_colors = 256
+    hsv_rgb = [colorsys.hsv_to_rgb(i / n_colors, 0.88, 0.76) for i in range(n_colors)]
+    cmap = ListedColormap(hsv_rgb, name="nematic_cyclic_dark")
+    norm = Normalize(vmin=0.0, vmax=1.0)
+
+    half_len = 0.36 * h
+    theta_bnd = np.linspace(0.0, 2.0 * np.pi, 361)
+    cx_bnd, cy_bnd = np.cos(theta_bnd), np.sin(theta_bnd)
+
+    fig, axes = plt.subplots(2, 2, figsize=(9.6, 9.2))
+    fig.subplots_adjust(left=0.02, right=0.98, top=0.96, bottom=0.11, wspace=0.04, hspace=0.08)
+
+    int_mask = ~is_b
+    bnd_mask = is_b
+
+    for ax, strat, label in zip(axes.flat, strategies, panel_labels):
+        vecs = assign_directors(coords, is_b, v_ref, strategy=strat, domain=domain, seed=seed)
+
+        ax.fill(cx_bnd, cy_bnd, facecolor="#FAFAFC", edgecolor="#333333", lw=0.9, zorder=0)
+
+        # Interior bidirectional directors colored by angle mod pi
+        p_int = coords[int_mask]
+        v_int = vecs[int_mask]
+        ang = np.mod(np.arctan2(v_int[:, 1], v_int[:, 0]), np.pi) / np.pi
+        segs_int = np.stack([p_int - half_len * v_int, p_int + half_len * v_int], axis=1)
+        lc_int = LineCollection(
+            segs_int,
+            colors=cmap(norm(ang)),
+            linewidths=1.8,
+            capstyle="round",
+            zorder=2,
+        )
+        ax.add_collection(lc_int)
+        ax.scatter(p_int[:, 0], p_int[:, 1], s=4.5, c="#222222", linewidths=0, zorder=3)
+
+        # Boundary bidirectional tangential directors and red square markers
+        p_bnd = coords[bnd_mask]
+        v_bnd = vecs[bnd_mask]
+        segs_bnd = np.stack([p_bnd - half_len * v_bnd, p_bnd + half_len * v_bnd], axis=1)
+        lc_bnd = LineCollection(
+            segs_bnd,
+            colors="#111111",
+            linewidths=1.9,
+            capstyle="round",
+            zorder=2,
+        )
+        ax.add_collection(lc_bnd)
+        ax.scatter(p_bnd[:, 0], p_bnd[:, 1], s=12, marker="s", c="#C62828", linewidths=0, zorder=4)
+
+        ax.set_title(label, fontsize=11, fontweight="bold", pad=4)
+        ax.set_aspect("equal")
+        ax.set_xlim(-1.10, 1.10)
+        ax.set_ylim(-1.10, 1.10)
+        ax.axis("off")
+
+    cax = fig.add_axes([0.18, 0.055, 0.64, 0.022])
+    sm = ScalarMappable(norm=norm, cmap=cmap)
+    sm.set_array([])
+    cbar = fig.colorbar(sm, cax=cax, orientation="horizontal")
+    cbar.set_ticks([0.0, 0.25, 0.5, 0.75, 1.0])
+    cbar.set_ticklabels(["0°", "45°", "90°", "135°", "180°"])
+    cbar.ax.tick_params(labelsize=9.5)
+    cbar.set_label(r"Director angle $\theta_i$ (mod $180^\circ$)", fontsize=10.5, labelpad=5)
+
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    fig.savefig(out_path, dpi=300, bbox_inches="tight")
+    plt.close(fig)
+    return len(coords)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Benchmark 7 interior director strategies across 3 domains.")
     parser.add_argument("--seeds", type=int, default=5)
@@ -461,9 +545,9 @@ def main():
     with open(json_path, "w", encoding="utf-8") as f:
         json.dump(payload, f, indent=2)
 
-    plot_comparison(rect_blk, disk_blk, ls_blk, args.seeds, fig_path)
+    n_disk = plot_director_fields_comparison(fig_path, seed=args.seed)
     print(f"\nSaved JSON:   {json_path}")
-    print(f"Saved figure: {fig_path}")
+    print(f"Saved figure: {fig_path} (unit-disk seed={args.seed}, N={n_disk})")
 
 
 if __name__ == "__main__":

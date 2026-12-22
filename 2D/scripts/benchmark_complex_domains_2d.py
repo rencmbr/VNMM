@@ -566,6 +566,254 @@ def plot_results(sf: Dict, cx: Dict, out_path: str):
     plt.close(fig)
 
 
+def _select_quiver_points(pts: np.ndarray, min_dist: float) -> np.ndarray:
+    """Greedy physical-space thinning so quiver arrows remain evenly spaced."""
+    chosen: List[int] = []
+    min_d2 = min_dist * min_dist
+    chosen_xy: List[np.ndarray] = []
+    # Deterministic scan from outer/high-index points or uniform stride first
+    for idx in range(len(pts)):
+        p = pts[idx]
+        ok = True
+        for q in chosen_xy:
+            dx = p[0] - q[0]
+            dy = p[1] - q[1]
+            if dx * dx + dy * dy < min_d2:
+                ok = False
+                break
+        if ok:
+            chosen.append(idx)
+            chosen_xy.append(p)
+    return np.asarray(chosen, dtype=int)
+
+
+def _render_1x3_field_figure(
+    coords: np.ndarray,
+    vecs: np.ndarray,
+    is_b: np.ndarray,
+    bnd_curves: List[Tuple[np.ndarray, np.ndarray]],
+    X_w: np.ndarray,
+    Y_w: np.ndarray,
+    mag_ex_w: np.ndarray,
+    mag_h_w: np.ndarray,
+    gp_q: np.ndarray,
+    E_ex_q: np.ndarray,
+    E_h_q: np.ndarray,
+    quiver_min_dist: float,
+    quiver_scale: float,
+    xlim: Tuple[float, float],
+    ylim: Tuple[float, float],
+    mag_label: str,
+    out_path: str,
+) -> None:
+    import colorsys
+    from matplotlib.cm import ScalarMappable
+    from matplotlib.collections import LineCollection
+    from matplotlib.colors import ListedColormap, Normalize
+    from scipy.spatial import cKDTree
+
+    n_colors = 256
+    hsv_rgb = [colorsys.hsv_to_rgb(i / n_colors, 0.88, 0.76) for i in range(n_colors)]
+    cmap_dir = ListedColormap(hsv_rgb, name="nematic_cyclic_dark")
+    norm_dir = Normalize(vmin=0.0, vmax=1.0)
+
+    vmin = 0.0
+    vmax = float(np.percentile(mag_ex_w, 99.5))
+
+    tree = cKDTree(coords)
+    d_nn = tree.query(coords, k=2)[0][:, 1]
+    half_len = 0.34 * d_nn
+
+    q_idx = _select_quiver_points(gp_q, quiver_min_dist)
+    qp = gp_q[q_idx]
+    ue_ex = E_ex_q[q_idx] / np.maximum(np.linalg.norm(E_ex_q[q_idx], axis=1, keepdims=True), 1e-12)
+    ue_h = E_h_q[q_idx] / np.maximum(np.linalg.norm(E_h_q[q_idx], axis=1, keepdims=True), 1e-12)
+
+    fig, axes = plt.subplots(1, 3, figsize=(12.6, 4.7))
+    fig.subplots_adjust(left=0.02, right=0.98, top=0.92, bottom=0.19, wspace=0.06)
+
+    # Panel (a): node cloud + bidirectional vector directors
+    ax = axes[0]
+    for bx, by in bnd_curves:
+        ax.plot(bx, by, color="#333333", lw=0.95, zorder=1)
+    # Faint fill for starfish (single curve) or outer/inner ring (two curves)
+    if len(bnd_curves) == 1:
+        ax.fill(bnd_curves[0][0], bnd_curves[0][1], facecolor="#FAFAFC", zorder=0)
+    else:
+        ax.fill(bnd_curves[0][0], bnd_curves[0][1], facecolor="#FAFAFC", zorder=0)
+        ax.fill(bnd_curves[1][0], bnd_curves[1][1], facecolor="#FFFFFF", zorder=0)
+
+    int_mask = ~is_b
+    bnd_mask = is_b
+    p_int, v_int, hl_int = coords[int_mask], vecs[int_mask], half_len[int_mask, None]
+    ang = np.mod(np.arctan2(v_int[:, 1], v_int[:, 0]), np.pi) / np.pi
+    segs_int = np.stack([p_int - hl_int * v_int, p_int + hl_int * v_int], axis=1)
+    ax.add_collection(LineCollection(segs_int, colors=cmap_dir(norm_dir(ang)), linewidths=1.6, capstyle="round", zorder=2))
+    ax.scatter(p_int[:, 0], p_int[:, 1], s=3.5, c="#222222", linewidths=0, zorder=3)
+
+    p_bnd, v_bnd, hl_bnd = coords[bnd_mask], vecs[bnd_mask], half_len[bnd_mask, None]
+    segs_bnd = np.stack([p_bnd - hl_bnd * v_bnd, p_bnd + hl_bnd * v_bnd], axis=1)
+    ax.add_collection(LineCollection(segs_bnd, colors="#111111", linewidths=1.7, capstyle="round", zorder=2))
+    ax.scatter(p_bnd[:, 0], p_bnd[:, 1], s=9, marker="s", c="#C62828", linewidths=0, zorder=4)
+
+    ax.set_title("(a)", fontsize=11, fontweight="bold", pad=6)
+    ax.set_aspect("equal")
+    ax.set_xlim(*xlim)
+    ax.set_ylim(*ylim)
+    ax.axis("off")
+
+    # Panels (b) and (c): analytical vs. VNMM |E| + unit direction arrows
+    for ax, mag_w, ue, label in (
+        (axes[1], mag_ex_w, ue_ex, "(b)"),
+        (axes[2], mag_h_w, ue_h, "(c)"),
+    ):
+        pcm = ax.pcolormesh(X_w, Y_w, mag_w, shading="gouraud", cmap="viridis", vmin=vmin, vmax=vmax, zorder=0)
+        for bx, by in bnd_curves:
+            ax.plot(bx, by, color="#111111", lw=1.0, zorder=2)
+        if len(bnd_curves) == 2:
+            ax.fill(bnd_curves[1][0], bnd_curves[1][1], facecolor="#FFFFFF", zorder=1)
+        ax.quiver(
+            qp[:, 0], qp[:, 1], ue[:, 0], ue[:, 1],
+            color="#FFFFFF", alpha=0.90, pivot="mid",
+            scale=quiver_scale, width=0.0052, headwidth=3.6, headlength=4.2, headaxislength=3.6,
+            edgecolor="#222222", linewidth=0.35, zorder=3,
+        )
+        ax.set_title(label, fontsize=11, fontweight="bold", pad=6)
+        ax.set_aspect("equal")
+        ax.set_xlim(*xlim)
+        ax.set_ylim(*ylim)
+        ax.axis("off")
+
+    # Colorbar under panel (a)
+    cax_dir = fig.add_axes([0.04, 0.105, 0.26, 0.036])
+    sm_dir = ScalarMappable(norm=norm_dir, cmap=cmap_dir)
+    sm_dir.set_array([])
+    cb_dir = fig.colorbar(sm_dir, cax=cax_dir, orientation="horizontal")
+    cb_dir.set_ticks([0.0, 0.25, 0.5, 0.75, 1.0])
+    cb_dir.set_ticklabels(["0°", "45°", "90°", "135°", "180°"])
+    cb_dir.ax.tick_params(labelsize=8.8)
+    cb_dir.set_label(r"Director angle $\theta_i$ (mod $180^\circ$)", fontsize=9.8, labelpad=4)
+
+    # Shared magnitude colorbar under panels (b) and (c)
+    cax_mag = fig.add_axes([0.42, 0.105, 0.48, 0.036])
+    cb_mag = fig.colorbar(pcm, cax=cax_mag, orientation="horizontal")
+    cb_mag.ax.tick_params(labelsize=8.8)
+    cb_mag.set_label(mag_label, fontsize=9.8, labelpad=4)
+
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    fig.savefig(out_path, dpi=300, bbox_inches="tight")
+    plt.close(fig)
+
+
+def plot_complex_domain_fields(
+    out_starfish: str,
+    out_coax: str,
+    seed: int = 42,
+    tol_hat: float = 0.80,
+    max_k: int = 24,
+) -> Dict:
+    th = np.linspace(0.0, 2.0 * math.pi, 401)
+
+    # --- 1. Starfish (holomorphic electrostatics) ---
+    dom_sf = StarfishDomain2D(r0=1.0, amplitude=0.25, n_lobes=5)
+    h_sf = 0.115
+    n_r_sf, n_th_sf = 28, 120
+    gp_sf, gw_sf = generate_starfish_gauss_points(dom_sf, n_r=n_r_sf, n_theta=n_th_sf)
+    c_sf, v_sf, b_sf = generate_pds_repulsion_cloud(dom_sf, h=h_sf, n_relax=12, director_mode="random", seed=seed)
+    v_sf = assign_directors(c_sf, b_sf, v_sf, strategy="crossed_4color", domain=dom_sf, seed=seed)
+
+    _, Kc_sf, Kd_sf, _, _, gd_sf = assemble_vnmm_dimensionless_fast(
+        coords=c_sf, vectors=v_sf, basis="P1", tol_hat=tol_hat, s_div=1.0,
+        lx=2.5, ly=2.5, gauss_pts=gp_sf, gauss_weights=gw_sf, max_k=max_k, return_gauss_data=True,
+    )
+    K_sf = (Kc_sf + Kd_sf).tocsr()
+    ii_sf = np.where(~b_sf)[0]
+    bi_sf = np.where(b_sf)[0]
+    e_bnd_sf = np.sum(eval_starfish_holomorphic_field(c_sf[bi_sf]) * v_sf[bi_sf], axis=1)
+    e_int_sf = spsolve(K_sf[ii_sf, :][:, ii_sf].tocsc(), -(K_sf[ii_sf, :][:, bi_sf] @ e_bnd_sf))
+    e_full_sf = np.zeros(len(c_sf), dtype=float)
+    e_full_sf[ii_sf] = e_int_sf
+    e_full_sf[bi_sf] = e_bnd_sf
+    E_h_sf, _, _ = evaluate_discrete_field_at_gauss(e_full_sf, gd_sf)
+    E_ex_sf = eval_starfish_holomorphic_field(gp_sf)
+    err_sf = float(
+        np.sqrt(np.sum(gw_sf * np.sum((E_h_sf - E_ex_sf) ** 2, axis=1)))
+        / np.sqrt(np.sum(gw_sf * np.sum(E_ex_sf ** 2, axis=1)))
+    )
+
+    def _wrap(arr_2d: np.ndarray) -> np.ndarray:
+        return np.hstack([arr_2d, arr_2d[:, :1]])
+
+    X_sf = _wrap(gp_sf[:, 0].reshape(n_r_sf, n_th_sf))
+    Y_sf = _wrap(gp_sf[:, 1].reshape(n_r_sf, n_th_sf))
+    mag_ex_sf = _wrap(np.linalg.norm(E_ex_sf, axis=1).reshape(n_r_sf, n_th_sf))
+    mag_h_sf = _wrap(np.linalg.norm(E_h_sf, axis=1).reshape(n_r_sf, n_th_sf))
+    rb_sf = dom_sf.boundary_radius(th)
+    qmask_sf = dom_sf.signed_distance(gp_sf) < -0.085
+    _render_1x3_field_figure(
+        c_sf, v_sf, b_sf,
+        [(rb_sf * np.cos(th), rb_sf * np.sin(th))],
+        X_sf, Y_sf, mag_ex_sf, mag_h_sf, gp_sf[qmask_sf], E_ex_sf[qmask_sf], E_h_sf[qmask_sf],
+        quiver_min_dist=0.22, quiver_scale=15.0,
+        xlim=(-1.20, 1.32), ylim=(-1.28, 1.28),
+        mag_label=r"$|\vec{E}|$",
+        out_path=out_starfish,
+    )
+
+    # --- 2. Eccentric Coaxial Cable (bipolar TEM eigenmode) ---
+    dom_cx = EccentricCoaxDomain2D(r_outer=1.0, r_inner=0.35, offset=0.40)
+    h_func = make_corner_spacing_func((0.875, 0.0), h_min=0.048, h_max=0.118, r_grad=0.90, power=1.2)
+    n_r_cx, n_th_cx = 24, 120
+    gp_cx, gw_cx = generate_eccentric_coax_gauss_points(dom_cx, n_r=n_r_cx, n_theta=n_th_cx)
+    c_cx, v_cx, b_cx = generate_pds_repulsion_cloud(dom_cx, h=0.118, h_func=h_func, n_relax=12, director_mode="random", seed=seed)
+    v_cx = assign_directors(c_cx, b_cx, v_cx, strategy="crossed_4color", domain=dom_cx, seed=seed)
+
+    _, Kc_cx, Kd_cx, M_cx, _, gd_cx = assemble_vnmm_dimensionless_fast(
+        coords=c_cx, vectors=v_cx, basis="P1", tol_hat=tol_hat, s_div=1.0,
+        lx=2.0, ly=2.0, gauss_pts=gp_cx, gauss_weights=gw_cx, max_k=max_k, return_gauss_data=True,
+    )
+    Kr_cx, Mr_cx, ii_cx = apply_pec_boundary_conditions((Kc_cx + Kd_cx).tocsr(), M_cx, b_cx)
+    evals_cx, evecs_cx = eigsh(Kr_cx.tocsc(), k=2, M=Mr_cx.tocsc(), sigma=0.0, which="LM")
+    ord_cx = np.argsort(np.real(evals_cx))
+    e_full_cx = np.zeros(len(c_cx), dtype=float)
+    e_full_cx[ii_cx] = np.real(evecs_cx[:, ord_cx[0]])
+    E_h_raw_cx, _, _ = evaluate_discrete_field_at_gauss(e_full_cx, gd_cx)
+    E_ex_cx = eval_eccentric_coax_tem_field(gp_cx, dom_cx)
+    norm_ex = math.sqrt(float(np.sum(gw_cx * np.sum(E_ex_cx ** 2, axis=1))))
+    norm_h = math.sqrt(float(np.sum(gw_cx * np.sum(E_h_raw_cx ** 2, axis=1))))
+    inner = float(np.sum(gw_cx * np.sum(E_h_raw_cx * E_ex_cx, axis=1)))
+    sgn = 1.0 if inner >= 0.0 else -1.0
+    E_h_cx = E_h_raw_cx * (sgn * norm_ex / max(norm_h, 1e-30))
+    diff2 = np.sum((E_h_cx - E_ex_cx) ** 2, axis=1)
+    ex2 = np.sum(E_ex_cx ** 2, axis=1)
+    err_cx_glb = float(math.sqrt(np.sum(gw_cx * diff2)) / math.sqrt(np.sum(gw_cx * ex2)))
+    gap_mask = (gp_cx[:, 0] > 0.55) & (np.abs(gp_cx[:, 1]) < 0.40)
+    err_cx_gap = float(math.sqrt(np.sum(gw_cx[gap_mask] * diff2[gap_mask])) / math.sqrt(np.sum(gw_cx[gap_mask] * ex2[gap_mask])))
+
+    X_cx = _wrap(gp_cx[:, 0].reshape(n_r_cx, n_th_cx))
+    Y_cx = _wrap(gp_cx[:, 1].reshape(n_r_cx, n_th_cx))
+    mag_ex_cx = _wrap(np.linalg.norm(E_ex_cx, axis=1).reshape(n_r_cx, n_th_cx))
+    mag_h_cx = _wrap(np.linalg.norm(E_h_cx, axis=1).reshape(n_r_cx, n_th_cx))
+    qmask_cx = dom_cx.signed_distance(gp_cx) < -0.075
+    _render_1x3_field_figure(
+        c_cx, v_cx, b_cx,
+        [
+            (dom_cx.r_outer * np.cos(th), dom_cx.r_outer * np.sin(th)),
+            (dom_cx.offset + dom_cx.r_inner * np.cos(th), dom_cx.r_inner * np.sin(th)),
+        ],
+        X_cx, Y_cx, mag_ex_cx, mag_h_cx, gp_cx[qmask_cx], E_ex_cx[qmask_cx], E_h_cx[qmask_cx],
+        quiver_min_dist=0.19, quiver_scale=15.0,
+        xlim=(-1.08, 1.08), ylim=(-1.08, 1.08),
+        mag_label=r"$|\vec{E}_{\mathrm{TEM}}|$",
+        out_path=out_coax,
+    )
+
+    return {
+        "starfish": {"N": len(c_sf), "err_L2": err_sf},
+        "eccentric_coax": {"N": len(c_cx), "err_global": err_cx_glb, "err_gap": err_cx_gap},
+    }
+
+
 def main():
     os.makedirs(RESULTS_DIR, exist_ok=True)
     seeds = [42, 43, 44, 45, 46]
@@ -586,9 +834,12 @@ def main():
     }
     with open(json_path, "w") as f:
         json.dump(payload, f, indent=2)
-    plot_results(sf, cx, fig_path)
+    sf_fig = os.path.join(RESULTS_DIR, "fig_starfish_fields.png")
+    cx_fig = os.path.join(RESULTS_DIR, "fig_eccentric_coax_fields.png")
+    info = plot_complex_domain_fields(sf_fig, cx_fig, seed=seeds[0])
     print(f"Saved JSON:   {json_path}")
-    print(f"Saved Figure: {fig_path}")
+    print(f"Saved Starfish figure: {sf_fig} ({info['starfish']})")
+    print(f"Saved Coax figure:     {cx_fig} ({info['eccentric_coax']})")
 
 
 if __name__ == "__main__":
