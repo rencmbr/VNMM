@@ -1,398 +1,487 @@
-\documentclass[11pt,a4paper]{article}
+\documentclass[journal,onecolumn,11pt]{IEEEtran}
 
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
-\usepackage[english]{babel}
+\usepackage{cite}
 \usepackage{amsmath,amssymb,amsfonts}
+\usepackage{stmaryrd}
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{array}
 \usepackage{float}
-\usepackage[margin=2.2cm]{geometry}
 \usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
 
 \graphicspath{{./figures/}}
 
-\title{\textbf{Nodal Vector Meshless Method for Electromagnetic Eigenvalue Problems in Discontinuous and Anisotropic Media}}
-
-\author{
-  Luilly A. G. Ortiz \and Renato C. Mesquita \and Barbara M. F. Gon\c{c}alves \\
-  \small Universidade Federal de Minas Gerais (UFMG), School of Engineering \\
-  \small Graduate Program in Electrical Engineering, Belo Horizonte, MG, Brazil
-}
-
-\date{}
-
 \begin{document}
+
+\title{Nodal Vector Meshless Method for Electromagnetic Eigenvalue Problems in Discontinuous and Anisotropic Media}
+
+\author{Luilly~A.~G.~Ortiz, Renato~C.~Mesquita, and~Barbara~M.~F.~Gon\c{c}alves%
+\thanks{L. A. G. Ortiz, R. C. Mesquita, and B. M. F. Gon\c{c}alves are with the Graduate Program in Electrical Engineering, School of Engineering, Universidade Federal de Minas Gerais (UFMG), Belo Horizonte, MG, Brazil.}}
+
+\markboth{IEEE Journal / Transactions Manuscript}%
+{Ortiz \MakeLowercase{\textit{et al.}}: Nodal Vector Meshless Method for Discontinuous and Anisotropic Media}
 
 \maketitle
 
 \begin{abstract}
-This work presents the formulation and systematic validation of the \textbf{2D Vector Nodal Meshless Method (VNMM)} for electromagnetic eigenvalue problems in heterogeneous, discontinuous, and anisotropic media on unstructured point clouds. Each node carries a single scalar degree of freedom representing the electric field projection along a unit director vector ($\mathbf{t}_i$), combining a complete linear polynomial vector basis ($\mathcal{P}^1$), $k$-d tree local support selection, and variational div-curl regularization. To handle material interfaces without numerical smearing or Gibbs oscillations, a \textbf{strict material support partition rule} is introduced: stencils are confined to their own material subdomain, and interface nodes are assigned purely tangential directors ($\mathbf{t}_j = \boldsymbol{\tau}$), enforcing exact $C^0$ continuity in $E_t$ while allowing sharp normal jumps ($[E_n] \neq 0$). Benchmarks verify machine-precision ($10^{-16}$) Patch Test completeness, optimal $\mathcal{O}(h^2)$ convergence, over 50\% mean eigenvalue error reduction on moderately irregular clouds (10\%--25\% jitter) compared to regular grids, and spurious-free accuracy across wide permittivity contrasts ($\varepsilon_r \in [2.25, 16.0]$), gyrotropic H-shaped waveguides, curved PEC inclusions, and a $9:1$ four-material corner junction ($0.34\%$ dominant-mode error).
+This work presents the formulation and validation of the \textbf{2D Vector Nodal Meshless Method (VNMM 2D)} for solving electromagnetic problems in heterogeneous, discontinuous, and anisotropic media on unstructured point clouds. The method assigns to each node a single scalar degree of freedom corresponding to the projection of the electric field along a unit director vector ($\mathbf{t}_i$), combining a complete linear polynomial vector basis ($\mathcal{P}^1$), local $k$-d tree support selection, and variational div-curl regularization. To properly model material interfaces while avoiding both numerical smearing and pronounced Gibbs oscillations, a \textbf{strict support partition rule} is introduced, confining each stencil to the subdomain of its corresponding material and sharing nodal tangential degrees of freedom ($\mathbf{t}_k = \boldsymbol{\tau}$), which promotes tangential compatibility at the interface while allowing sharp jumps in the normal component ($\llbracket E_n \rrbracket \neq 0$). The results demonstrate machine-precision reproduction of the irrotational piecewise-linear field in the bimaterial Galerkin Patch Test (with explicit quantification of non-conforming consistency error in the rotational case), monotonic error decay via the Method of Manufactured Solutions (MMS), superquadratic spatial convergence to sub-$1\%$ mean errors under $h$-scaled divergence penalization with random interior directors, and spectral classification free of detected spurious modes within the investigated range under nodal perturbations up to $50\%$ and local refinement, encompassing isotropic and anisotropic cavities with dielectric contrasts up to $16:1$, anisotropic waveguides with reentrant corners (where local refinement outperforms uniform refinement in nodal efficiency) or circular PEC inclusions, and four-material junctions with a $9:1$ contrast.
 \end{abstract}
 
-\noindent\textbf{Keywords:} Vector Nodal Meshless Method, Point Clouds, $H(\mathbf{curl})$ Spaces, Anisotropic Media, Multimaterial Interfaces, Electromagnetic Eigenvalue Problems, Spurious-Free Formulations.
+\begin{IEEEkeywords}
+Nodal meshless methods, point clouds, $H(\mathbf{curl})$ spaces, anisotropic media, multimaterial interfaces, electromagnetic eigenvalue problems, spurious mode suppression.
+\end{IEEEkeywords}
 
 \section{Introduction}
 
-The numerical simulation of high-frequency electromagnetic devices---such as dielectric-loaded waveguides, resonant cavities, and gyrotropic components---relies on weak formulations of Maxwell's equations posed in the Sobolev space $H(\mathbf{curl})$ \cite{harrington2001,collin1991}. In conventional Finite Element Methods (FEM), node-based scalar approximations that interpolate Cartesian vector components ($E_x, E_y$) independently suffer from three well-known pathologies \cite{jin2014}: they impose artificial $C^0$ continuity on normal field components across material interfaces, fail to resolve field singularities at sharp conducting corners and edges, and violate the discrete de Rham sequence, contaminating the discrete spectrum with non-physical irrotational spurious modes. N\'ed\'elec's edge finite elements (EFEM) overcome these flaws by associating degrees of freedom with tangential field circulations along element edges, natively conforming in $H(\mathbf{curl})$; however, they remain heavily constrained by the generation and adaptation of high-quality conforming meshes, which becomes a major bottleneck for curved inclusions and reentrant geometries.
+\IEEEPARstart{T}{he} numerical modeling of high-frequency electromagnetic devices---such as dielectric-loaded waveguides, resonant cavities, and components with gyrotropic media---relies on the weak formulation of Maxwell's equations in the Sobolev space $H(\mathbf{curl})$ \cite{harrington2001,collin1991}. In the conventional Finite Element Method (FEM), scalar nodal approximations that independently interpolate the Cartesian components ($E_x, E_y$) fail in vector problems for three classical reasons: they enforce artificial $C^0$ continuity on the normal component across material interfaces, fail to adequately capture field singularities at conducting corners and edges, and violate the discrete de Rham complex, contaminating the spectrum with irrotational spurious modes \cite{jin2014,bossavit1998,boffi2010}. N\'ed\'elec edge finite elements \cite{nedelec1980,nedelec1986,monk2003} overcome these pathologies by associating degrees of freedom with tangential circulation along edges, ensuring native $H(\mathbf{curl})$ conformity; however, they depend critically on the generation and adaptation of high-quality conforming meshes, imposing severe geometric overhead on curved or reentrant boundaries.
 
-To eliminate mesh-connectivity constraints, meshless methods construct field approximations directly over scattered point clouds \cite{belytschko1994}. Nevertheless, early vector adaptations of scalar meshless schemes (such as Element-Free Galerkin and Local Petrov-Galerkin methods) inherited the same drawbacks as nodal FEM---spectral pollution and normal-jump locking---requiring auxiliary divergence-free projections or Lagrange multipliers. Seeking native $H(\mathbf{curl})$ regularity without a mesh, Lima and Mesquita \cite{lima2017} introduced the Edge Meshless Method (EMM), formulating vector shape functions from field circulations along directed edge segments. By taking the asymptotic limit as edge lengths shrink to zero ($L_k \to 0$), Ortiz et al. \cite{ortiz2021,ortiz2023} established the \textbf{Vector Nodal Meshless Method (VNMM)}, in which each edge degenerates into a vector node $(\mathbf{x}_i, \mathbf{t}_i)$ carrying a single scalar directional projection degree of freedom, $e_i = \mathbf{E}(\mathbf{x}_i)\cdot\mathbf{t}_i$.
+To eliminate mesh-connectivity dependence, meshless methods construct approximations directly over scattered point clouds distributed across the domain \cite{belytschko1994,liu2005}. However, early vector adaptations based on scalar shape functions---such as the Element-Free Galerkin method (EFG) \cite{cingoski1998}, the Meshless Local Petrov-Galerkin method (MLPG) \cite{atluri1998}, and the Radial Point Interpolation Method (RPIM) \cite{kaufmann2008,yu2009}---inherited the same limitations as nodal FEM: emergence of spurious modes and locking of normal discontinuities across interfaces, requiring Lagrange multipliers or auxiliary divergence-free projections. Aiming to achieve native vector conformity without a mesh, Lima and Mesquita \cite{lima2017} proposed the Edge Meshless Method (EMM), formulating vector shape functions from field circulation along edge segments distributed across the domain. By taking the asymptotic limit in which the length of these edges tends to zero, Ortiz et al.~\cite{ortiz2021} and Garcia Ortiz~\cite{ortiz2023} established the \textbf{Vector Nodal Meshless Method (VNMM)}, in which each edge degenerates into a vector node $(\mathbf{x}_i, \mathbf{t}_i)$ with a single scalar degree of freedom given by the directional projection $e_i = \mathbf{E}(\mathbf{x}_i)\cdot\mathbf{t}_i$. Nevertheless, in its original formulation, VNMM employed the incomplete solenoidal polynomial basis $\mathcal{L}^1$ (with 3 support nodes), inherited from first-kind N\'ed\'elec edge elements. When combined with dynamic support selection on arbitrary point clouds, this incomplete basis forces longitudinal derivatives ($\partial E_x/\partial x$ and $\partial E_y/\partial y$) to vanish artificially, causing derivative modal aliasing, $\mathcal{O}(1)$ stagnation in curl convergence, and vulnerability to spurious modes due to the breakdown of global trace conformity.
 
-By employing a complete linear polynomial vector basis ($\mathcal{P}^1$) with $k$-d tree support selection, VNMM avoids the curl-convergence stagnation typical of incomplete solenoidal bases ($\mathcal{L}^1$) and preserves exact first-order polynomial completeness on arbitrary point distributions. Furthermore, because dynamic local stencils on unconstrained point clouds break global trace conformity, incorporating variational div-curl regularization ($s_{\mathrm{div}}\mathbf{K}_{\mathrm{div}}$) shifts spurious gradient modes outside the operational spectrum without perturbing physical resonances.
+To overcome these limitations, Mesquita et al. \cite{mesquita_eabe}---in a paper submitted to \textit{Engineering Analysis with Boundary Elements} (currently in the final stage of publication)---reformulated VNMM by replacing $\mathcal{L}^1$ with the complete linear polynomial vector basis ($\mathcal{P}^1$, with 6 support nodes). By employing the complete $\mathcal{P}^1$ basis with local $k$-d tree support selection, VNMM eliminates derivative aliasing, avoids the curl-convergence stagnation observed in $\mathcal{L}^1$, and preserves exact linear consistency over arbitrary clouds. Additionally, because dynamic stencil selection on unstructured clouds breaks global trace conformity---analogously to Discontinuous Galerkin formulations \cite{buffa2006}---incorporating a variational div-curl regularization ($s_{\mathrm{div}}\mathbf{K}_{\mathrm{div}}$) shifts potential gradient spurious modes outside the physical spectral band without perturbing resonant eigenvalues.
 
-Despite these advances in homogeneous domains, extending VNMM to \textbf{heterogeneous, discontinuous, and anisotropic media} introduces a critical challenge: sharing support stencils across distinct dielectrics smears the physical normal discontinuity ($\varepsilon_1 E_{1n} = \varepsilon_2 E_{2n}$) and induces Gibbs oscillations. This work resolves that limitation through a \textbf{strict material support partition rule} combined with \textbf{tangential interface directors} ($\mathbf{t}_j = \boldsymbol{\tau}$), coupling adjacent media via a single tangential degree of freedom while leaving the normal component free to jump sharply. Moreover, we demonstrate that VNMM naturally thrives on \textbf{unstructured irregular point clouds}: breaking Cartesian grid symmetry via moderate stochastic jitter (10\%--25\%) mitigates directional dispersion (\textit{grid-locking}) and reduces mean eigenvalue errors by over 50\%, while accurately resolving complex Hermitian gyrotropic tensors, reentrant corner singularities, curved PEC inclusions, and multi-material intersections without spurious modes.
+Despite these advances in homogeneous media, extending VNMM to \textbf{heterogeneous, discontinuous, and anisotropic media} requires a precise treatment of interfaces between distinct materials: naive sharing of supports across different dielectrics causes numerical smearing of the normal discontinuity and Gibbs oscillations, while reentrant metallic corners generate electromagnetic singularities outside $H^1$ \cite{costabel2000,costabel2002}. In this paper, this challenge is resolved via a \textbf{strict nodal support partition rule} combined with \textbf{purely tangential directors at interface nodes} ($\mathbf{t}_k = \boldsymbol{\tau}$), sharing a single nodal tangential degree of freedom to promote tangential-component compatibility between adjacent subdomains while leaving the normal component free to reproduce the constitutive jump ($\hat{n}\cdot(\overline{\overline{\varepsilon}}_{r1}\mathbf{E}_1) = \hat{n}\cdot(\overline{\overline{\varepsilon}}_{r2}\mathbf{E}_2)$), and incorporating generalized volumetric electric-displacement regularization ($\nabla_h\cdot(\overline{\overline{\varepsilon}}_r \mathbf{E})$) as well as consistent normal-flux stabilization at multi-material vertices. Furthermore, VNMM is shown to operate with high robustness on \textbf{irregular point clouds with random interior directors}: stochastic perturbations of up to $50\%$ break Cartesian symmetry and mitigate directional dispersion (\textit{grid-locking}), preserving or reducing spectral error across dielectric contrasts up to $16:1$ with no spurious modes identified in the investigated band, while spatial refinement with $h$-scaled penalization $s_{\mathrm{div}}(h)$ achieves strictly monotonic convergence to sub-$1\%$ mean errors and localized nodal refinement resolves Hermitian gyrotropic tensors, singularities at reentrant corners, circular PEC inclusions, and four-material quadruple junctions with higher nodal efficiency than uniform refinement.
 
-The remainder of this paper is organized as follows. Section~2 presents the 2D VNMM mathematical formulation on point clouds, the scale-invariant automated support selection algorithm, the strict multimaterial support partition conditions, and the regularized Galerkin weak form. Section~3 investigates polynomial completeness, stochastic jitter sensitivity, and sharp interface jump resolution. Section~4 validates dielectric-loaded cavities across wide permittivity contrasts. Section~5 evaluates benchmarks in anisotropic waveguides, corner singularities, curved PEC inclusions, and a four-material junction, followed by concluding remarks in Section~6.
+The remainder of this paper is organized as follows: Section~II presents the mathematical formulation of 2D VNMM on point clouds, the scale-invariant support selection algorithm, the strict multimaterial partition conditions (including tangential trace compatibility characterization), and the non-conforming regularized weak form; Section~III investigates the irrotational and rotational bimaterial Galerkin Patch Tests, five-level MMS convergence with interval-by-interval and global rates, inter-nodal tangential compatibility, and sharp normal-jump resolution; Section~IV validates dielectric-loaded cavities under nodal perturbations up to $50\%$, three-level spatial convergence, and contrasts up to $16:1$, detailing raw unfiltered spectra; Section~V validates the generalized anisotropic regularization in a cavity and evaluates benchmarks in anisotropic waveguides with singular corners and circular PEC cylinders, a four-material quad-junction cavity, and computational performance; and Section~VI summarizes the conclusions and three-dimensional outlook.
 
 \section{Mathematical Formulation of the Multimaterial 2D VNMM on Point Clouds}
 
-This section establishes the mathematical formulation of the two-dimensional Vector Nodal Meshless Method (2D VNMM) for heterogeneous and anisotropic media on unstructured point clouds. First, we define the directional projection degrees of freedom, the complete linear polynomial vector basis ($\mathcal{P}^1$), and the local collocation system. Next, we describe the scale-invariant automated support selection algorithm coupled with strict multimaterial partition conditions, followed by the divergence-regularized weak Galerkin formulation.
+This section establishes the mathematical formulation of the two-dimensional Vector Nodal Meshless Method (VNMM 2D) for heterogeneous and anisotropic domains on unstructured point clouds. First, the degrees of freedom based on directional projections, the complete polynomial vector basis $\mathcal{P}^1$, and the local collocation system are defined. Next, the scale-invariant automated support node selection algorithm coupled with strict partition conditions for multimaterial media is detailed, and finally the non-conforming regularized Galerkin weak formulation is presented.
 
 \subsection{Degrees of Freedom, Nodal Vector Projections, and PEC Boundaries}
-Consider a two-dimensional domain $\Omega \subset \mathbb{R}^2$ discretized by a cloud of $N$ arbitrary nodes $\{\mathbf{x}_i\}_{i=1}^N$ distributed throughout the interior and boundaries $\partial\Omega$. Unlike scalar meshless methods that assign separate degrees of freedom to Cartesian components ($E_x, E_y$), VNMM associates each node $\mathbf{x}_i = (x_i, y_i)^T$ with a single unit director vector:
+Consider a two-dimensional domain $\Omega \subset \mathbb{R}^2$ discretized by a cloud of $N$ arbitrary nodes $\{\mathbf{x}_i\}_{i=1}^N$ scattered across its interior and boundaries $\partial\Omega$. Unlike scalar meshless methods that assign independent degrees of freedom to the Cartesian components ($E_x, E_y$), VNMM associates each node $\mathbf{x}_i = (x_i, y_i)^T$ with a single unit director vector:
 \begin{equation}
 \mathbf{t}_i = \begin{bmatrix} \cos\theta_i \\ \sin\theta_i \end{bmatrix}
 \end{equation}
+where $\theta_i$ is the orientation angle of the director in the $xy$-plane.
 
-At any evaluation point $\mathbf{x} = (x, y) \in \Omega$, the approximated electric field $\mathbf{E}^h(\mathbf{x})$ is expressed as a linear combination of local vector nodal shape functions $\mathbf{N}_i(\mathbf{x})$ associated with the $M_{\mathrm{supp}}$ nodes in the local support stencil:
+At any evaluation point $\mathbf{x} = (x, y) \in \Omega$, the approximated electric field $\mathbf{E}^h(\mathbf{x})$ is expressed as a linear combination of the nodal vector shape functions $\mathbf{N}_i(\mathbf{x})$ associated with the $M_{\mathrm{supp}}$ nodes in the local support stencil:
 \begin{equation}
 \mathbf{E}^h(x, y) = \sum_{i=1}^{M_{\mathrm{supp}}} \mathbf{N}_i(x, y)\, e_i
 \end{equation}
-where $e_i$ denotes the scalar nodal degree of freedom representing the pointwise directional projection of the electric field along the nodal director:
+where $e_i$ represents the scalar degree of freedom associated with node $i$, physically defined as the pointwise directional projection of the electric field along the nodal director:
 \begin{equation}
 e_i = \mathbf{E}(\mathbf{x}_i) \cdot \mathbf{t}_i \quad [\text{V/m}]
 \end{equation}
 
-To ensure local $H(\mathbf{curl})$ consistency and direct enforcement of essential boundary conditions, the vector shape functions are required to satisfy the vector Kronecker delta projection property:
+To ensure local $H(\mathbf{curl})$ consistency and direct enforcement of essential boundary conditions, the shape functions are required to satisfy the vector Kronecker delta property:
 \begin{equation}
 \mathbf{N}_i(\mathbf{x}_k) \cdot \mathbf{t}_k = \delta_{ik} = \begin{cases} 1, & \text{if } k = i \\ 0, & \text{if } k \neq i \end{cases}
 \end{equation}
 
-Along Perfect Electric Conductor (PEC) boundaries, where $\hat{n} \times \mathbf{E} = \mathbf{0}$, director vectors are aligned with the boundary tangent ($\mathbf{t}_k = \boldsymbol{\tau}$), allowing homogeneous Dirichlet conditions to be enforced directly via nodal collocation ($e_k = 0, \; \forall \mathbf{x}_k \in \partial\Omega_{\mathrm{PEC}}$) without Lagrange multipliers. In the interior of each subdomain, an alternating orthogonal checkerboard pattern ($\pm 45^\circ$, i.e., $\theta_i \in \{\pi/4, 3\pi/4\}$) is assigned to ensure local angular diversity. A detailed functional analysis of this directional projection scheme and the distinction between pointwise nodal collocation and continuous boundary trace on unconstrained point clouds is presented in \cite{mesquita_eabe}.
+On Perfect Electric Conductor (PEC) boundaries, where the physical condition imposes $\hat{n} \times \mathbf{E} = \mathbf{0}$ (with $\hat{n}$ denoting the unit outward normal vector to the boundary), the nodal directors are aligned with the unit tangent of the boundary ($\mathbf{t}_k = \boldsymbol{\tau}$), allowing the homogeneous Dirichlet condition to be enforced directly by nodal collocation ($e_k = 0, \; \forall \mathbf{x}_k \in \partial\Omega_{\mathrm{PEC}}$) without Lagrange multipliers. In the interior of each subdomain, the director vectors $\mathbf{t}_i$ receive arbitrary unit orientations---in practice chosen randomly ($\theta_i \sim \mathcal{U}(0, 2\pi)$)---with no restriction to Cartesian patterns; specific director choices are detailed in each numerical experiment.
 
 \subsection{Complete Linear Polynomial Vector Basis (\texorpdfstring{$\mathcal{P}^1$}{P1})}
-Early VNMM formulations employed the incomplete 3-node solenoidal space $\mathcal{L}^1$ inherited from lowest-order N\'ed\'elec edge elements. However, when combined with dynamic support selection on arbitrary point clouds, the $\mathcal{L}^1$ basis artificially forces longitudinal field derivatives ($\partial E_x/\partial x$, $\partial E_y/\partial y$) to vanish, triggering derivative modal aliasing and $\mathcal{O}(1)$ curl-convergence stagnation.
+Initial VNMM formulations \cite{ortiz2021,ortiz2023} employed the incomplete solenoidal basis $\mathcal{L}^1$ (3 support nodes), inherited from first-kind N\'ed\'elec edge elements. However, when combined with dynamic support selection on arbitrary point clouds, the $\mathcal{L}^1$ basis forces artificial vanishing of the longitudinal derivatives ($\partial E_x/\partial x$, $\partial E_y/\partial y$), generating derivative modal aliasing and $\mathcal{O}(1)$ stagnation in curl convergence.
 
-To overcome this limitation, we adopt the complete linear polynomial vector space $\mathcal{P}^1 = \mathcal{P}_1 \times \mathcal{P}_1$, comprising 6 independent monomials ($M_{\mathrm{supp}} = 6$ support nodes) in local translated coordinates ($\Delta x = x - x_P$, $\Delta y = y - y_P$) centered at the evaluation point $P(x_P, y_P)$:
+To eliminate this limitation, as proposed in \cite{mesquita_eabe}, the complete linear polynomial vector space $\mathcal{P}^1 = \mathcal{P}_1 \times \mathcal{P}_1$ (where $\mathcal{P}_1$ denotes the space of 2D linear scalar polynomials) is adopted, comprising 6 independent monomials ($M_{\mathrm{supp}} = 6$ support nodes) in local translated coordinates ($\Delta x = x - x_P$, $\Delta y = y - y_P$) centered at the evaluation point $P(x_P, y_P)$:
 \begin{equation}
-\mathcal{P}^1 = \operatorname{span}\left\{
-\begin{bmatrix} 1 \\ 0 \end{bmatrix}, \;
-\begin{bmatrix} 0 \\ 1 \end{bmatrix}, \;
-\begin{bmatrix} \Delta x \\ 0 \end{bmatrix}, \;
-\begin{bmatrix} \Delta y \\ 0 \end{bmatrix}, \;
-\begin{bmatrix} 0 \\ \Delta x \end{bmatrix}, \;
-\begin{bmatrix} 0 \\ \Delta y \end{bmatrix}
-\right\}
+\mathcal{P}^1 = \operatorname{span} \left\{ \begin{bmatrix} 1 \\ 0 \end{bmatrix}, \; \begin{bmatrix} 0 \\ 1 \end{bmatrix}, \; \begin{bmatrix} \Delta x \\ 0 \end{bmatrix}, \; \begin{bmatrix} \Delta y \\ 0 \end{bmatrix}, \; \begin{bmatrix} 0 \\ \Delta x \end{bmatrix}, \; \begin{bmatrix} 0 \\ \Delta y \end{bmatrix} \right\}
 \end{equation}
+
 The local vector shape function associated with support node $i$ is written as:
 \begin{equation}
 \mathbf{N}_i(\Delta x, \Delta y) = \begin{bmatrix} \beta_{1i} + \beta_{3i}\Delta x + \beta_{4i}\Delta y \\ \beta_{2i} + \beta_{5i}\Delta x + \beta_{6i}\Delta y \end{bmatrix}
 \end{equation}
 
-With 6 independent degrees of freedom, the $\mathcal{P}^1$ space resolves all four components of the local Jacobian tensor $\mathbf{J}^h = \nabla \mathbf{E}^h$ simultaneously, capturing both rotational and longitudinal flux variations. A complete proof that this transition eliminates derivative aliasing and restores optimal convergence of the field and its curl is provided in \cite{mesquita_eabe}.
+With 6 independent degrees of freedom, the $\mathcal{P}^1$ space simultaneously resolves all four components of the local Jacobian tensor $\mathbf{J}^h = \nabla \mathbf{E}^h$, capturing both the rotational part and longitudinal flux variations. The complete proof that this transition eliminates derivative aliasing and restores optimal convergence of both the field and its curl is detailed in \cite{mesquita_eabe}.
 
 \subsection{Local Collocation System and Differential Operators}
-For a qualified set of 6 neighboring support nodes $\mathcal{S}(P) = \{n_1, \dots, n_6\}$, enforcing the vector Kronecker delta condition ($\mathbf{N}_i(\mathbf{x}_k) \cdot \mathbf{t}_k = \delta_{ik}$) yields the local algebraic placement system:
+For a qualified set of 6 neighboring support nodes $\mathcal{S}(P) = \{n_1, \dots, n_6\}$, enforcing the vector Kronecker delta property ($\mathbf{N}_i(\mathbf{x}_k) \cdot \mathbf{t}_k = \delta_{ik}$) yields the local algebraic system:
 \begin{equation}
-\mathbf{A}\boldsymbol{\beta} = \mathbf{I}_6 \implies \boldsymbol{\beta} = \mathbf{A}^{-1}
+\mathbf{A} \boldsymbol{\beta} = \mathbf{I}_6 \implies \boldsymbol{\beta} = \mathbf{A}^{-1}
 \end{equation}
-where the $k$-th row of the placement matrix $\mathbf{A} \in \mathbb{R}^{6 \times 6}$ is given by:
+where the $k$-th row of the collocation matrix $\mathbf{A} \in \mathbb{R}^{6 \times 6}$ is given by:
 \begin{equation}
-\mathbf{A}_{k,:} = \begin{bmatrix} t_{kx} & t_{ky} & \Delta x_k t_{kx} & \Delta y_k t_{kx} & \Delta x_k t_{ky} & \Delta y_k t_{ky} \end{bmatrix}, \quad k = 1, \dots, 6
+\mathbf{A}_{k, :} = \begin{bmatrix} t_{kx} & t_{ky} & \Delta x_k t_{kx} & \Delta y_k t_{kx} & \Delta x_k t_{ky} & \Delta y_k t_{ky} \end{bmatrix}
 \end{equation}
-with $\Delta x_k = x_k - x_P$ and $\Delta y_k = y_k - y_P$.
+for $k = 1, \dots, 6$, with $\Delta x_k = x_k - x_P$ and $\Delta y_k = y_k - y_P$.
 
-Evaluating directly at point $P$ ($\Delta x = \Delta y = 0$), the vector shape functions and their spatial differential operators are obtained analytically from the rows of $\boldsymbol{\beta}$ (0-indexed):
+Defining the matrix of local vector shape functions evaluated directly at point $P$ ($\Delta x = \Delta y = 0$) as $\boldsymbol{\Phi}(P) = [\,\mathbf{N}_1(P), \dots, \mathbf{N}_6(P)\,] \in \mathbb{R}^{2 \times 6}$, its values and spatial differential operators are obtained analytically from the rows of $\boldsymbol{\beta}$ (indexed from $1$ to $6$, consistent with Section~II-B):
 \begin{align}
-\boldsymbol{\Phi}(P) &= \boldsymbol{\beta}_{0:2, :} \in \mathbb{R}^{2 \times 6} \\
-(\nabla \times \boldsymbol{\Phi})_z(P) &= \boldsymbol{\beta}_{4, :} - \boldsymbol{\beta}_{3, :} \in \mathbb{R}^{1 \times 6} \\
-\nabla \cdot \boldsymbol{\Phi}(P) &= \boldsymbol{\beta}_{2, :} + \boldsymbol{\beta}_{5, :} \in \mathbb{R}^{1 \times 6}
+\boldsymbol{\Phi}(P) &= \begin{bmatrix} \boldsymbol{\beta}_{1, :} \\ \boldsymbol{\beta}_{2, :} \end{bmatrix} \in \mathbb{R}^{2 \times 6} \\
+(\nabla \times \boldsymbol{\Phi})_z(P) &= \boldsymbol{\beta}_{5, :} - \boldsymbol{\beta}_{4, :} \in \mathbb{R}^{1 \times 6} \\
+\nabla \cdot \boldsymbol{\Phi}(P) &= \boldsymbol{\beta}_{3, :} + \boldsymbol{\beta}_{6, :} \in \mathbb{R}^{1 \times 6}
 \end{align}
-The algebraic characterization of singularities in $\mathbf{A}$ via the Null-Space Orthogonality Principle and its dimensionless factorization $\mathbf{A} = \widehat{\mathbf{A}}\mathbf{D}_h$ to preserve matrix conditioning under spatial refinement ($h \to 0$) are rigorously established in \cite{mesquita_eabe}.
 
-\subsection{Automated Support Selection and Strict Material Partition Rule}
-Selecting a valid support stencil $\mathcal{S}(P)$ on unstructured point clouds requires ensuring both algebraic well-conditioning and strict respect for material discontinuities.
+The algebraic characterization of singularities of $\mathbf{A}$ via the Null-Space Orthogonality Principle and its dimensionless factorization $\mathbf{A} = \widehat{\mathbf{A}}\mathbf{D}_h$, with diagonal scaling matrix $\mathbf{D}_h = \operatorname{diag}(1,1,h,h,h,h)$, to preserve conditioning under spatial refinement ($h \to 0$) are rigorously formulated in \cite{mesquita_eabe}.
 
-\paragraph{Scale-Invariant Support Selection Algorithm.}
-On arbitrary point clouds, candidate sextets are selected using the 4-phase automated support selection algorithm introduced in \cite{mesquita_eabe}:
-\begin{enumerate}
-  \item \textbf{Spatial Neighborhood Query via $k$-d Tree:} An orthogonal $k$-d tree ($\mathcal{O}(N \log N)$) retrieves the $K_{\mathrm{initial}} \ge 12$ nearest neighbors of $P$, defining the local characteristic spacing $h_{\mathrm{local}}(\mathbf{x}_P) = \frac{1}{6}\sum_{k=1}^6 \|\mathbf{x}_{(k)} - \mathbf{x}_P\|$.
-  \item \textbf{Proximity-Ordered Candidate Generation:} Anchoring the nearest node to $P$, candidate 6-node combinations are generated in order of increasing mean distance.
-  \item \textbf{Dimensionless Matrix Assembly:} Local coordinates are normalized ($\hat{x}_k = \Delta x_k/h_{\mathrm{local}}, \; \hat{y}_k = \Delta y_k/h_{\mathrm{local}}$) to assemble the dimensionless matrix $\widehat{\mathbf{A}}$, eliminating quartic determinant decay ($\det(\mathbf{A}) \sim \mathcal{O}(h^4)$) and artificial condition-number inflation ($\kappa_2(\mathbf{A}) \sim \mathcal{O}(1/h)$).
-  \item \textbf{Determinant Qualification with Early Stopping:} The first candidate sextet satisfying $|\det(\widehat{\mathbf{A}})| \ge \widehat{\mathrm{Tol}} > 0$ is immediately accepted, screening out singular or ill-conditioned stencils without support dilation.
-\end{enumerate}
-
-\paragraph{Conditions for Multimaterial Domains (Strict Support Partition Rule).}
-For heterogeneous domains composed of distinct materials ($\Omega = \bigcup_{m=1}^M \Omega_m$) separated by interfaces $\Gamma_{\mathrm{int}}$, the $k$-d tree neighborhood search must strictly enforce two additional physical conditions:
-\begin{enumerate}
-  \item \textbf{Subdomain Confinement:} When evaluating shape functions at an integration point $P \in \Omega_m$, candidate support nodes are strictly restricted to nodes belonging to medium $\Omega_m$ and nodes lying directly on the adjacent interface $\Gamma_{\mathrm{int}}$ (implemented via material-partitioned $k$-d trees). Nodes from other media are strictly excluded from the search.
-  \item \textbf{Tangential Interface Degrees of Freedom:} Nodes located along physical interfaces $\Gamma_{\mathrm{int}}$ have their director vectors aligned exclusively with the interface tangent ($\mathbf{t}_j = \boldsymbol{\tau}$). Because the tangential electric field is physically continuous ($E_{1t} = E_{2t}$), a single scalar degree of freedom on the interface couples both media exactly. Meanwhile, support segregation allows the normal component $E_n$ to undergo the natural physical step jump governed by the permittivity ratio ($\varepsilon_1 E_{1n} = \varepsilon_2 E_{2n}$) without artificial smearing or Gibbs oscillations.
-\end{enumerate}
-
-\subsection{Weak Galerkin Formulation with Divergence Regularization}
-Because dynamic stencil selection on irregular point clouds yields a globally non-conforming approximation ($V_h \not\subset H(\mathbf{curl}; \Omega)$), variational div-curl regularization \cite{mesquita_eabe} is incorporated into the generalized Maxwell eigenvalue weak form for arbitrary anisotropic media characterized by permittivity tensor $\overline{\overline{\varepsilon}}_r$ and permeability $\mu_r$:
+At the global variational level, given the nodal unknown vector $\mathbf{e} \in \mathbb{C}^N$, the reconstructed electric field $\mathbf{E}^h(\mathbf{x})$ at each point $\mathbf{x} \in \Omega_m$ is defined locally by the selected stencil $\mathcal{S}(\mathbf{x}) = \{n_1(\mathbf{x}), \dots, n_6(\mathbf{x})\}$:
 \begin{equation}
-\int_{\Omega} \frac{1}{\mu_r} (\nabla \times \mathbf{E})_z (\nabla \times \mathbf{v})_z^* \, d\Omega + s_{\mathrm{div}} \int_{\Omega} \frac{1}{\mu_r} (\nabla \cdot \mathbf{E}) (\nabla \cdot \mathbf{v})^* \, d\Omega = k_0^2 \int_{\Omega} \mathbf{v}^* \cdot (\overline{\overline{\varepsilon}}_r \mathbf{E}) \, d\Omega
+\mathbf{E}^h(\mathbf{x}) = \boldsymbol{\Phi}_{\mathcal{S}(\mathbf{x})}(\mathbf{x})\,\mathbf{e}_{\mathcal{S}(\mathbf{x})}
 \end{equation}
-where $s_{\mathrm{div}} \ge 0$ is the divergence regularization penalty parameter that shifts irrotational spurious modes out of the physical spectrum, and $(\cdot)^*$ denotes the conjugate transpose for complex Hermitian tensors.
+Because the support set $\mathcal{S}(\mathbf{x})$ varies dynamically as the evaluation position $\mathbf{x}$ traverses quadrature points of adjacent cells, $\mathbf{E}^h$ is linear within each constant-stencil patch but may exhibit jumps across the virtual interfaces where the stencil switches, implying that the global discrete space $V_h$ is \textbf{non-conforming} ($V_h \not\subset H(\mathbf{curl};\Omega)$). Consequently, global differential operators must be understood in a \textbf{piecewise (broken) sense}---denoted by $\nabla_h \times \mathbf{E}^h$ and $\nabla_h \cdot (\overline{\overline{\varepsilon}}_r \mathbf{E}^h)$, evaluated pointwise from the local polynomial basis at each quadrature point---and distinguished from exact distributional operators in $H(\mathbf{curl};\Omega)$, with the global energy error measured in the corresponding broken norm:
+\begin{equation}
+\|\mathbf{E} - \mathbf{E}^h\|_{H_h(\mathbf{curl})} = \left( \sum_{m=1}^{M} \int_{\Omega_m} \Big(\|\mathbf{E} - \mathbf{E}^h\|_2^2 + |(\nabla \times \mathbf{E})_z - (\nabla_h \times \mathbf{E}^h)_z|^2\Big)\, d\Omega \right)^{1/2}
+\end{equation}
+
+\subsection{Automated Support Node Selection and Strict Multimaterial Partition}
+The proper selection of the stencil $\mathcal{S}(P)$ on unstructured clouds requires ensuring both good algebraic conditioning and the preservation of physical property discontinuities across interfaces between materials.
+
+\paragraph{Scale-Invariant Selection Algorithm}
+On arbitrary point clouds, the four phases of the automated selection algorithm proposed in \cite{mesquita_eabe} are employed:
+\begin{enumerate}
+  \item \textbf{Spatial Search via $k$-d Tree:} A $k$-d tree ($\mathcal{O}(N \log N)$) retrieves the $K_{\mathrm{initial}} \ge 12$ nearest neighbors of $P$, defining the local characteristic spatial scale $h_{\mathrm{loc}}(\mathbf{x}_P) = \frac{1}{6}\sum_{k=1}^6 \|\mathbf{x}_{(k)} - \mathbf{x}_P\|$;
+  \item \textbf{Ordered Generation of Candidate Sextets:} Anchoring the nearest node to $P$, combinations of 6 nodes are generated in increasing order of mean distance;
+  \item \textbf{Assembly of the Dimensionless Matrix $\widehat{\mathbf{A}}$:} Local coordinates are normalized ($\hat{x}_k = \Delta x_k / h_{\mathrm{loc}}, \; \hat{y}_k = \Delta y_k / h_{\mathrm{loc}}$), removing the quartic decay $\det(\mathbf{A}) \sim \mathcal{O}(h^4)$ and the artificial inflation of the condition number $\kappa_2(\mathbf{A}) \sim \mathcal{O}(1/h)$;
+  \item \textbf{Determinant Qualification with Early Stopping:} The first candidate sextet satisfying $|\det(\widehat{\mathbf{A}})| \ge \widehat{\mathrm{Tol}} > 0$ (which corresponds, in the physical matrix $\mathbf{A}$, to a scaled threshold $\mathrm{Tol}_{\mathrm{det}} \propto h_{\mathrm{loc}}^4$) is immediately accepted, filtering out singular or ill-conditioned configurations without support dilation.
+\end{enumerate}
+
+\paragraph{Conditions for Multimaterial Domains (Strict Support Partition Rule)}
+When the domain is heterogeneous ($\Omega = \bigcup_{m=1}^M \Omega_m$) with physical interfaces $\Gamma_{\mathrm{int}}$, the $k$-d tree selection algorithm must strictly obey two additional conditions:
+\begin{enumerate}
+  \item \textbf{Confinement to the Material Subdomain:} When evaluating shape functions at an integration point $P \in \Omega_m$, the candidate node search set is restricted exclusively to nodes belonging to medium $\Omega_m$ and nodes located directly on the adjacent interface $\Gamma_{\mathrm{int}}$ (implemented via material-partitioned $k$-d trees). Nodes belonging to other material media are strictly excluded from the stencil;
+  \item \textbf{Tangential Interface Degrees of Freedom and Trace Compatibility:} Nodes placed along $\Gamma_{\mathrm{int}}$ have their directors aligned exclusively with the unit tangent of the interface ($\mathbf{t}_k = \boldsymbol{\tau}$). Since the tangential component of the electric field is physically continuous ($E_{1t} = E_{2t}$), a single scalar degree of freedom at each interface node couples both sides without redundancy, while stencil segregation leaves the normal component free to undergo the physical jump dictated by normal electric-displacement continuity ($\hat{n}\cdot(\overline{\overline{\varepsilon}}_{r1}\mathbf{E}_1) = \hat{n}\cdot(\overline{\overline{\varepsilon}}_{r2}\mathbf{E}_2)$, reducing to $\varepsilon_{r1} E_{1n} = \varepsilon_{r2} E_{2n}$ in isotropic subdomains), avoiding numerical smearing and pronounced Gibbs oscillations.
+\end{enumerate}
+
+\paragraph*{Proposition (Tangential Compatibility on Planar Interfaces vs. Inter-Nodal Behavior)}
+\textit{Consider a straight interface segment $\Gamma_{ab}$ between $\Omega_a$ and $\Omega_b$ parameterized by arc length $s$, with constant unit tangent $\boldsymbol{\tau}$. Because the local stencils in each subdomain belong to $\mathcal{P}^1$, the restriction of the reconstructed tangential trace from either side onto $\Gamma_{ab}$ is a linear scalar polynomial $E_t^{(m)}(s) = \alpha_0^{(m)} + \alpha_1^{(m)} s$ ($m \in \{a, b\}$), uniquely determined by 2 degrees of freedom. Whenever the stencils selected in $\Omega_a$ and $\Omega_b$ at an interface point $P \in \Gamma_{ab}$ share the same two (or more) interface nodes $\{\mathbf{x}_{k_1}, \mathbf{x}_{k_2}\} \subset \Gamma_{ab}$, the nodal identity $\mathbf{N}_i(\mathbf{x}_k)\cdot\boldsymbol{\tau} = \delta_{ik}$ forces $E_t^{(a)}(\mathbf{x}_{k_r}) = E_t^{(b)}(\mathbf{x}_{k_r}) = e_{k_r}$ ($r = 1, 2$), implying $E_t^{(a)}(s) \equiv E_t^{(b)}(s)$ pointwise across the entire interval between those nodes. Conversely, because the stencils in $\Omega_a$ and $\Omega_b$ are selected independently---or when $\Gamma_{ab}$ is curved---distinct interface-node pairs or local curvature may introduce small residual tangential jumps between nodes; thus, nodal sharing guarantees \textbf{exact nodal tangential continuity} and \textbf{asymptotic tangential compatibility} under refinement rather than strict global $H(\mathbf{curl};\Omega)$ trace conformity.}
+
+\subsection{Non-Conforming Multimaterial Galerkin Weak Form with Generalized Regularization}
+Because dynamic stencil switching between quadrature points breaks global trace conformity ($V_h \not\subset H(\mathbf{curl}; \Omega)$), variational div-curl regularization \cite{mesquita_eabe} is incorporated into Maxwell's non-conforming weak form. In heterogeneous and anisotropic domains composed of $M$ subdomains ($\Omega = \bigcup_{m=1}^{M} \Omega_m$), each characterized by the Hermitian permittivity tensor $\overline{\overline{\varepsilon}}_{rm}$ and permeability $\mu_{rm}$, the absence of free volume charges physically implies $\nabla \cdot (\overline{\overline{\varepsilon}}_{rm} \mathbf{E}) = 0$ inside each subdomain (rather than $\nabla \cdot \mathbf{E} = 0$, which coincides with Gauss's law only in uniform isotropic media). In addition, normal jumps across $\Gamma_{\mathrm{int}}$ require subdomain-partitioned integration over the broken operators ($\nabla_h\times$, $\nabla_h\cdot$):
+\begin{equation}
+\sum_{m=1}^{M} \int_{\Omega_m} \frac{1}{\mu_{rm}} (\nabla_h \times \mathbf{E}^h)_z (\nabla_h \times \mathbf{v}^h)_z^* \, d\Omega
++ s_{\mathrm{div}}\, a_{\mathrm{div}}(\mathbf{E}^h, \mathbf{v}^h)
++ s_{\mathrm{div}}\, a_{\mathrm{jump}}(\mathbf{E}^h, \mathbf{v}^h)
+= k_0^2 \sum_{m=1}^{M} \int_{\Omega_m} (\mathbf{v}^h)^* \cdot (\overline{\overline{\varepsilon}}_{rm} \mathbf{E}^h) \, d\Omega
+\end{equation}
+where $\mathbf{v}^h \in V_h$ is the vector test function, $k_0$ is the free-space wavenumber, $s_{\mathrm{div}} \ge 0$ is the penalty parameter shifting spurious irrotational modes out of the spectral band of interest, $(\cdot)^*$ denotes the conjugate transpose, and the generalized volumetric regularization bilinear form $a_{\mathrm{div}}(\mathbf{E}^h, \mathbf{v}^h)$ is defined as:
+\begin{equation}\label{eq:adiv}
+a_{\mathrm{div}}(\mathbf{E}^h, \mathbf{v}^h) = \sum_{m=1}^{M} \int_{\Omega_m} w_m \, \big(\nabla_h \cdot (\overline{\overline{\varepsilon}}_{rm} \mathbf{E}^h)\big) \, \big(\nabla_h \cdot (\overline{\overline{\varepsilon}}_{rm} \mathbf{v}^h)\big)^* \, d\Omega, \qquad w_m = \frac{1}{\mu_{rm}\det(\overline{\overline{\varepsilon}}_{rm})}
+\end{equation}
+Note the physical and dimensional consistency of this choice: in a 2D isotropic subdomain ($\overline{\overline{\varepsilon}}_{rm} = \varepsilon_{rm}\mathbf{I}_2$, $\det(\overline{\overline{\varepsilon}}_{rm}) = \varepsilon_{rm}^2$), one obtains identically $w_m (\nabla_h\cdot(\varepsilon_{rm}\mathbf{E}^h))(\nabla_h\cdot(\varepsilon_{rm}\mathbf{v}^h))^* = \frac{1}{\mu_{rm}}(\nabla_h\cdot\mathbf{E}^h)(\nabla_h\cdot\mathbf{v}^h)^*$, recovering the standard scalar formulation in all piecewise-isotropic benchmarks of this work, whereas in anisotropic media the determinant-normalized weight preserves exact nullity over physical electromagnetic modes satisfying $\nabla\cdot(\overline{\overline{\varepsilon}}_{rm}\mathbf{E}) = 0$.
+
+Similarly, the optional interface stabilization term $a_{\mathrm{jump}}(\mathbf{E}^h, \mathbf{v}^h)$ variationally consistently penalizes violations of normal electric displacement continuity ($\llbracket \hat{n} \cdot (\overline{\overline{\varepsilon}}_r \mathbf{E}^h) \rrbracket = \hat{n}_{ab} \cdot (\overline{\overline{\varepsilon}}_{ra} \mathbf{E}_a^h - \overline{\overline{\varepsilon}}_{rb} \mathbf{E}_b^h)$) along the interface segments $\Gamma_{ab} \subset \Gamma_{\mathrm{int}}$ between adjacent subdomains $\Omega_a$ and $\Omega_b$:
+\begin{equation}
+a_{\mathrm{jump}}(\mathbf{E}^h, \mathbf{v}^h) = \sum_{\Gamma_{ab} \subset \Gamma_{\mathrm{int}}} \frac{c_{\mathrm{jump}}}{h\,\bar{\varepsilon}_{ab}^2} \int_{\Gamma_{ab}} \llbracket \hat{n} \cdot (\overline{\overline{\varepsilon}}_r \mathbf{E}^h) \rrbracket \, \llbracket \hat{n} \cdot (\overline{\overline{\varepsilon}}_r \mathbf{v}^h) \rrbracket^* \, d\Gamma
+\end{equation}
+where $\hat{n}_{ab}$ is the unit normal between $\Omega_a$ and $\Omega_b$, $\bar{\varepsilon}_{ab} = \frac{1}{4}\operatorname{tr}(\overline{\overline{\varepsilon}}_{ra} + \overline{\overline{\varepsilon}}_{rb})$, and $h$ is the characteristic nodal spacing; across interfaces between isotropic media, this expression reduces to the scalar form $\llbracket \varepsilon_r E_n^h \rrbracket = \varepsilon_{ra}E_{na}^h - \varepsilon_{rb}E_{nb}^h$ implemented in the experiments of Sections~III, IV, and~V-D. For any physical electromagnetic mode free of surface charges ($\llbracket \hat{n} \cdot (\overline{\overline{\varepsilon}}_r \mathbf{E}) \rrbracket = 0$), this term vanishes identically. On simple planar interfaces between two media, $c_{\mathrm{jump}} = 0$ proved sufficient to separate physical modes from gradient modes in the analyzed tests; at multi-material junctions with no node at the central vertex (Section~V-D), setting $c_{\mathrm{jump}} > 0$ eliminates piecewise-harmonic electrostatic potentials that would escape the volumetric operator. Conversely, in anisotropic domains with reentrant corners or curved PEC boundaries intersecting the background grid ($\mathbf{E} \in H(\mathbf{curl}) \setminus H^1$), one sets $s_{\mathrm{div}} = 0$ to prevent locking (\textit{corner} or \textit{staircase locking}).
+
+From a variational standpoint, unlike Interior Penalty Discontinuous Galerkin (IPDG) methods in $H(\mathbf{curl})$ \cite{buffa2006}---which integrate tangential jump terms $\llbracket \hat{n} \times \mathbf{E}^h \rrbracket$ and curl flux averages across all internal faces of a fixed mesh to guarantee full variational consistency---the present meshless non-conforming formulation omits inter-stencil penalty fluxes inside each subdomain $\Omega_m$. As a consequence, when $\nabla\times\mathbf{E} \neq 0$, residual differences between neighboring stencils introduce a non-conforming consistency-error term proportional to the test-function jump across virtual support-switching boundaries, quantitatively explaining both the residual error in linear rotational problems and the suboptimal asymptotic rate under refinement observed in Section~III.
 
 Discretization leads to the generalized eigenvalue problem:
 \begin{equation}
-(\mathbf{K}_{\mathrm{curl}} + s_{\mathrm{div}} \mathbf{K}_{\mathrm{div}}) \mathbf{c} = \lambda \mathbf{M} \mathbf{c}
+(\mathbf{K}_{\mathrm{curl}} + s_{\mathrm{div}} \mathbf{K}_{\mathrm{div}}) \mathbf{e} = \lambda \mathbf{M} \mathbf{e}
 \end{equation}
-where $\lambda = k_0^2$. Homogeneous Dirichlet boundary conditions on PEC walls ($E_t = 0$) are applied directly by eliminating the corresponding boundary rows and columns ($e_k = 0, \; \forall k \in \partial\Omega_{\mathrm{PEC}}$). Numerical integration is performed on a uniform background Cartesian cell grid using Gauss quadrature ($2 \times 2$, or $3 \times 3$ near singular vertices), serving strictly as a metric support without requiring nodal connectivity.
-
-\section{Consistency and Robustness Study on Irregular Point Clouds}
-
-This section systematically evaluates the mathematical consistency, spatial convergence, and numerical stability of the multimaterial 2D VNMM on irregular point clouds, covering polynomial reproduction tests (Patch Test and MMS), statistical sensitivity to stochastic nodal jitter up to 50\%, and sharp resolution of normal field jumps across dielectric interfaces.
-
-\subsection{Polynomial Completeness and Spatial Convergence}
-To verify the consistency of VNMM shape functions on multimaterial point clouds, the Galerkin Patch Test and Method of Manufactured Solutions (MMS) were conducted on the bimaterial domain $[0, 2.0] \times [0, 1.0]\text{ m}$ (interface at $x = 1.0\text{ m}$, $\varepsilon_{r1} = 1.0$, $\varepsilon_{r2} = 4.0$) using $16 \times 8$ integration cells with $2 \times 2$ Gauss quadrature, evaluated over $288$ sampling points under $5\%$ nodal jitter across three refinement levels ($N \in \{9, 17, 33\}$, corresponding to $153$, $561$, and $2,145$ nodes):
-\begin{itemize}
-  \item \textbf{Affine Patch Test Field:}
-  \begin{equation}
-  \mathbf{E}_{\mathrm{patch}}(x, y) = \begin{bmatrix} 1.5 + 0.8\,x - 0.3\,y \\ -0.7 + 0.4\,x + 1.2\,y \end{bmatrix}, \quad (\nabla \times \mathbf{E}_{\mathrm{patch}})_z = 0.7\text{ V/m}^2
-  \end{equation}
-  \item \textbf{Non-Polynomial MMS Field:}
-  \begin{equation}
-  \mathbf{E}_{\mathrm{MMS}}(x, y) = \begin{bmatrix} \sin\!\left(\frac{\pi x}{L_x}\right)\cos\!\left(\frac{\pi y}{L_y}\right) \\ -\cos\!\left(\frac{\pi x}{L_x}\right)\sin\!\left(\frac{\pi y}{L_y}\right) \end{bmatrix}, \quad (\nabla \times \mathbf{E}_{\mathrm{MMS}})_z = \left(\frac{\pi}{L_x} + \frac{\pi}{L_y}\right)\sin\!\left(\frac{\pi x}{L_x}\right)\sin\!\left(\frac{\pi y}{L_y}\right)
-  \end{equation}
-\end{itemize}
-
-The quantitative interpolation errors and asymptotic spatial convergence rates are summarized in Table~\ref{tab:interp}, while Figure~\ref{fig:interp} illustrates the spatial error distribution across the bimaterial domain, machine-precision Patch Test reproduction, continuous reconstructed vector fields, and the geometric verification of support stencils strictly partitioned across material regions.
-
-\begin{table}[H]
-\centering
-\caption{VNMM 2D interpolation performance on a bimaterial domain using point clouds.}
-\label{tab:interp}
-\resizebox{\textwidth}{!}{
-\begin{tabular}{llccc}
-\toprule
-Test & Vector Field & Relative $L_2$ Error ($\mathbf{E}$) & Relative Error $\mathrm{curl}(\mathbf{E})$ & Status \\
-\midrule
-\textbf{Galerkin Patch Test ($N=9$, 153 nodes)} & Complete Affine Linear & $\mathbf{2.85 \times 10^{-16}}$ & $\mathbf{1.00 \times 10^{-14}}$ & \textbf{Machine Precision} \\
-\textbf{MMS (Coarse $N=9$, 153 nodes)} & Smooth Trigonometric & $6.023\%$ & $21.534\%$ & Consistent \\
-\textbf{MMS (Medium $N=17$, 561 nodes)} & Smooth Trigonometric & $1.169\%$ & $9.239\%$ & Consistent \\
-\textbf{MMS (Fine $N=33$, 2,145 nodes)} & Smooth Trigonometric & $\mathbf{0.635\%}$ & $\mathbf{4.641\%}$ & \textbf{Asymptotic Convergence} \\
-\textbf{Overall Reduction ($N=9 \to 33$)} & --- & $\mathbf{9.49\times}$ & $\mathbf{4.64\times}$ & \textbf{$\mathcal{O}(h)$ Curl Convergence} \\
-\bottomrule
-\end{tabular}}
-\end{table}
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=0.95\textwidth]{VNMM_Materials_interpolation_results.png}
-\caption{Interpolation panel across a bimaterial domain: machine-precision patch test reproduction (top-left), MMS error distribution (top-right), reconstructed vector field (bottom-left), and geometric verification of support stencils strictly partitioned across material regions (bottom-right).}
-\label{fig:interp}
-\end{figure}
-
-The results in Table~\ref{tab:interp} and Figure~\ref{fig:interp} confirm that the exact first-order completeness and polynomial reproducing properties ($\mathcal{P}^1$) are fully inherited by the multimaterial formulation, reaching the machine precision floor ($10^{-16}$). This rigorously proves that the strict domain-based support partitioning and the assignment of tangential interface directors introduce no spurious distortions and do not compromise the fundamental consistency and reproduction properties established in homogeneous media. Furthermore, the three-level MMS refinement ($N=9 \to 17 \to 33$) confirms that the presence of heterogeneous interfaces preserves linear spatial convergence ($\mathcal{O}(h)$) for the curl ($21.534\% \to 9.239\% \to 4.641\%$, a $4.64\times$ reduction) alongside consistent reduction in the electric field error ($6.023\% \to 0.635\%$, a $9.49\times$ reduction), certifying the robustness and consistency of VNMM in piecewise continuous media.
-
-\subsection{Statistical Sensitivity Analysis under Nodal Jitter (0\% to 50\%)}
-To demonstrate the genuine meshless nature of VNMM and its robustness to spatial irregularity, a random stochastic perturbation was applied to all interior nodes:
+with $\lambda = k_0^2$, where $\mathbf{K}_{\mathrm{curl}}$ is the curl stiffness matrix (over $\nabla_h\times$), $\mathbf{M}$ is the mass matrix weighted by $\overline{\overline{\varepsilon}}_{rm}$, and $\mathbf{K}_{\mathrm{div}} = \mathbf{K}_{\mathrm{div}}^{\mathrm{vol}} + \mathbf{K}_{\mathrm{jump}}$ is the global regularization matrix. PEC boundary conditions ($e_k = 0, \; \forall k \in \partial\Omega_{\mathrm{PEC}}$) are enforced by directly eliminating the corresponding rows and columns from the global matrices. To classify eigenvalues when $s_{\mathrm{div}} > 0$, the normalized modal divergence energy fraction bounded in $[0\%, 100\%]$ is defined as:
 \begin{equation}
-\mathbf{x}_i \leftarrow \mathbf{x}_i + \eta \, h_{\min} \begin{bmatrix} \xi_x \\ \xi_y \end{bmatrix}, \quad \xi_x, \xi_y \sim \mathcal{U}(-0.5, 0.5)
+R_{\mathrm{div}} = \frac{\mathbf{e}^H \mathbf{K}_{\mathrm{div}} \mathbf{e}}{\mathbf{e}^H (\mathbf{K}_{\mathrm{curl}} + \mathbf{K}_{\mathrm{div}}) \mathbf{e}} \times 100\%
 \end{equation}
-where $\eta \in \{0.00, 0.10, 0.25, 0.40, 0.50\}$ denotes the jitter fraction, evaluated across multiple random seeds ($N_{\mathrm{seeds}} = 3$) on the dielectric-loaded cavity ($[0, \pi]^2$, interface at $x = \pi/2$, $\varepsilon_{r1}=1.0$, $\varepsilon_{r2}=4.0$), discretized with $441$ total nodes ($361$ active and $80$ staggered PEC boundary nodes), a $16 \times 16$ background integration grid with $2 \times 2$ Gauss quadrature, and penalty factor $s_{\mathrm{div}} = 6.0$.
+where $(\cdot)^H$ denotes the Hermitian conjugate transpose. Physical solenoidal modes exhibit $\mathbf{e}^H \mathbf{K}_{\mathrm{div}} \mathbf{e} \ll \mathbf{e}^H \mathbf{K}_{\mathrm{curl}} \mathbf{e}$ (typically $R_{\mathrm{div}} < 5\%$), whereas spurious gradient modes with zero or near-zero curl energy ($\mathbf{e}^H \mathbf{K}_{\mathrm{curl}} \mathbf{e} \to 0$) naturally approach $R_{\mathrm{div}} \to 100\%$ without division by zero; additionally, trivial static modes with $\lambda < 10^{-4}$ are discarded prior to screening. Numerical integration is performed over a background Cartesian grid aligned with the material interfaces $\Gamma_{\mathrm{int}}$ using Gauss quadrature ($2 \times 2$, or $3 \times 3$ near singular vertices), ensuring that each integration point strictly belongs to a single subdomain $\Omega_m$ without requiring connectivity between nodes.
 
-The global statistical performance across jitter levels is summarized in Table~\ref{tab:jitter}, while Table~\ref{tab:jitter_modes} details the cutoff wavenumbers and relative errors of the first 6 resonant modes against analytical roots. In addition, Figure~\ref{fig:jitter} illustrates the geometry of the perturbed point cloud under 25\% displacement, the relative error curves in $k_c$ with statistical dispersion bars ($\mu \pm \sigma$), and the continuous monitoring of residual divergence energy ratio ($R_{\mathrm{div}} < 3.3\%$) verifying spectral purity.
+As a practical \textit{a priori} guideline for selecting stabilization parameters in new problems---without prior knowledge of the reference spectrum---one sets $s_{\mathrm{div}} \in [2, 10]$ (e.g., $s_{\mathrm{div}} = 2.0$ in smooth anisotropic media or $6.0$--$6.5$ in isotropic dielectric cavities) on smooth or convex polygonal boundaries, shifting irrotational modes above the analyzed spectral band without perturbing physical resonances \cite{buffa2006}. The interface normal-jump term remains inactive ($c_{\mathrm{jump}} = 0$) for simple planar two-material interfaces and is activated ($c_{\mathrm{jump}} \sim 1.0$) whenever three or more dielectric subdomains meet at an interior vertex lacking a nodal point. Finally, in the presence of reentrant metallic corners or curved PEC boundaries intersecting Cartesian integration cells ($\mathbf{E} \in H(\mathbf{curl}) \setminus H^1$), $s_{\mathrm{div}} = 0$ is adopted; extending the formulation with corner-distance weighted regularization \cite{costabel2002} is a natural evolution to retain automatic filtering via $R_{\mathrm{div}}$ in such domains.
 
-\begin{table}[H]
-\centering
-\caption{Overall statistical performance of 2D VNMM under stochastic nodal jitter up to 50\%.}
-\label{tab:jitter}
-\resizebox{\textwidth}{!}{
-\begin{tabular}{ccccccc}
-\toprule
-Jitter $\eta$ & Patch Test Error ($L_2^{\mathrm{rel}}$) & MMS Error ($L_2^{\mathrm{rel}}$) & Mode 1 $k_c$ ($\mu \pm \sigma$) & Mode 1 Error (\%) & Mean Error (6 Modes) (\%) & Residual $R_{\mathrm{div}}$ (\%) \\
-\midrule
-\textbf{0\% (Regular)} & $2.35 \times 10^{-16}$ & $3.22\%$ & $0.5825 \pm 0.000$ & $4.23\%$ & $2.46 \pm 0.00\%$ & $1.28\%$ \\
-\textbf{10\% (Mild)} & $3.53 \times 10^{-16}$ & $3.66\%$ & $0.6037 \pm 0.002$ & $\mathbf{0.75 \pm 0.35\%}$ & $\mathbf{1.13 \pm 0.21\%}$ & $1.11\%$ \\
-\textbf{25\% (Moderate)} & $4.85 \times 10^{-16}$ & $6.92\%$ & $0.6226 \pm 0.005$ & $\mathbf{2.37 \pm 0.85\%}$ & $\mathbf{1.22 \pm 0.17\%}$ & $1.71\%$ \\
-\textbf{40\% (Severe)} & $3.22 \times 10^{-16}$ & $5.67\%$ & $0.6365 \pm 0.002$ & $4.65 \pm 0.39\%$ & $3.32 \pm 0.12\%$ & $2.71\%$ \\
-\textbf{50\% (Extreme)} & $5.24 \times 10^{-16}$ & $7.97\%$ & $0.6463 \pm 0.001$ & $6.27 \pm 0.10\%$ & $5.27 \pm 0.26\%$ & $3.26\%$ \\
-\bottomrule
-\end{tabular}}
-\end{table}
+\section{Variational Verification: Bimaterial Galerkin Patch Tests and MMS}
+
+This section verifies the polynomial reproduction behavior, inter-nodal tangential compatibility, and spatial convergence of the non-conforming multimaterial VNMM solver in source problems with a discontinuous dielectric interface. All experiments in this section are conducted on the two-dimensional rectangular domain $\Omega = [0, 2.0] \times [0, 1.0]\text{ m}$, divided into two subdomains by a vertical planar interface $\Gamma_{\mathrm{int}}$ at $x = 1.0\text{ m}$ with a $4:1$ dielectric contrast ($\varepsilon_{r1} = 1.0$ for $x < 1.0\text{ m}$ and $\varepsilon_{r2} = 4.0$ for $x > 1.0\text{ m}$, with $\mu_r = 1.0$). The numerical solution is obtained by solving the full weak-form linear system $(\mathbf{K}_{\mathrm{curl}} + s_{\mathrm{div}}\mathbf{K}_{\mathrm{div}} + \mathbf{M})\,\mathbf{e} = \mathbf{f}$ ($s_{\mathrm{div}} = 1.0$, $2 \times 2$ Gauss quadrature, random interior directors $\theta_i \sim \mathcal{U}(0, 2\pi)$, purely tangential directors $\mathbf{t}_k = (0, 1)^T$ on $\Gamma_{\mathrm{int}}$, and $5\%$ stochastic nodal perturbation). In all tests, the excitation vector $\mathbf{f}$ is assembled explicitly via volume integration of the manufactured source $\mathbf{J}_{\mathrm{ex}}^{(m)} = \nabla\times(\mu_r^{-1}\nabla\times\mathbf{E}_{\mathrm{ex}}^{(m)}) + \varepsilon_{rm}\mathbf{E}_{\mathrm{ex}}^{(m)}$ in each subdomain $\Omega_m$ plus the natural boundary contour integral $\oint_{\partial\Omega}(\mathbf{v}^h\cdot\boldsymbol{\tau})(\mu_r^{-1}\nabla\times\mathbf{E}_{\mathrm{ex}})_z\,d\Gamma$---required because meshless shape functions do not vanish identically between collocated boundary nodes---enforcing $\hat{n}\times\mathbf{E} = \hat{n}\times\mathbf{E}_{\mathrm{ex}}$ \textbf{exclusively} on outer boundary nodes $\partial\Omega$ while leaving all interior nodes (with random directors) and tangential interface nodes on $\Gamma_{\mathrm{int}}$ free.
+
+\subsection{Bimaterial Galerkin Patch Tests (Irrotational and Rotational)}
+To verify the exact reproduction of discontinuous piecewise-linear fields and directly quantify inter-stencil non-conformity under non-zero curl, two bimaterial Galerkin Patch Tests were executed on a $153$-node cloud ($105$ free and $48$ outer boundary nodes; $N_{x1} = N_{x2} = N_y = 9$, $16 \times 8$ integration grid, and $\mathrm{Tol}_{\mathrm{det}} = 10^{-5}$). We adopt the piecewise-linear ($\mathcal{P}^1$) analytical field:
+\begin{equation}
+\mathbf{E}_{\mathrm{patch}}^{(m)}(x, y) = \begin{bmatrix} \dfrac{1.2 + 0.8\,y}{\varepsilon_{rm}} \\[6pt] -0.5 + \left(c_0 + \dfrac{0.8}{\varepsilon_{rm}}\right)(x - 1.0) \end{bmatrix}, \quad m \in \{1, 2\}
+\end{equation}
+which is solenoidal ($\nabla\cdot\mathbf{E}_{\mathrm{patch}}^{(m)} = 0$), tangentially continuous ($E_{1y} = E_{2y}$), exhibits an exact $4:1$ normal jump ($\varepsilon_{r1}E_{1x} = \varepsilon_{r2}E_{2x}$) at $x = 1.0\text{ m}$, and has constant curl $(\nabla\times\mathbf{E}_{\mathrm{patch}}^{(m)})_z = c_0$. In \textbf{Patch Test A} ($c_0 = 0$, irrotational), the field lies strictly in the curl kernel; because the denominator of the conventional relative curl norm vanishes, we report the \textbf{absolute curl error} $e_{\mathrm{curl}}^{\mathrm{abs}} = \|\nabla_h\times\mathbf{E}^h\|_{L_2(\Omega)}$. In \textbf{Patch Test B} ($c_0 = 1.5\text{ V/m}^2$), the impact of omitting internal penalty fluxes when $\nabla\times\mathbf{E} \neq 0$ is evaluated.
+
+Table~\ref{tab:patch_tests} compiles the errors computed both at the Gauss quadrature points and on an independent $30 \times 15$ grid of $450$ interior points distinct from both integration points and cloud nodes. In Patch Test~A, the method reproduces the discontinuous field to near machine precision ($1.08 \times 10^{-13}$ in $L_2(\mathbf{E})$ and $e_{\mathrm{curl}}^{\mathrm{abs}} = 6.85 \times 10^{-13}$ on quadrature points; $1.99 \times 10^{-13}$ relative $L_2$ and $4.84 \times 10^{-12}\text{ V/m}$ maximum pointwise error on the independent grid), ruling out integration-point coincidence. In Patch Test~B ($c_0 = 1.5$), deviations of $2.18\%$ in $L_2(\mathbf{E})$, $23.56\%$ in curl, and $15.30\%$ in $H_h(\mathbf{curl})$ emerge ($4.09\%$ relative $L_2$ and $1.12\text{ V/m}$ maximum error on the independent grid).
 
 \begin{table}[H]
 \centering
-\caption{Cutoff wavenumbers $k_c$ (rad/m) and relative errors of the first 6 resonant modes computed by 2D VNMM across stochastic jitter levels ($\eta \in [0\%, 50\%]$).}
-\label{tab:jitter_modes}
-\resizebox{\textwidth}{!}{
-\begin{tabular}{ccccccc}
+\caption{Bimaterial Galerkin Patch Tests (irrotational and constant-curl) on $[0, 2] \times [0, 1]\text{ m}$ ($153$ nodes: $105$ free / $48$ boundary, $16 \times 8$ grid).}
+\label{tab:patch_tests}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccc}
 \toprule
-Mode & Exact Analytical & $\eta = 0\%$ (Regular) & $\eta = 10\%$ (Mild) & $\eta = 25\%$ (Moderate) & $\eta = 40\%$ (Severe) & $\eta = 50\%$ (Extreme) \\
+Test & $L_2(\mathbf{E})$ Error & $\nabla_h \times \mathbf{E}$ Error & $H_h(\mathbf{curl})$ Error & Indep. Grid ($450$ pts): $L_2$ / Max. \\
 \midrule
-\textbf{1} & $0.6082$ & $0.5824$ ($4.23\%$) & $0.6036$ ($0.75\%$) & $0.5937$ ($2.37\%$) & $0.5799$ ($4.65\%$) & $0.5701$ ($6.27\%$) \\
-\textbf{2} & $0.6421$ & $0.6018$ ($6.28\%$) & $0.6425$ ($0.06\%$) & $0.6342$ ($1.24\%$) & $0.6194$ ($3.54\%$) & $0.6088$ ($5.19\%$) \\
-\textbf{3} & $1.0385$ & $1.0370$ ($0.14\%$) & $1.0399$ ($0.14\%$) & $1.0269$ ($1.12\%$) & $1.0097$ ($2.78\%$) & $0.9923$ ($4.45\%$) \\
-\textbf{4} & $1.0992$ & $1.1119$ ($1.16\%$) & $1.1180$ ($1.71\%$) & $1.0978$ ($0.13\%$) & $1.0724$ ($2.44\%$) & $1.0509$ ($4.40\%$) \\
-\textbf{5} & $1.3918$ & $1.4092$ ($1.25\%$) & $1.3928$ ($0.07\%$) & $1.3829$ ($0.64\%$) & $1.3452$ ($3.35\%$) & $1.3065$ ($6.13\%$) \\
-\textbf{6} & $1.5328$ & $1.5590$ ($1.71\%$) & $1.5698$ ($2.42\%$) & $1.5481$ ($1.00\%$) & $1.4843$ ($3.17\%$) & $1.4537$ ($5.16\%$) \\
+\textbf{Patch Test A ($c_0=0$, irrotational)} & $\mathbf{1.08 \times 10^{-13}}$ (rel.) & $\mathbf{6.85 \times 10^{-13}}$ (abs.) & $\mathbf{3.67 \times 10^{-13}}$ (rel.) & $\mathbf{1.99 \times 10^{-13}}$ / $4.84 \times 10^{-12}\text{ V/m}$ \\
+\textbf{Patch Test B ($c_0=1.5$, rotational)} & $2.18\%$ (rel.) & $23.56\%$ (rel.) & $15.30\%$ (rel.) & $4.09\%$ / $1.12\text{ V/m}$ \\
 \bottomrule
-\end{tabular}}
+\end{tabular}%
+}
 \end{table}
+
+Figure~\ref{fig:patch_tests} visually compares the spatial pointwise error maps ($\log_{10}$ scale) over the $450$-point independent grid for both tests. Panel~(a) shows that errors in Patch Test~A ($c_0 = 0$) remain between $10^{-14}$ and $10^{-11.3}\text{ V/m}$ across the entire bimaterial domain, including near the interface $x = 1.0\text{ m}$. In sharp contrast, panel~(b) displays the spatial error distribution in Patch Test~B ($c_0 = 1.5$), ranging from $10^{-3}$ to $10^{0}\text{ V/m}$ due to non-zero circulation.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=\textwidth]{VNMM_Jitter_Detailed_Study.png}
-\caption{Statistical study of sensitivity to irregular point clouds (0\% to 50\% jitter): (a) Geometric configuration of the nodal cloud under 25\% jitter; (b) Cutoff wavenumber relative error with statistical dispersion bars ($\mu \pm \sigma$); (c) Continuous monitoring of residual divergence energy ratio ($R_{\mathrm{div}} < 3.3\%$) and MMS interpolation error.}
-\label{fig:jitter}
+\includegraphics[width=0.94\textwidth]{VNMM_Bimaterial_Patch_Tests.png}
+\caption{Pointwise error maps on the $\log_{10}(\|\mathbf{E}^h - \mathbf{E}_{\mathrm{ex}}\|_2)$ scale over $450$ independent points for the bimaterial Galerkin Patch Tests (4:1 contrast): (a) irrotational Patch Test~A ($c_0 = 0$); (b) constant-curl Patch Test~B ($c_0 = 1.5$).}
+\label{fig:patch_tests}
 \end{figure}
 
-These quantitative and visual results reveal three key physical and numerical insights:
-\begin{enumerate}
-  \item \textbf{Exact Invariance of Order-1 Consistency:} The vector Patch Test error remained strictly at $10^{-16}$ across \textbf{all perturbation levels}, from fully regular (0\%) to highly disordered (50\%), confirming that reproducing polynomial fields is independent of Cartesian point alignment.
-  \item \textbf{Mitigation of Grid-Locking Effects:} On rigid regular points (0\%), preferred grid directions cause anisotropic dispersion, yielding a $2.46\%$ mean spectral error. Moderate irregular jitter ($\eta = 10\%$ and $25\%$) reduced the mean eigenvalue error to $\mathbf{1.13\%}$ and $\mathbf{1.22\%}$, respectively --- a \textbf{performance gain exceeding 50\%} due to breaking Cartesian grid symmetry.
-  \item \textbf{Spectral Purity under High Deformation:} Even under 50\% severe jitter, the mean residual divergence energy remained bounded at $R_{\mathrm{div}} = 3.26\%$ (well below the 5.0\% threshold), ensuring total suppression of spurious modes.
-\end{enumerate}
+The results in Table~\ref{tab:patch_tests} and Figure~\ref{fig:patch_tests} clearly delimit the variational scope of the formulation. The near-machine-precision ($\sim 10^{-13}$) reproduction of the irrotational manufactured field in Patch Test~A---leaving all interior nodes (with random directors) and tangential interface nodes free---demonstrates that the $\mathcal{P}^1$ basis, strict support partitioning, and nodal tangential sharing on $\Gamma_{\mathrm{int}}$ introduce no distortion in conservative or scalar-potential fields. Conversely, the deviations measured in Patch Test~B ($c_0 = 1.5$) directly quantify the non-conforming consistency error arising from the absence of tangential jump penalization across virtual cell boundaries between stencils when $(\nabla\times\mathbf{E})_z \neq 0$, confirming that the irrotational Patch Test does not imply full general variational consistency over rotational subspaces.
 
-\subsection{Sharp Capture of Normal Jump Discontinuities (\texorpdfstring{$[E_n] \neq 0$}{[En] != 0})}
-To assess the local field behavior across material interfaces, a 1D transverse cut at $y = 0.5\text{ m}$ was evaluated on the $[0, 2.0] \times [0, 1.0]\text{ m}$ domain ($153$ nodes, interface at $x = 1.0\text{ m}$) for a field exhibiting an exact $4:1$ physical normal jump ($E_{1x} = 1.500\text{ V/m} \to E_{2x} = 0.375\text{ V/m}$), while the tangential component remains strictly continuous ($E_{1y} = E_{2y}$). For the dielectric contrast sweep up to $\varepsilon_{r2} = 16.0$, the $[0, \pi]^2$ cavity discretization ($441$ nodes, $16 \times 16$ background cells, $2 \times 2$ Gauss quadrature, $s_{\mathrm{div}} = 6.0$) was employed.
+\subsection{Bimaterial Method of Manufactured Solutions (MMS) and Inter-nodal Compatibility}
+To evaluate the spatial convergence rate and normal-jump resolution on a non-polynomial analytical field, a bimaterial Method of Manufactured Solutions (MMS) test was executed. The exact solenoidal field is defined by $\mathbf{E}_{\mathrm{MMS}}^{(m)} = (\partial_y\psi_m, -\partial_x\psi_m)^T$ with stream function $\psi_m(x,y) = \frac{1}{\varepsilon_{rm}} f_m(x)\sin(\pi y)$ and $f_m(x) = \cos\!\big(\frac{\pi}{2}(x-1)\big) + \varepsilon_{rm}\sin\!\big(\frac{\pi}{2}(x-1)\big) + 1.25\big(1 - \cos(\pi(x-1))\big)$, exactly satisfying $\nabla\cdot\mathbf{E}_{\mathrm{MMS}}^{(m)} = 0$, $E_{1y} = E_{2y}$, $\varepsilon_{r1}E_{1x} = \varepsilon_{r2}E_{2x}$ ($4:1$ jump), and $(\nabla\times\mathbf{E}_{\mathrm{MMS}})_z = 0$ on $\Gamma_{\mathrm{int}}$, driven by the manufactured source $\mathbf{J}_{\mathrm{MMS}}^{(m)} = \nabla\times(\mu_r^{-1}\nabla\times\mathbf{E}_{\mathrm{MMS}}^{(m)}) + \varepsilon_{rm}\mathbf{E}_{\mathrm{MMS}}^{(m)}$. The study spans five uniform refinement levels in both $x$ and $y$ ($N_{x1} = N_{x2} = N_y \in \{9, 13, 17, 25, 33\}$, with $\Delta x = \Delta y = h = 1/(N_y - 1)$, from $153$ to $2,145$ nodes, averaged over $3$ random seeds with $\mathrm{Tol}_{\mathrm{det}} = 10^{-5}(h/h_0)^4$), also measuring the residual tangential jump $\llbracket E_t^h \rrbracket_{\mathrm{rms}}$ across $200$ inter-nodal points along $\Gamma_{\mathrm{int}}$.
 
-The spectral stability of the first 6 resonant modes in the bimaterial cavity under nodal perturbation ($\eta \in \{0\%, 10\%, 20\%\}$) is summarized in Table~\ref{tab:jump_stability}, while Figure~\ref{fig:jump} illustrates the 1D transverse profiles capturing the sharp 4:1 normal jump without Gibbs oscillations, strict $C^0$ tangential continuity across the interface, and the fundamental mode tracking the exact analytical dispersion curve across permittivity contrasts ($\varepsilon_{r2} \in [2.25, 16.0]$).
+Table~\ref{tab:mms_conv} reports the mean relative errors, all interval-by-interval rates, and the global end-to-end convergence rate in $L_2(\mathbf{E})$, $\nabla_h\times\mathbf{E}$, and the broken norm $H_h(\mathbf{curl})$, together with the inter-nodal tangential jump. Errors decay monotonically up to $N_y = 33$ ($34.36\% \to 10.71\%$ in $L_2$, $49.31\% \to 29.07\%$ in $\nabla_h\times\mathbf{E}$, and $48.48\% \to 28.22\%$ in $H_h(\mathbf{curl})$), with global rates of $0.84$, $0.38$, and $0.39$, respectively, while the inter-nodal tangential jump stays on the order of $10^{-16}\text{ V/m}$ across all levels.
 
 \begin{table}[H]
 \centering
-\caption{Spectral performance of the first 6 resonant modes in the bimaterial cavity under nodal perturbation ($\eta \in \{0\%, 10\%, 20\%\}$).}
-\label{tab:jump_stability}
-\resizebox{\textwidth}{!}{
-\begin{tabular}{cccccc}
+\caption{Spatial convergence of the bimaterial MMS across five uniform refinement levels ($N_{x1} = N_{x2} = N_y$) on $[0, 2] \times [0, 1]\text{ m}$ (3-seed mean, $\mathrm{Tol}_{\mathrm{det}} \propto h^4$).}
+\label{tab:mms_conv}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccc}
 \toprule
-Mode & Classification & Exact Analytical $k_c$ (rad/m) & $\eta = 0\%$ (Regular) & $\eta = 10\%$ (Mild) & $\eta = 20\%$ (Moderate) \\
+Level ($N_{x1}=N_{x2}=N_y$) & Nodes (Free / Bnd.) & Grid & $L_2(\mathbf{E})$ Error (Rate) & $\nabla_h \times \mathbf{E}$ Error (Rate) & $H_h(\mathbf{curl})$ Error (Rate) & Inter-nodal $\llbracket E_t^h \rrbracket_{\mathrm{rms}}$ \\
 \midrule
-\textbf{1} & $\mathrm{TE}(0,1)$ & $0.6082$ & $0.6018$ ($1.04\%$) & $0.6068$ ($0.23\%$) & $0.6022$ ($0.98\%$) \\
-\textbf{2} & $\mathrm{TE}(1,1)$ & $0.6421$ & $0.5824$ ($9.30\%$) & $0.6474$ ($0.82\%$) & $0.6394$ ($0.43\%$) \\
-\textbf{3} & $\mathrm{TE}(0,2)$ & $1.0385$ & $1.0370$ ($0.14\%$) & $1.0426$ ($0.40\%$) & $1.0285$ ($0.96\%$) \\
-\textbf{4} & $\mathrm{TE}(1,2)$ & $1.0992$ & $1.1119$ ($1.16\%$) & $1.1226$ ($2.12\%$) & $1.1013$ ($0.19\%$) \\
-\textbf{5} & $\mathrm{TE}(2,1)$ & $1.3918$ & $1.4092$ ($1.25\%$) & $1.4123$ ($1.47\%$) & $1.4036$ ($0.84\%$) \\
-\textbf{6} & $\mathrm{TE}(0,3)$ & $1.5328$ & $1.5590$ ($1.71\%$) & $1.5790$ ($3.02\%$) & $1.5694$ ($2.39\%$) \\
-\textbf{Mean Error} & --- & --- & $\mathbf{2.43\%}$ & $\mathbf{1.34\%}$ & $\mathbf{0.97\%}$ \\
+\textbf{$9$} & $153$ ($105 / 48$) & $16 \times 8$ & $34.36\%$ (---) & $49.31\%$ (---) & $48.48\%$ (---) & $2.18 \times 10^{-16}\text{ V/m}$ \\
+\textbf{$13$} & $325$ ($253 / 72$) & $24 \times 12$ & $14.57\%$ ($2.12$) & $37.97\%$ ($0.64$) & $36.87\%$ ($0.68$) & $3.66 \times 10^{-16}\text{ V/m}$ \\
+\textbf{$17$} & $561$ ($465 / 96$) & $32 \times 16$ & $13.90\%$ ($0.16$) & $35.54\%$ ($0.23$) & $34.51\%$ ($0.23$) & $3.88 \times 10^{-16}\text{ V/m}$ \\
+\textbf{$25$} & $1,225$ ($1,081 / 144$) & $48 \times 24$ & $10.96\%$ ($0.59$) & $29.61\%$ ($0.45$) & $28.74\%$ ($0.45$) & $4.74 \times 10^{-16}\text{ V/m}$ \\
+\textbf{$33$} & $2,145$ ($1,953 / 192$) & $64 \times 32$ & $\mathbf{10.71\%}$ ($0.08$) & $\mathbf{29.07\%}$ ($0.06$) & $\mathbf{28.22\%}$ ($0.06$) & $\mathbf{3.15 \times 10^{-16}\text{ V/m}}$ \\
+\textbf{Global Rate ($9 \to 33$)} & --- & --- & $\mathbf{0.84}$ & $\mathbf{0.38}$ & $\mathbf{0.39}$ & --- \\
 \bottomrule
-\end{tabular}}
+\end{tabular}%
+}
 \end{table}
+
+Figure~\ref{fig:mms_results} illustrates the spatial and asymptotic MMS results: panel~(a) displays the $\log\text{--}\log$ convergence curves confirming monotonic decay in $L_2(\Omega)$, $\nabla_h\times\mathbf{E}$, and $H_h(\mathbf{curl})$ along with asymptotic flattening between $N_y = 25$ and $33$; panel~(b) plots the reconstructed discontinuous vector field at the finest level ($N_y = 33$); and panel~(c) shows the 1D transverse profile at $y = 0.25\text{ m}$, demonstrating sharp capture of the $4:1$ normal jump in $E_x$ and tangential compatibility of $E_y$ across $\Gamma_{\mathrm{int}}$.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=\textwidth]{VNMM_Interface_Jump_and_Robustness.png}
-\caption{VNMM performance across dielectric interfaces and permittivity contrast: (a) 1D transverse profile of $E_x(x)$ demonstrating a sharp 4:1 normal jump without Gibbs oscillations; (b) 1D transverse profile of $E_y(x)$ verifying strict $C^0$ continuity; (c) Fundamental cutoff wavenumber vs dielectric contrast ($\varepsilon_{r2} \in [2.25, 16.0]$).}
-\label{fig:jump}
+\includegraphics[width=0.96\textwidth]{VNMM_Bimaterial_MMS_Results.png}
+\caption{Bimaterial MMS study (4:1 contrast, uniform refinement in $x$ and $y$): (a) log-log convergence curves (3-seed mean) in $L_2(\Omega)$, $\nabla_h \times \mathbf{E}$, and $H_h(\mathbf{curl})$ for $N_y = 9 \to 33$; (b) reconstructed discontinuous MMS vector field ($N_y = 33$); (c) 1D transverse profile across the interface at $y = 0.25\text{ m}$ confirming sharp normal jump and tangential compatibility.}
+\label{fig:mms_results}
 \end{figure}
 
-The results in Table~\ref{tab:jump_stability} and Figure~\ref{fig:jump} lead to three important conclusions regarding interface resolution:
-\begin{enumerate}
-  \item \textbf{Sharp Normal Jump without Smearing:} The 1D transverse profile $E_x(x)$ captures the 4:1 normal discontinuity with high fidelity (maximum error $< 0.033\text{ V/m}$) exactly at $x = 1.0\text{ m}$, completely free of numerical smearing or Gibbs oscillations;
-  \item \textbf{Conformity in $H(\mathbf{curl})$ and Tangential Continuity:} Strict physical $C^0$ continuity is preserved across the interface in $E_y(x)$ (maximum error $< 0.014\text{ V/m}$), confirming that shared tangential degrees of freedom enforce proper interface boundary conditions;
-  \item \textbf{Spectral Robustness under Nodal Irregularity:} Nodal jitter reduces the average error across the first 6 modes from $2.43\%$ to $0.97\%$, demonstrating that the method accurately models multimaterial interfaces even on irregular point clouds.
-\end{enumerate}
+The results in Table~\ref{tab:mms_conv} and Figure~\ref{fig:mms_results} confirm that the multimaterial formulation sharply reproduces the $4:1$ normal jump without pronounced oscillations and maintains $\llbracket E_t^h \rrbracket_{\mathrm{rms}} \sim 10^{-16}\text{ V/m}$ between planar interface nodes (in accordance with the Proposition in Section~II-D). At the same time, the asymptotic plateau observed between $N_y = 25$ and $33$ reinforces the diagnosis from Patch Test~B (Section~III-A): in source problems with non-zero curl and purely random interior directors, non-conforming consistency errors along virtual inter-stencil boundaries dominate the fine asymptotic regime in the absence of internal jump penalty terms.
 
-\subsection{Synthesis and Summary of Consistency and Robustness Analysis}
-The numerical benchmarks presented in this section establish three foundational properties of 2D VNMM in multimaterial domains:
-\begin{enumerate}
-  \item \textbf{Invariant Completeness and Polynomial Reproduction:} The directional-projection formulation preserves exact first-order completeness ($\mathcal{P}^1$) down to machine precision ($10^{-16}$) across arbitrary point distributions, exhibiting complete robustness against extreme stochastic nodal disorder (up to 50\% jitter);
-  \item \textbf{Mitigation of Anisotropic Numerical Dispersion:} Moderately irregular point clouds (10\% to 25\% jitter) mitigate Cartesian grid-locking, cutting average eigenvalue errors by over 50\% relative to rigid regular grids while strictly maintaining spectral purity ($R_{\mathrm{div}} < 3.3\%$);
-  \item \textbf{Exact Resolution of Interface Jump Conditions:} Domain-segregated local stencils coupled with tangential interface directors decouple discontinuous normal components $[E_n] \neq 0$ while enforcing tangential continuity $[E_t] = 0$ without numerical smearing, demonstrating the viability of vector nodal meshless methods for heterogeneous electromagnetic systems.
-\end{enumerate}
+\section{Dielectric-Loaded Cavity: Spectral Validation, Jitter, Convergence, and Contrast}
+To evaluate spectral accuracy, robustness under nodal disorder, and stability across high dielectric contrasts over \textbf{a single consistent discretization}, the studies in Sections~IV-A, IV-B, and IV-D employ the cavity $[0, \pi]^2\text{ m}$ with an interface at $x = \pi/2$ ($\varepsilon_{r1} = 1.0$), discretized with a total of $625$ nodes ($N_{x1} = N_{x2} = 13$, $N_y = 25$; $529$ active nodes and $96$ staggered PEC nodes), random vector directions at interior nodes ($\theta_i \sim \mathcal{U}(0, 2\pi)$), a $20 \times 20$ background integration grid with $2 \times 2$ Gauss quadrature, and divergence penalty $s_{\mathrm{div}} = 6.0$. Complementarily, Section~IV-C extends the investigation to three refinement levels ($N \in \{169, 625, 2,401\}$) to evaluate spatial convergence under nodal refinement on regular and perturbed clouds with random interior directors employing an aligned integration grid with $3\times 3$ Gauss quadrature and spacing-dependent penalty $s_{\mathrm{div}}(h) = \max(6.0,\, 6.0\,h_0/h)$ ($h_0 = \pi/24$). Regarding the spectral error metric convention throughout this manuscript, Section~IV reports relative errors in the \textbf{cutoff wavenumber} $k_c = \sqrt{\lambda}$ (with the corresponding $\lambda$ errors explicitly tabulated in Tables~\ref{tab:cavity_reg} and~\ref{tab:factorial_conv}), whereas Section~V reports relative errors in the \textbf{eigenvalue} $\lambda = k_0^2$, related to first order by $|\Delta\lambda|/\lambda \approx 2\,|\Delta k_c|/k_c$. Modal screening in the unified cavity uses $R_{\mathrm{div}} < 10\%$ above $\lambda > 10^{-4}$, which coincides identically with $R_{\mathrm{div}} < 5\%$ in Section~IV-A (spectral gap $[4.20\%, 13.31\%]$) while accommodating mild local mode hybridization under perturbed realizations in Section~IV-B.
 
-\section{Eigenvalue Solutions in Cavities and Waveguides}
+\subsection{Validation of the Regular Cavity against Transcendental Roots}
+To validate the spectral accuracy and modal classification of 2D VNMM in a heterogeneous resonant cavity, the computed numerical eigenvalues were compared against the exact analytical roots of the transcendental dispersion equations. The domain consists of a rectangular PEC cavity $\Omega = [0, \pi]^2\text{ m}$, split in half by a planar interface at $x = \pi/2$ between air ($\varepsilon_{r1} = 1.0$) and a dielectric slab ($\varepsilon_{r2} = 4.0$, with $\mu_r = 1.0$). The problem was solved on the regular cloud (without nodal perturbation, $\eta = 0\%$) of $625$ nodes described above, comparing modes $\mathrm{TE}_{n_y, r}$ (where $n_y \ge 0$ denotes the number of sinusoidal half-waves along $y$ and $r \ge 1$ the transverse root index along $x$, globally sorted by ascending $\lambda$) against the three branches of the dispersion equation:
+\begin{itemize}
+  \item For modes without vertical variation ($n_y = 0$):
+  $$k_{x1} \cot(k_{x1} d) + k_{x2} \cot(k_{x2} (a - d)) = 0$$
+  \item For modes with vertical variation ($n_y \ge 1$) propagating in both media ($k_0^2\varepsilon_{r1} > (n_y\pi/L_y)^2$):
+  $$\frac{\beta_1}{\varepsilon_{r1}} \tan(\beta_1 d) + \frac{\beta_2}{\varepsilon_{r2}} \tan(\beta_2 (a - d)) = 0$$
+  \item For modes with vertical variation ($n_y \ge 1$) evanescent in air and propagating in the dielectric ($k_0^2\varepsilon_{r1} < (n_y\pi/L_y)^2 < k_0^2\varepsilon_{r2}$, where $\beta_1 = j\alpha_1$ with $\alpha_1 = \sqrt{(n_y\pi/L_y)^2 - k_0^2\varepsilon_{r1}}$):
+  $$-\frac{\alpha_1}{\varepsilon_{r1}} \tanh(\alpha_1 d) + \frac{\beta_2}{\varepsilon_{r2}} \tan(\beta_2 (a - d)) = 0$$
+  to which the dielectric-confined mode $\mathrm{TE}_{11}$ ($\lambda = 0.412352$) belongs.
+\end{itemize}
+Here $a = L_x = \pi\text{ m}$ is the total cavity width along $x$, $d = \pi/2\text{ m}$ is the dielectric interface position ($\Omega_1$), $a - d = \pi/2\text{ m}$ is the dielectric slab width ($\Omega_2$), $k_{xi} = k_0\sqrt{\varepsilon_{ri}}$ for $n_y = 0$, and $\beta_i = \sqrt{k_0^2 \varepsilon_{ri} - (n_y\pi/L_y)^2}$ for $n_y \ge 1$ ($i \in \{1, 2\}$, $L_y = \pi\text{ m}$). Exact roots were located by scanning $3,000$ points over $k_0 \in [0.05, 5.0]\text{ rad/m}$, filtering out trigonometric poles, and refining each sign-change bracket via Brent's method (\texttt{scipy.optimize.root\_scalar}).
 
-\subsection{Dielectric-Loaded Cavity: Transcendental Analytical Comparison}
-The rectangular cavity $[0, \pi]^2$ with an interface at $x = \pi/2$ ($\varepsilon_{r1} = 1.0$, $\varepsilon_{r2} = 4.0$) was discretized with $441$ total nodes ($361$ active and $80$ staggered PEC boundary nodes), a $16 \times 16$ background integration grid with $2 \times 2$ Gauss quadrature, and divergence penalty $s_{\mathrm{div}} = 6.0$, and benchmarked against the exact roots of transcendental dispersion equations:
-\begin{align}
-k_{x1} \cot(k_{x1} d) + k_{x2} \cot(k_{x2} (a - d)) &= 0 \quad (m = 0) \\
-\frac{\beta_1}{\varepsilon_{r1}} \tan(\beta_1 d) + \frac{\beta_2}{\varepsilon_{r2}} \tan(\beta_2 (a - d)) &= 0 \quad (m \ge 1)
-\end{align}
-
-The quantitative comparison between the 2D VNMM eigenvalues and exact analytical solutions for the first 8 resonant $\mathrm{TE}_z$ modes is reported in Table~\ref{tab:cavity}, while Figure~\ref{fig:cavity_modes} displays the normalized spatial electric field magnitude ($\|\mathbf{E}\|/\|\mathbf{E}\|_{\max}$) and white vector arrows for the first four modes. In particular, the vector arrows in Figure~\ref{fig:cavity_modes} highlight both the energy confinement inside the dielectric slab ($\Omega_2$) and the sharp discontinuity of the normal field component ($E_x$) across $x = \pi/2$---clearly visible in Modes 2, 3, and 4 due to the $4:1$ permittivity contrast---while the tangential component ($E_y$) remains continuous.
+Table~\ref{tab:cavity_reg} presents the quantitative comparison between the first 8 classified $\mathrm{TE}_z$ modes and the exact analytical solutions, explicitly reporting both the relative error in cutoff wavenumber $k_c = \sqrt{\lambda}$ and the equivalent relative error in eigenvalue $\lambda$ ($\approx 2\times$ the $k_c$ error), along with $R_{\mathrm{div}}$. Prior to modal filtering, the raw spectrum of the generalized problem above the static cutoff ($\lambda > 10^{-4}$) contains exactly $11$ eigenvalues up to $\lambda = 3.0526$: $8$ physical eigenvalues with small divergence fraction ($R_{\mathrm{div}} \in [0.97\%, 4.20\%]$), in one-to-one correspondence with the $8$ expected analytical roots, and $3$ rejected gradient modes at $\lambda = 0.0281$ ($R_{\mathrm{div}} = 31.59\%$), $\lambda = 0.3768$ ($R_{\mathrm{div}} = 13.31\%$), and $\lambda = 1.5387$ ($R_{\mathrm{div}} = 14.64\%$). The wide spectral separation gap between the two groups makes modal classification entirely invariant to any threshold chosen in $[5\%, 13\%]$. Across the classified physical modes, the method achieved a mean error in $k_c$ of $2.77\%$ over all 8 modes ($5.63\%$ in $\lambda$) and $1.79\%$ over the first 6 modes ($3.61\%$ in $\lambda$), with standout accuracy on Modes~2, 3, and~4 ($0.32\%$, $0.83\%$, and $0.92\%$ in $k_c$, respectively).
 
 \begin{table}[H]
 \centering
-\caption{Comparison between 2D VNMM eigenvalues and exact analytical solutions for the first 8 resonant $\mathrm{TE}_z$ modes.}
-\label{tab:cavity}
-\resizebox{\textwidth}{!}{
-\begin{tabular}{cccccccc}
+\caption{Comparison between 2D VNMM eigenvalues (625-node cloud, random interior directors) and exact analytical solutions for the first 8 $\mathrm{TE}_z$ modes ($|\Delta\lambda|/\lambda \approx 2\,|\Delta k_c|/k_c$).}
+\label{tab:cavity_reg}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{ccccccccc}
 \toprule
-Mode & Classification & Analytical $\lambda$ & VNMM 2D $\lambda$ & Analytical $k_c$ (rad/m) & VNMM $k_c$ (rad/m) & Rel. $k_c$ Error (\%) & $R_{\mathrm{div}}$ (\%) \\
+Mode & Classif. & Analytical $\lambda$ & 2D VNMM $\lambda$ & Analytical $k_c$ (rad/m) & VNMM $k_c$ (rad/m) & Rel. Error $k_c$ (\%) & Rel. Error $\lambda$ (\%) & Residual $R_{\mathrm{div}}$ (\%) \\
 \midrule
-\textbf{1} & $\mathrm{TE}(0,1)$ & $0.369875$ & $0.363977$ & $0.608173$ & $0.603305$ & $\mathbf{0.80\%}$ & $0.320\%$ \\
-\textbf{2} & $\mathrm{TE}(1,1)$ & $0.412352$ & $0.390124$ & $0.642147$ & $0.624599$ & $\mathbf{2.73\%}$ & $1.438\%$ \\
-\textbf{3} & $\mathrm{TE}(1,2)$ & $1.078478$ & $1.075612$ & $1.038498$ & $1.037117$ & $\mathbf{0.13\%}$ & $0.386\%$ \\
-\textbf{4} & $\mathrm{TE}(2,1)$ & $1.208253$ & $1.235167$ & $1.099206$ & $1.111381$ & $\mathbf{1.11\%}$ & $1.046\%$ \\
-\textbf{5} & $\mathrm{TE}(0,2)$ & $1.937181$ & $1.989469$ & $1.391827$ & $1.410485$ & $\mathbf{1.34\%}$ & $0.561\%$ \\
-\textbf{6} & $\mathrm{TE}(1,3)$ & $2.349394$ & $2.438706$ & $1.532773$ & $1.561636$ & $\mathbf{1.88\%}$ & $1.131\%$ \\
-\textbf{7} & $\mathrm{TE}(3,1)$ & $2.471597$ & $2.656636$ & $1.572131$ & $1.629919$ & $\mathbf{3.68\%}$ & $1.952\%$ \\
-\textbf{8} & $\mathrm{TE}(2,2)$ & $2.747205$ & $2.877572$ & $1.657469$ & $1.696341$ & $\mathbf{2.35\%}$ & $1.809\%$ \\
+\textbf{1} & $\mathrm{TE}_{01}$ & $0.369875$ & $0.349503$ & $0.608173$ & $0.591188$ & $\mathbf{2.79\%}$ & $5.51\%$ & $2.021\%$ \\
+\textbf{2} & $\mathrm{TE}_{11}$ & $0.412352$ & $0.414984$ & $0.642147$ & $0.644192$ & $\mathbf{0.32\%}$ & $0.64\%$ & $4.195\%$ \\
+\textbf{3} & $\mathrm{TE}_{12}$ & $1.078478$ & $1.060605$ & $1.038498$ & $1.029857$ & $\mathbf{0.83\%}$ & $1.66\%$ & $0.968\%$ \\
+\textbf{4} & $\mathrm{TE}_{21}$ & $1.208253$ & $1.230518$ & $1.099206$ & $1.109287$ & $\mathbf{0.92\%}$ & $1.84\%$ & $2.744\%$ \\
+\textbf{5} & $\mathrm{TE}_{02}$ & $1.937181$ & $1.993241$ & $1.391827$ & $1.411822$ & $\mathbf{1.44\%}$ & $2.89\%$ & $1.563\%$ \\
+\textbf{6} & $\mathrm{TE}_{13}$ & $2.349394$ & $2.563742$ & $1.532773$ & $1.601169$ & $\mathbf{4.46\%}$ & $9.12\%$ & $2.105\%$ \\
+\textbf{7} & $\mathrm{TE}_{31}$ & $2.471597$ & $2.775589$ & $1.572131$ & $1.666010$ & $\mathbf{5.97\%}$ & $12.30\%$ & $3.870\%$ \\
+\textbf{8} & $\mathrm{TE}_{22}$ & $2.747205$ & $3.052568$ & $1.657469$ & $1.747160$ & $\mathbf{5.41\%}$ & $11.12\%$ & $3.232\%$ \\
 \bottomrule
-\end{tabular}}
+\end{tabular}%
+}
 \end{table}
+
+Figure~\ref{fig:cavity_modes} shows the normalized spatial distribution of the electric field magnitude ($\|\mathbf{E}\|/\|\mathbf{E}\|_{\max}$) and field vectors (white arrows) for the first four resonant modes of the cavity. A higher electric-field concentration inside the dielectric subdomain $\Omega_2$ ($\varepsilon_{r2} = 4.0$) is clearly observed, along with the sharp discontinuity of the normal component ($E_x$) at the interface $x = \pi/2$ in Modes~2, 3, and~4, while the tangential component ($E_y$) exhibits compatibility across the interface.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.92\textwidth]{VNMM_Dielectric_Cavity_Modes.png}
-\caption{Normalized field magnitude $\|\mathbf{E}\|/\|\mathbf{E}\|_{\max}$ and electric field vectors (white arrows) for the first four resonant modes in the dielectric-loaded cavity, highlighting energy concentration inside the higher-permittivity slab ($\varepsilon_{r2}=4.0$) and the normal field discontinuity at the interface in Modes 2, 3, and 4.}
+\includegraphics[width=0.90\textwidth]{VNMM_Dielectric_Cavity_Modes.png}
+\caption{Normalized spatial distribution $\|\mathbf{E}\|/\|\mathbf{E}\|_{\max}$ and electric field vectors (white arrows) of the first four resonant modes in the bimaterial-loaded cavity, highlighting electric-field concentration in $\Omega_2$ ($\varepsilon_{r2}=4.0$) and normal-component discontinuity at the interface in Modes~2, 3, and~4.}
 \label{fig:cavity_modes}
 \end{figure}
 
-The results in Table~\ref{tab:cavity} and Figure~\ref{fig:cavity_modes} confirm that 2D VNMM achieved an average error of only $1.75\%$ across the entire spectrum (maximum $3.68\%$), with divergence energy ratio $R_{\mathrm{div}} < 2.0\%$ for all physical modes, proving complete suppression of spurious spectral pollution and faithful reproduction of interface jump physics.
+The results in Table~\ref{tab:cavity_reg} and Figure~\ref{fig:cavity_modes} demonstrate that 2D VNMM accurately computes the resonant spectrum of heterogeneous cavities even when employing random interior directors. Furthermore, the low values $R_{\mathrm{div}} \le 4.20\%$ compared to the rejected modes ($13.31\%$--$31.59\%$) indicate that no spurious modes were identified within the investigated spectral range according to the adopted modal classification criterion, while faithfully reproducing the electromagnetic interface conditions.
 
-\subsection{Permittivity Contrast Parametric Sweep}
-The spectral response was evaluated across practical microwave substrate permittivities ($\Omega_1$ air with $\varepsilon_{r1} = 1.0$, $\Omega_2$ dielectric): Teflon ($\varepsilon_{r2} = 2.25$), Standard Dielectric ($\varepsilon_{r2} = 4.00$), Alumina ($\varepsilon_{r2} = 9.80$), and Advanced Ceramic ($\varepsilon_{r2} = 16.00$).
+\subsection{Statistical Sensitivity Analysis to Irregular Clouds (0\% to 50\% Jitter)}
+To evaluate the statistical robustness of 2D VNMM on irregular nodal distributions, a \textbf{10-seed} Monte Carlo sensitivity study was performed on the same bimaterial rectangular cavity $\Omega = [0, \pi]^2\text{ m}$ ($\varepsilon_{r1} = 1.0$, $\varepsilon_{r2} = 4.0$, interface at $x = \pi/2$) as in Section~IV-A. Maintaining the discretization of $625$ nodes ($529$ active and $96$ staggered PEC nodes, random interior directors $\theta_i \sim \mathcal{U}(0, 2\pi)$, $20 \times 20$ grid, $2 \times 2$ quadrature, and $s_{\mathrm{div}} = 6.0$), the stochastic displacement $\mathbf{x}_i \leftarrow \mathbf{x}_i + \eta\,[\Delta x\,\xi_x, \Delta y\,\xi_y]^T$ was applied to all interior nodes with $\xi_x, \xi_y \sim \mathcal{U}(-1, 1)$ (clamped $0.05\,\Delta x$ and $0.05\,\Delta y$ away from boundaries and the interface), yielding a maximum physical displacement per coordinate of $\pm \eta\,\Delta x$ (up to $\pm 0.50\,\Delta x$ at $\eta = 50\%$) across all five levels $\eta \in \{0\%, 10\%, 25\%, 40\%, 50\%\}$ over $10$ random seeds.
 
-To strictly isolate the impact of the constitutive contrast and rule out confounding effects of adaptive grid refinement ($h$-refinement), \textbf{the exact same point cloud distribution and background integration grid were employed across all four cases} ($N_{x1}=11$, $N_{x2}=11$, $N_y=21$, maintaining an invariant nodal density over the $[\pi \times \pi]\text{ m}$ domain).
-
-Table~\ref{tab:contrast} summarizes the fundamental cutoff wavenumbers computed by 2D VNMM against exact analytical values for each dielectric material, complementing the parametric curve shown earlier in Figure~\ref{fig:jump}c.
+Table~\ref{tab:jitter_summary} summarizes the global statistical performance in terms of the Mode~1 cutoff wavenumber, the 6-mode mean error, and the explicit distinction between mean residual ($\bar{R}_{\mathrm{div}}$) and worst-case maximum observed across the 10 seeds ($R_{\mathrm{div},\max}$). Across the entire jitter range, the 6-mode mean error remains stable between $1.85 \pm 0.26\%$ ($\eta = 50\%$) and $2.15 \pm 1.06\%$ ($\eta = 0\%$), except at $\eta = 10\%$ ($3.11 \pm 3.36\%$): in that 10-seed ensemble, a single unfavorable draw (\texttt{seed=4096}) exhibited a local avoided-crossing partial hybridization ($R_{\mathrm{div},\max} = 9.31\%$), increasing variance and justifying the $R_{\mathrm{div}} < 10\%$ filter in the perturbed ensemble (since a hard $5\%$ cutoff would reject hybridized physical modes such as Mode~1 at $\eta = 25\%$ for \texttt{seed=202}, where $R_{\mathrm{div}} = 5.82\%$). Consistently, $\bar{R}_{\mathrm{div}}$ remained low ($1.98\%$--$2.19\%$), while $R_{\mathrm{div},\max} \le 9.72\%$ stayed strictly below $10\%$.
 
 \begin{table}[H]
 \centering
-\caption{Accuracy of the fundamental cutoff wavenumber across different dielectric contrast levels with a fixed point cloud.}
-\label{tab:contrast}
-\resizebox{\textwidth}{!}{
-\begin{tabular}{lcccc}
+\caption{Global spectral stability of the 625-node dielectric cavity under nodal perturbation up to 50\% (mean and standard deviation over 10 random seeds, $R_{\mathrm{div}} < 10\%$ filter).}
+\label{tab:jitter_summary}
+\begin{tabular}{ccccc}
 \toprule
-Dielectric Material & Permittivity $\varepsilon_{r2}$ & Exact Analytical $k_c$ & VNMM 2D $k_c$ & Relative Error (\%) \\
+Jitter $\eta$ & $k_c$ Mode 1 ($\bar{k}_c \pm \sigma$) & Mode 1 Error (\%) & 6-Mode Mean Error (\%) & $\bar{R}_{\mathrm{div}}$ / $R_{\mathrm{div},\max}$ (\%) \\
 \midrule
-\textbf{Teflon} & $2.25$ & $0.7709\text{ rad/m}$ & $0.7628\text{ rad/m}$ & $\mathbf{1.05\%}$ \\
-\textbf{Standard Dielectric} & $4.00$ & $0.6082\text{ rad/m}$ & $0.6033\text{ rad/m}$ & $\mathbf{0.80\%}$ \\
-\textbf{Alumina} & $9.80$ & $0.4029\text{ rad/m}$ & $0.4006\text{ rad/m}$ & $\mathbf{0.58\%}$ \\
-\textbf{Microwave Ceramic} & $16.00$ & $0.3183\text{ rad/m}$ & $0.3167\text{ rad/m}$ & $\mathbf{0.52\%}$ \\
+\textbf{0\% (Regular)} & $0.5940 \pm 0.0012$ & $2.34 \pm 0.20\%$ & $2.15 \pm 1.06\%$ & $1.98\%$ / $8.57\%$ \\
+\textbf{10\% (Light)} & $0.5945 \pm 0.0029$ & $\mathbf{2.26 \pm 0.48\%}$ & $3.11 \pm 3.36\%$ & $2.19\%$ / $9.31\%$ \\
+\textbf{25\% (Moderate)} & $0.5939 \pm 0.0026$ & $2.34 \pm 0.42\%$ & $2.09 \pm 1.17\%$ & $2.09\%$ / $9.45\%$ \\
+\textbf{40\% (Severe)} & $0.5932 \pm 0.0028$ & $2.45 \pm 0.46\%$ & $2.03 \pm 0.33\%$ & $2.17\%$ / $8.49\%$ \\
+\textbf{50\% (Extreme)} & $0.5920 \pm 0.0027$ & $2.67 \pm 0.44\%$ & $\mathbf{1.85 \pm 0.26\%}$ & $2.15\%$ / $9.72\%$ \\
 \bottomrule
-\end{tabular}}
+\end{tabular}
 \end{table}
 
-The results in Table~\ref{tab:contrast} and Figure~\ref{fig:jump}c show that the fundamental mode error remained strictly below $1.1\%$ over the entire contrast range, accurately tracking the theoretical curve. A notable physical trend is that the relative error of the fundamental cutoff wavenumber decreases monotonically as the dielectric contrast increases ($1.05\% \to 0.52\%$). In the fundamental mode, higher values of $\varepsilon_{r2}$ strongly confine the electromagnetic energy within the dielectric slab ($\Omega_2$). The planar interface increasingly behaves like a high-impedance virtual magnetic boundary with respect to the air region ($\Omega_1$), producing a steep yet smooth evanescent decay in the air and rendering the core field variation in $\Omega_2$ well-resolved by the local polynomial basis.
+Complementarily, Table~\ref{tab:jitter_modes} breaks down the 10-seed mean behavior of $k_c$ and relative error for each of the first 6 resonant modes across all jitter regimes. Modes~1 and~2 stay below $2.67\%$ and $0.88\%$, respectively, across the full jitter range, while Mode~5 decreases from $2.59\%$ ($\eta = 0\%$) to $0.70\%$ ($\eta = 50\%$) as spatial deformation breaks stencil-grid alignment symmetries.
 
-For higher-order resonant modes characterized by significantly shorter wavelengths inside dense media ($\lambda_d = \lambda_0 / \sqrt{\varepsilon_{r2}}$), standard computational practice suggests local nodal refinement scaling with $\sqrt{\varepsilon_{r2}}$. Nevertheless, the fact that VNMM accurately captures the fundamental mode with sub-percent error under an invariant, unrefined point cloud highlights the inherent robustness of the support partition strategy against severe constitutive jumps.
+\begin{table}[H]
+\centering
+\caption{10-seed mean cutoff wavenumber $k_c$ (rad/m) and relative error of the first 6 resonant modes for each jitter level ($\eta \in [0\%, 50\%]$).}
+\label{tab:jitter_modes}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{ccccccc}
+\toprule
+Mode & Exact Analytical & $\eta = 0\%$ (Regular) & $\eta = 10\%$ (Light) & $\eta = 25\%$ (Moderate) & $\eta = 40\%$ (Severe) & $\eta = 50\%$ (Extreme) \\
+\midrule
+\textbf{1} & $0.6082$ & $0.5940$ ($2.34\%$) & $0.5945$ ($2.26\%$) & $0.5939$ ($2.34\%$) & $0.5932$ ($2.45\%$) & $0.5920$ ($2.67\%$) \\
+\textbf{2} & $0.6421$ & $0.6374$ ($0.80\%$) & $0.6382$ ($0.65\%$) & $0.6376$ ($0.71\%$) & $0.6374$ ($0.88\%$) & $0.6387$ ($0.73\%$) \\
+\textbf{3} & $1.0385$ & $1.0228$ ($1.51\%$) & $0.9879$ ($4.87\%$) & $1.0237$ ($1.42\%$) & $1.0245$ ($1.35\%$) & $1.0231$ ($1.49\%$) \\
+\textbf{4} & $1.0992$ & $1.1235$ ($2.26\%$) & $1.1115$ ($2.57\%$) & $1.1269$ ($2.52\%$) & $1.1272$ ($2.54\%$) & $1.1245$ ($2.30\%$) \\
+\textbf{5} & $1.3918$ & $1.3795$ ($2.59\%$) & $1.3477$ ($4.51\%$) & $1.3760$ ($2.24\%$) & $1.4016$ ($0.88\%$) & $1.3966$ ($0.70\%$) \\
+\textbf{6} & $1.5328$ & $1.5595$ ($3.38\%$) & $1.5417$ ($3.80\%$) & $1.5550$ ($3.29\%$) & $1.5455$ ($4.09\%$) & $1.5615$ ($3.22\%$) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
 
-\section{Benchmarks in Anisotropic Media and Complex Geometries}
-
-To demonstrate the applicability of VNMM to advanced electromagnetic problems, two reference literature benchmarks were examined \cite{ortiz2023,jiang2014}, followed by a challenging four-material junction.
-
-\subsection{Homogeneous Anisotropic H-Shaped Ridge Waveguide (Reentrant Corners)}
-The first benchmark investigates a non-convex domain with reentrant corners that induce electric field singularities, filled by a gyrotropic medium with a complex Hermitian permittivity tensor:
-\begin{equation}
-\mu_r = 1.0, \quad \overline{\overline{\varepsilon}}_r = \begin{bmatrix} 1 & -j \\ j & 4 \end{bmatrix}
-\end{equation}
-The cross-section occupies $x \in [-2.5, 2.5]\text{ m}$ and $y \in [-1.5, 1.5]\text{ m}$, with central reentrant notches narrowing the channel to $|y| \le 0.5\text{ m}$. Discretization uses $553$ regular nodes with alternating $\pm 45^\circ$ interior directors, tangential PEC directors, a $24 \times 16$ background integration grid with $2 \times 2$ Gauss quadrature, and $s_{\mathrm{div}} = 0.0$.
-
-Figure~\ref{fig:geom_h} illustrates the geometry, constitutive tensors, and reentrant corners of the H-shaped waveguide, while Table~\ref{tab:hguide} compares the first 5 eigenvalues computed by 2D VNMM against high-density edge FEM (427,492 edges), Mixed FEM \cite{jiang2014}, and EMM \cite{lima2017}.
+Figure~\ref{fig:jitter_study} visually illustrates the geometry of the deformed cloud and the 10-seed statistical stability. Panel~(a) shows the irregular nodal distribution under $\eta = 25\%$ with the planar interface preserved. Panel~(b) displays the relative error curves with $\text{mean} \pm \sigma$ error bars, highlighting the stability of Mode~1 ($\approx 2.3\%$--$2.7\%$) and the decay of the modal mean to $1.85\%$ at $\eta = 50\%$. Finally, panel~(c) contrasts the mean ($\bar{R}_{\mathrm{div}} \approx 2\%$) and maximum ($R_{\mathrm{div},\max} \le 9.72\%$) divergence ratios below the $10\%$ filtering threshold.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.85\textwidth]{Geometria_Guia_H_Anisotropico.png}
-\caption{Geometry and constitutive tensors for the homogeneous anisotropic H-shaped ridge waveguide with reentrant corners.}
-\label{fig:geom_h}
+\includegraphics[width=0.92\textwidth]{VNMM_Jitter_Detailed_Study.png}
+\caption{Statistical sensitivity study to irregular clouds (0\% to 50\% jitter, 10 seeds) on the 625-node cavity: (a) deformed cloud under 25\% jitter with random interior directors; (b) relative error in $k_c$ ($\text{mean} \pm \sigma$); (c) mean ($\bar{R}_{\mathrm{div}}$) and maximum ($R_{\mathrm{div},\max}$) divergence energy ratios below the 10\% filter.}
+\label{fig:jitter_study}
 \end{figure}
+
+The results in Tables~\ref{tab:jitter_summary} and~\ref{tab:jitter_modes} and Figure~\ref{fig:jitter_study} demonstrate the statistical stability of 2D VNMM on irregular node distributions in heterogeneous media under spatial displacements up to $\pm 0.50\,\Delta x$. The mean-error convergence under spatial refinement on regular and perturbed clouds with random interior directors is investigated in Section~IV-C.
+
+\subsection{Spatial Convergence under Nodal Refinement}
+To quantify the empirical spatial convergence rate of the 2D VNMM eigensolver on clouds with purely random interior directors ($\theta_i \sim \mathcal{U}(0, 2\pi)$), the mean error was evaluated under successive refinement on the same bimaterial rectangular cavity $\Omega = [0, \pi]^2\text{ m}$ ($\varepsilon_{r1} = 1.0$, $\varepsilon_{r2} = 4.0$, $\mu_r = 1.0$, interface at $x = \pi/2$). Three consecutive levels with exact halving of the nominal nodal spacing were tested ($h \in \{\pi/12, \pi/24, \pi/48\}\text{ m}$, corresponding to $N \in \{169, 625, 2,401\}$ total nodes and $121$, $529$, and $2,209$ active DOFs) on both \textbf{regular} ($\eta = 0\%$) and \textbf{perturbed} ($\eta = 25\%$) clouds, averaged over $5$ random seeds ($\{1, 10, 42, 100, 202\}$). To eliminate under-integration errors across stencil transitions and maintain non-conforming stability under refinement---analogously to $h$-dependent penalty stabilization in discontinuous Galerkin Maxwell formulations \cite{buffa2006}---an aligned integration grid matching the nominal subcells ($N_c = N_y - 1 \in \{12, 24, 48\}$) was employed with $3\times 3$ Gauss quadrature, scale-invariant tolerance $\mathrm{Tol}_{\mathrm{det}} = 5\times 10^{-4}\,(h/h_0)^4$ ($h_0 = \pi/24$), scaled penalty $s_{\mathrm{div}}(h) = \max(6.0,\, 6.0\,h_0/h) \in \{6.0, 6.0, 12.0\}$ (consistent with $s_{\mathrm{div}} = 6.0$ at $N = 625$ in Sections~IV-A, IV-B, and IV-D), a sparse shift-invert eigensolver (\texttt{eigsh}) on the larger meshes, and uniform screening $R_{\mathrm{div}} < 10\%$ (also compared against $R_{\mathrm{div}} < 5\%$ at the finest level $N = 2,401$).
+
+Table~\ref{tab:factorial_conv} compiles the relative errors in $k_c$ (Mode~1 and 6-mode mean), the 6-mode mean error in $\lambda$, the maximum residual $R_{\mathrm{div}}^{\max}$, and the interval ($12{\to}24$, $24{\to}48$) and global empirical convergence rates. Under $s_{\mathrm{div}}(h) = \max(6.0,\, 6.0\,h_0/h)$, \textbf{both distributions exhibit strictly monotonic convergence} to sub-$1\%$ error at $N = 2,401$: on the \textbf{regular} cloud ($\eta = 0\%$), the 6-mode mean error drops from $27.78 \pm 3.74\%$ to $2.36 \pm 0.10\%$ and reaches $\mathbf{0.80 \pm 0.06\%}$ ($R_{\mathrm{div}}^{\max} = 1.26\%$, global rate $\mathbf{2.55}$); on the \textbf{perturbed} cloud ($\eta = 25\%$), the error decreases from $21.79 \pm 11.32\%$ ($4/5$ seeds passed at $N = 169$) to $2.42 \pm 0.17\%$ at $N = 625$ and $2.00 \pm 2.18\%$ under raw $R_{\mathrm{div}} < 10\%$ at $N = 2,401$, reaching $\mathbf{0.90 \pm 0.06\%}$ ($R_{\mathrm{div}}^{\max} = 1.97\%$, global rate $\mathbf{2.30}$) under strict $R_{\mathrm{div}} < 5\%$ screening at the finest level---which removes a single quasi-spurious crossing at $R_{\mathrm{div}} = 9.08\%$. Auxiliary tests with structured $\pm 45^\circ$ directors yielded comparable accuracy on perturbed clouds ($\eta = 25\%$: $10.50\% \to 1.30\% \to 0.96\%$) and reached $0.21\%$ on the idealized symmetric regular cloud ($\eta = 0\%$) due to Cartesian symmetry cancellation; thus, purely random interior directors achieve comparable sub-$1\%$ precision on irregular clouds.
 
 \begin{table}[H]
 \centering
-\caption{Comparison of the first 5 eigenvalues in the H-shaped waveguide between 2D VNMM and high-density edge FEM (427,492 edges).}
-\label{tab:hguide}
-\resizebox{\textwidth}{!}{
+\caption{Spatial convergence study on the bimaterial dielectric cavity with random interior directors ($\varepsilon_{r1} = 1.0$, $\varepsilon_{r2} = 4.0$, aligned grid, $3\times 3$ quadrature, $s_{\mathrm{div}}(h) = \max(6.0,\, 6.0\,h_0/h)$, $R_{\mathrm{div}} < 10\%$, 5 seeds).}
+\label{tab:factorial_conv}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccccc}
+\toprule
+Configuration & $N$ ($h$, $s_{\mathrm{div}}$) & M1 Err. $k_c$ (\%) & 6-Mode Mean $k_c$ (\%) & 6-Mode Mean $\lambda$ (\%) & $R_{\mathrm{div}}^{\max}$ (\%) & Rate $12{\to}24$ & Rate $24{\to}48$ & Global Rate \\
+\midrule
+\textbf{Regular} ($\eta=0\%$, Rnd.) & $169$ ($\pi/12$, $6$) & $2.12$ & $27.78 \pm 3.74$ & $68.11$ & $9.75$ & --- & --- & --- \\
+ & $625$ ($\pi/24$, $6$) & $1.56$ & $2.36 \pm 0.10$ & $4.80$ & $7.68$ & $\mathbf{3.56}$ & --- & --- \\
+ & $2,401$ ($\pi/48$, $12$) & $1.08$ & $\mathbf{0.80 \pm 0.06}$ & $1.61$ & $1.26$ & --- & $\mathbf{1.55}$ & $\mathbf{2.55}$ \\
+\midrule
+\textbf{Perturbed} ($\eta=25\%$, Rnd.)$^{\dagger}$ & $169$ ($\pi/12$, $6$) & $2.40$ & $21.79 \pm 11.32$ & $53.73$ & $9.90$ & --- & --- & --- \\
+ & $625$ ($\pi/24$, $6$) & $1.31$ & $2.42 \pm 0.17$ & $4.93$ & $3.25$ & $\mathbf{3.17}$ & --- & --- \\
+ & $2,401$ ($\pi/48$, $12$)$^{\ddagger}$ & $1.11$ & $\mathbf{0.90 \pm 0.06}$ & $1.80$ & $1.97$ & --- & $\mathbf{1.43}$ & $\mathbf{2.30}$ \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{2pt}
+\footnotesize{$^{\dagger}$At $N = 169$ on the perturbed cloud, $4/5$ seeds satisfied $R_{\mathrm{div}} < 10\%$ for all 6 modes (\texttt{seed=42} classified 4 modes); at $N = 625$ and $N = 2,401$, all $5/5$ seeds passed. $^{\ddagger}$At $N = 2,401$ on the perturbed cloud, the tabulated value applies strict $R_{\mathrm{div}} < 5\%$ screening (all $5/5$ seeds preserved, $R_{\mathrm{div}}^{\max} = 1.97\%$); under raw $R_{\mathrm{div}} < 10\%$, a single crossing at $R_{\mathrm{div}} = 9.08\%$ raises the mean to $2.00 \pm 2.18\%$ (rate $24{\to}48 = 0.28$, global $1.72$, still strictly monotonic).}
+\end{table}
+
+Figure~\ref{fig:factorial_conv} plots in $\log\text{--}\log$ scale the strictly monotonic decay of the 6-mode mean relative error in $k_c$ against reference $\mathcal{O}(h)$ and $\mathcal{O}(h^2)$ slopes for the regular ($\eta = 0\%$) and perturbed ($\eta = 25\%$) clouds. Relative to fixed $s_{\mathrm{div}} = 6.0$ at $N = 2,401$, doubling the penalty to $s_{\mathrm{div}} = 12.0$ roughly halves the mean error in both configurations ($1.58 \pm 0.17\% \to 0.80 \pm 0.06\%$ at $\eta = 0\%$ and $1.62 \pm 0.10\% \to 0.90 \pm 0.06\%$ at $\eta = 25\%$). Auxiliary tests confirmed both the lower floor and moderate scaling rate of $s_{\mathrm{div}}$: reducing it to $s_{\mathrm{div}} = 3.0$ at $N = 169$ is insufficient for random directors ($0/5$ passing seeds), whereas increasing it excessively to $s_{\mathrm{div}} = 24.0$ at $N = 2,401$ pulls quasi-electrostatic modes toward the physical band under the loose $10\%$ cutoff.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.68\textwidth]{VNMM_Cavity_Factorial_Convergence.png}
+\caption{Log-log spatial convergence of the 6-mode mean relative error in $k_c$ on the bimaterial dielectric cavity with random interior directors ($\theta_i \sim \mathcal{U}(0, 2\pi)$, 5 seeds, aligned grid, $3\times 3$ quadrature, $s_{\mathrm{div}}(h) = \max(6,\, 6\,h_0/h) \in \{6, 6, 12\}$) against $\mathcal{O}(h)$ and $\mathcal{O}(h^2)$ references ($^{\ast}$at $\eta = 25\%$, $N = 2,401$: $R_{\mathrm{div}} < 5\%$ screening preserving all 5 seeds).}
+\label{fig:factorial_conv}
+\end{figure}
+
+The results in Table~\ref{tab:factorial_conv} and Figure~\ref{fig:factorial_conv} fully answer the study objective: they confirm strictly monotonic convergence with superquadratic global rates ($2.55$ at $\eta = 0\%$ and $2.30$ at $\eta = 25\%$) and sub-$1\%$ mean errors at $N = 2,401$ even with purely random interior directors, while showing that moderate $h^{-1}$ penalty scaling in the fine regime eliminates the non-conforming error floor observed under constant penalty and remains fully consistent with $s_{\mathrm{div}} = 6.0$ in Sections~IV-A, IV-B, and IV-D.
+
+\subsection{Parametric Dielectric Contrast Sweep}
+To investigate the numerical stability of 2D VNMM under high constitutive contrasts without adaptive refinement effects, a parametric sweep of the dielectric medium relative permittivity was conducted. The study used the same bimaterial rectangular cavity $\Omega = [0, \pi]^2\text{ m}$ (interface at $x = \pi/2$, $\varepsilon_{r1} = 1.0$) with four representative dielectric permittivities in $\Omega_2$: $\varepsilon_{r2} = 2.25$ (Teflon), $4.00$ (Standard Dielectric), $9.80$ (Alumina), and $16.00$ (Microwave Ceramic). All simulations were executed on \textbf{the same $625$-node discretization} ($529$ active nodes, $96$ staggered PEC nodes, random interior directors, $20 \times 20$ grid, $2 \times 2$ quadrature, and $s_{\mathrm{div}} = 6.0$), evaluating both the regular cloud ($\eta = 0\%$, baseline seed) and the perturbed cloud ($\eta = 25\%$, averaged over $10$ random seeds).
+
+Table~\ref{tab:contrast_sweep} compiles the values of the fundamental cutoff wavenumber $k_c$ ($\mathrm{TE}_{01}$) computed by 2D VNMM for $\eta = 0\%$ and $\eta = 25\%$ against the exact analytical roots, along with the corresponding relative errors and fundamental-mode residuals ($\bar{R}_{\mathrm{div}, 1}$ and $R_{\mathrm{div},1,\max}$). A monotonic reduction of relative error is observed in both cases as dielectric contrast increases: in the regular case ($\eta = 0\%$), the error drops from $3.05\%$ to $2.53\%$ ($R_{\mathrm{div},1}$ from $2.84\%$ to $1.62\%$); with the $25\%$ perturbation over 10 seeds, the mean error is systematically lower across all contrasts, dropping from $2.56 \pm 0.42\%$ to $2.11 \pm 0.50\%$ ($\bar{R}_{\mathrm{div},1} \in [1.35\%, 1.78\%]$ and $R_{\mathrm{div},1,\max} \le 5.82\%$).
+
+\begin{table}[H]
+\centering
+\caption{Accuracy of the fundamental cutoff wavenumber under different dielectric contrasts in the fixed 625-node cavity for $\eta = 0\%$ and $\eta = 25\%$ (mean of 10 seeds).}
+\label{tab:contrast_sweep}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+Dielectric Material & $\varepsilon_{r2}$ & Analytical $k_c$ & $k_c$ ($\eta = 0\%$) & Error / $R_{\mathrm{div}, 1}$ ($\eta = 0\%$) & $k_c$ ($\eta = 25\%$) & Error / $\bar{R}_{\mathrm{div}, 1}$ ($R_{\mathrm{div},1,\max}$) ($\eta = 25\%$) \\
+\midrule
+\textbf{Teflon} & $2.25$ & $0.7709\text{ rad/m}$ & $0.7474\text{ rad/m}$ & $3.05\%$ / $2.84\%$ & $0.7512\text{ rad/m}$ & $\mathbf{2.56 \pm 0.42\%}$ / $1.35\%$ ($2.14\%$) \\
+\textbf{Standard Dielectric} & $4.00$ & $0.6082\text{ rad/m}$ & $0.5912\text{ rad/m}$ & $2.79\%$ / $2.02\%$ & $0.5939\text{ rad/m}$ & $\mathbf{2.34 \pm 0.42\%}$ / $1.76\%$ ($5.82\%$) \\
+\textbf{Alumina} & $9.80$ & $0.4029\text{ rad/m}$ & $0.3925\text{ rad/m}$ & $2.58\%$ / $1.68\%$ & $0.3942\text{ rad/m}$ & $\mathbf{2.18 \pm 0.50\%}$ / $1.63\%$ ($2.80\%$) \\
+\textbf{Microwave Ceramic} & $16.00$ & $0.3183\text{ rad/m}$ & $0.3103\text{ rad/m}$ & $2.53\%$ / $1.62\%$ & $0.3116\text{ rad/m}$ & $\mathbf{2.11 \pm 0.50\%}$ / $1.78\%$ ($4.08\%$) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Figure~\ref{fig:contrast_sweep} graphically compares the three curves for the fundamental mode---exact analytical solution, regular 2D VNMM ($\eta = 0\%$), and perturbed 2D VNMM ($\eta = 25\%$, 10-seed mean)---as a function of permittivity $\varepsilon_{r2}$, accompanied by percentage relative error bars. Note that the $\eta = 25\%$ curve approaches the analytical solution more closely across all materials, with an approximately $16\%$ to $17\%$ relative reduction in mean error, while the monotonically decreasing behavior results from stronger electric-field confinement in the dielectric subdomain $\Omega_2$.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.90\textwidth]{VNMM_Dielectric_Contrast_Sweep.png}
+\caption{Comparison of the fundamental cutoff wavenumber $k_c$ ($\mathrm{TE}_{01}$) and relative error between the analytical solution and 2D VNMM with $\eta = 0\%$ and $\eta = 25\%$ (10-seed mean) for dielectric contrasts $\varepsilon_{r2} \in [2.25, 16.0]$ in the 625-node cavity.}
+\label{fig:contrast_sweep}
+\end{figure}
+
+The results in Table~\ref{tab:contrast_sweep} and Figure~\ref{fig:contrast_sweep} confirm that the multimaterial formulation maintains high stability and spectral purity ($\bar{R}_{\mathrm{div},1} \le 1.78\%$ for $\eta = 25\%$) across dielectric jumps up to $16:1$ on a fixed, unrefined cloud, benefiting from the Cartesian symmetry breaking promoted by the $25\%$ nodal perturbation.
+
+\section{Benchmarks in Anisotropic Media and Singular Geometries}
+
+To validate the anisotropic regularization generalization and demonstrate the versatility of the point-cloud formulation in problems of high physical complexity, we first verify electric-displacement penalization in an anisotropic cavity, followed by two classical literature benchmarks \cite{ortiz2023,jiang2014}, a four-material quadruple-junction test, and a computational performance analysis. Throughout Section~V, the primary evaluation metric is the \textbf{relative eigenvalue error} on $\lambda = k_0^2$ (explicitly labeled as Rel. Error $\lambda$ (\%) in Tables~\ref{tab:aniso_div}--\ref{tab:quad}; to first order, $|\Delta\lambda|/\lambda \approx 2\,|\Delta k_c|/k_c$ relative to the $k_c$ errors reported in Section~IV). In addition, in the positional-disorder experiments of Sections~V-B to V-D, the stochastic perturbation employs centered uniform draws $\xi_x, \xi_y \sim \mathcal{U}(-0.5, 0.5)$ scaled by the characteristic spacing $h$, yielding a maximum physical displacement per coordinate of $\pm \frac{\eta}{2}h$ (i.e., $\pm 0.125\,h$ at $\eta = 25\%$ and $\pm 0.25\,h$ at $\eta = 50\%$).
+
+\subsection{Validation of Generalized Regularization in an Anisotropic Cavity}
+To verify the physical necessity of the generalized bilinear form $a_{\mathrm{div}}(\mathbf{E}^h, \mathbf{v}^h)$ introduced in~\eqref{eq:adiv}---built upon $\nabla_h\cdot(\overline{\overline{\varepsilon}}_r \mathbf{E}^h)$ rather than $\nabla_h\cdot\mathbf{E}^h$---a rectangular anisotropic PEC cavity $\Omega = [0, \pi] \times [0, 0.8\pi]\text{ m}$ filled with a diagonal uniaxial medium ($\mu_r = 1.0$, $\overline{\overline{\varepsilon}}_r = \operatorname{diag}(1.0, 4.0)$) was analyzed, whose exact eigenvalues are $\lambda_{m,n} = (m/2)^2 + (n/0.8)^2$. The domain was discretized using a staggered cloud of $525$ nodes ($437$ active and $88$ tangential PEC nodes, $25 \times 21$ grid, $\pm 45^\circ$ interior directors, $2\times 2$ quadrature, and $s_{\mathrm{div}} = 2.0$), comparing naive scalar penalization ($\nabla_h\cdot\mathbf{E}^h$) against generalized penalization ($\nabla_h\cdot(\overline{\overline{\varepsilon}}_r\mathbf{E}^h)$, weight $w_m = 1/(\mu_r\det(\overline{\overline{\varepsilon}}_r)) = 1/4$) under the uniform classification threshold $R_{\mathrm{div}} < 5\%$.
+
+Table~\ref{tab:aniso_div} compares the first six classified modes of both formulations against the exact analytical roots. Naive penalization in $\nabla_h\cdot\mathbf{E}^h$ violates the physical constitutive condition $\nabla\cdot(\overline{\overline{\varepsilon}}_r\mathbf{E}) = 0$, heavily penalizing hybrid modes with $y$-components and rejecting $3$ modes in $[10^{-4}, 3.5]$---shifting modes $\mathrm{TE}_{11}$, $\mathrm{TE}_{30}$, and $\mathrm{TE}_{21}$ to eigenvalue errors between $27.56\%$ and $65.24\%$ ($20.51\%$ mean error). In contrast, generalized regularization based on $\nabla_h\cdot(\overline{\overline{\varepsilon}}_r\mathbf{E}^h)$ vanishes over physically admissible modes, produces zero rejected modes in the same band ($0$ rejected modes in $[10^{-4}, 3.5]$), and recovers all six resonant modes accurately with $R_{\mathrm{div}} \le 2.28\%$ and a mean eigenvalue error of only $\mathbf{1.92\%}$.
+
+\begin{table}[H]
+\centering
+\caption{Validation of generalized volumetric regularization $\nabla_h\cdot(\overline{\overline{\varepsilon}}_r \mathbf{E}^h)$ against naive $\nabla_h\cdot\mathbf{E}^h$ penalization in the anisotropic PEC cavity ($525$ nodes, $s_{\mathrm{div}} = 2.0$, $\overline{\overline{\varepsilon}}_r = \operatorname{diag}(1, 4)$).}
+\label{tab:aniso_div}
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{cccccc}
 \toprule
-Mode & Ref. FEM (427k edges) & Mixed FEM \cite{jiang2014} & EMM \cite{lima2017} (1,529 edges) & 2D VNMM (553 nodes) & Relative Error (\%) \\
+Mode & Exact $\lambda$ & Naive $\nabla_h\cdot\mathbf{E}^h$ & Naive Rel. Error $\lambda$ ($R_{\mathrm{div}}$) & Generalized $\nabla_h\cdot(\overline{\overline{\varepsilon}}_r\mathbf{E}^h)$ & Gen. Rel. Error $\lambda$ ($R_{\mathrm{div}}$) \\
+\midrule
+\textbf{$\mathrm{TE}_{10}$} & $0.2500$ & $0.2490$ & $0.40\%$ ($0.36\%$) & $0.2494$ & $\mathbf{0.25\%}$ ($0.30\%$) \\
+\textbf{$\mathrm{TE}_{20}$} & $1.0000$ & $1.0072$ & $0.72\%$ ($0.54\%$) & $1.0085$ & $\mathbf{0.85\%}$ ($0.46\%$) \\
+\textbf{$\mathrm{TE}_{01}$} & $1.5625$ & $1.5663$ & $0.24\%$ ($0.47\%$) & $1.5735$ & $\mathbf{0.70\%}$ ($0.32\%$) \\
+\textbf{$\mathrm{TE}_{11}$} & $1.8125$ & $2.3121$ & $27.56\%$ ($0.85\%$) & $1.8559$ & $\mathbf{2.39\%}$ ($1.35\%$) \\
+\textbf{$\mathrm{TE}_{30}$} & $2.2500$ & $2.8998$ & $28.88\%$ ($4.23\%$) & $2.3131$ & $\mathbf{2.80\%}$ ($0.76\%$) \\
+\textbf{$\mathrm{TE}_{21}$} & $2.5625$ & $4.2343$ & $65.24\%$ ($1.30\%$) & $2.6787$ & $\mathbf{4.53\%}$ ($2.28\%$) \\
+\textbf{Mean (Rej. in $[10^{-4}, 3.5]$)} & --- & --- & $\mathbf{20.51\%}$ ($3$ rejected) & --- & $\mathbf{1.92\%}$ ($0$ rejected) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Homogeneous Anisotropic H-Shaped Waveguide (Non-Convex Geometry with Corners)}
+To evaluate the ability of 2D VNMM to solve eigenvalue problems in anisotropic media and non-convex geometries with field singularities, the ridged H-shaped waveguide was analyzed. The domain spans $x \in [-2.5, 2.5]\text{ m}$ and $y \in [-1.5, 1.5]\text{ m}$, with central symmetric ridges over $x \in [-1.0, 1.0]\text{ m}$ narrowing the conducting channel to $|y| \le 0.5\text{ m}$, filled with a gyrotropic medium characterized by a complex Hermitian permittivity tensor:
+\begin{equation}
+\mu_r = 1.0, \quad \overline{\overline{\varepsilon}}_r = \begin{bmatrix} 1 & -j \\ j & 4 \end{bmatrix}
+\end{equation}
+Figure~\ref{fig:geom_h} illustrates the geometry of the H-shaped waveguide, the anisotropic constitutive parameters, and the reentrant corners responsible for localized field singularities.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{Geometria_Guia_H_Anisotropico.png}
+\caption{Geometry and constitutive parameters of the homogeneous anisotropic H-shaped ridged waveguide with reentrant corners.}
+\label{fig:geom_h}
+\end{figure}
+
+The baseline problem was solved on a regular cloud of $553$ nodes ($447$ active) with $\pm 45^\circ$ alternating directors in the interior and tangential directors on the PEC walls, using a $24 \times 16$ integration grid and $2 \times 2$ Gauss quadrature. A penalty $s_{\mathrm{div}} = 0.0$ was adopted because the four $90^\circ$ reentrant metallic corners excite strong field singularities leaving $H^1$ ($\mathbf{E} \in H(\mathbf{curl}) \setminus H^1$)---akin to the classical isotropic $r^{-1/3}$ scaling \cite{costabel2000}, although the complex Hermitian gyrotropic tensor $\overline{\overline{\varepsilon}}_r$ generally induces a distinct singularity exponent---where imposing unweighted divergence penalty ($s_{\mathrm{div}} > 0$) introduces excessive artificial regularity (\textit{corner locking}) and severely shifts the singular modes. Because in the absence of divergence penalization ($s_{\mathrm{div}} = 0.0$) $71$ eigenvalues coexist in $[0.02, 2.0]$ with strong hybridization of non-conforming gradient modes (rendering purely \textit{a posteriori} screening via $R_{\mathrm{div}}$ ineffective), the physical modes reported in this subsection and in Section~V-C were identified by direct spectral matching taking the positive eigenvalue closest to the reference, $\hat{\lambda}_p = \arg\min_{\lambda > 10^{-4}} |\lambda - \lambda_p^{\mathrm{ref}}|$; we explicitly acknowledge this dependence on a reference spectrum when $s_{\mathrm{div}} = 0.0$, motivating future autonomous classification criteria based on corner-weighted regularization \cite{costabel2002} or Modal Assurance Criterion (MAC) correlation. Additionally, a local refinement study was conducted at the four reentrant corners ($r < 0.35\text{ m}$, where $r$ is the radial distance to the nearest reentrant corner, with $2\times 2$ subdivision of quadrature cells and local nodal rings) under $\eta = 25\%$ stochastic perturbation (maximum displacement $\pm 0.125\,h$), comparing two interior director strategies: (A) orthogonal $\pm 45^\circ$ angular diversity on regular nodes with random directors on corner rings ($\mathrm{Tol}_{\mathrm{det}} = 10^{-5}$) and (B) fully random directors ($\theta_i \sim \mathcal{U}(0, 2\pi)$) across the entire domain (mean of 3 seeds, $\mathrm{Tol}_{\mathrm{det}} = 5\times 10^{-4}$).
+
+Table~\ref{tab:h_guide_base} compares the first 5 eigenvalues of the baseline cloud ($553$ nodes, $\eta = 0\%$) obtained by 2D VNMM against high-density edge FEM ($427,492$ edges), Mixed FEM \cite{jiang2014}, and EMM \cite{lima2017}. An eigenvalue error of only $1.71\%$ is observed on the dominant mode, $3.02\%$ and $1.60\%$ on Modes~2 and~3, and excellent agreement ($< 0.01\%$) on the 5th resonant mode, while the larger deviation on the 4th mode ($8.38\%$) arises from the reentrant corner singularity under uniform spacing.
+
+\begin{table}[H]
+\centering
+\caption{Comparison of the first 5 eigenvalues in the H-shaped waveguide between 2D VNMM ($553$ nodes, regular) and high-density edge FEM ($427,492$ edges).}
+\label{tab:h_guide_base}
+\begin{tabular}{cccccc}
+\toprule
+Mode & Ref. FEM (427k edges) & Mixed FEM \cite{jiang2014} & EMM \cite{lima2017} (1,529 edges) & 2D VNMM (553 nodes) & Rel. Error $\lambda$ (\%) \\
 \midrule
 \textbf{1} & $0.041212$ & $0.041206$ & $0.040628$ & $0.041915$ & $\mathbf{1.71\%}$ \\
 \textbf{2} & $0.400641$ & $0.400552$ & $0.392058$ & $0.412739$ & $\mathbf{3.02\%}$ \\
@@ -400,36 +489,60 @@ Mode & Ref. FEM (427k edges) & Mixed FEM \cite{jiang2014} & EMM \cite{lima2017} 
 \textbf{4} & $0.998524$ & $0.998524$ & $0.987213$ & $0.914897$ & $\mathbf{8.38\%}$ \\
 \textbf{5} & $1.638579$ & $1.638369$ & $1.615863$ & $1.638612$ & $\mathbf{0.00\%}$ \\
 \bottomrule
-\end{tabular}}
+\end{tabular}
 \end{table}
 
-The results in Table~\ref{tab:hguide} confirm that 2D VNMM computes the waveguide eigenvalues accurately without spurious modes, effectively overcoming the field singularities caused by sharp reentrant corners and conducting edges. Even in the presence of a complex Hermitian gyrotropic tensor, the method achieved an error of only $1.71\%$ on the dominant mode and exact agreement ($0.00\%$) on the 5th resonant mode relative to the 400k+ DOF FEM reference. The higher error observed on Mode~4 ($8.38\%$) stems from the strong $r^{-1/3}$ electromagnetic field singularity excited at the sharp $90^\circ$ reentrant metallic corners, which is resolved here using a uniform nodal cloud without local $h$-refinement or singular enrichment functions.
-
-\subsection{Bimaterial Anisotropic Waveguide with Internal Circular PEC Cylinders}
-The second benchmark simultaneously incorporates material discontinuity, distinct anisotropic tensors in each region, and internal curved conductor boundaries:
-\begin{itemize}
-  \item \textbf{Geometry and Discretization:} Rectangular cross-section $[-2, 2] \times [-1, 1]\text{ m}$ divided at $x = 0$ into $\Omega_1 = [-2, 0] \times [-1, 1]\text{ m}$ and $\Omega_2 = [0, 2] \times [-1, 1]\text{ m}$. Each subregion encloses a circular PEC cylinder of radius $r = 1/3\text{ m}$ centered at $(-1, 0)$ and $(1, 0)$, discretized with $559$ total nodes ($519$ grid nodes plus $20$ boundary nodes per PEC circle), a $32 \times 16$ background integration grid with $2 \times 2$ Gauss quadrature, and $s_{\mathrm{div}} = 0.0$;
-  \item \textbf{Medium 1 ($\Omega_1$):} $\mu_{r1} = 1.0, \quad \overline{\overline{\varepsilon}}_{r1} = \operatorname{diag}(1, 2)$ (biaxial anisotropy);
-  \item \textbf{Medium 2 ($\Omega_2$):} $\mu_{r2} = 3.0, \quad \overline{\overline{\varepsilon}}_{r2} = \begin{bmatrix} 3 & -2j \\ 2j & 8 \end{bmatrix}$ (gyrotropic anisotropy with $\mu_r \neq 1$).
-\end{itemize}
-
-Figure~\ref{fig:geom_circ} depicts the geometric and constitutive setup of the bimaterial waveguide with internal circular PEC inclusions and planar interface at $x = 0$, while Table~\ref{tab:circguide} compares the first 5 eigenvalues obtained by 2D VNMM against reference FEM (340,363 edges), Mixed FEM \cite{jiang2014}, and EMM \cite{lima2017}.
+Figure~\ref{fig:h_guide_refinement} directly compares the convergence of the 5-mode mean eigenvalue error ($\lambda$) between local refinement concentrated at the four reentrant corners with controlled orthogonal angular diversity on base nodes (\textbf{Approach~A}) and uniform refinement under identical parameters ($\eta = 25\%$ jitter, $\pm 45^\circ$ base directors, $s_{\mathrm{div}} = 0.0$). In Approach~(A), the mean error decreases \textbf{strictly monotonically} as local refinement increases ($0.99\%$ at $553$ nodes $\to 0.91\%$ at $836$ nodes $\to 0.62\%$ at $1,082$ nodes), lowering the Mode~4 error from $8.38\%$ to just $0.16\%$ and keeping all five modes below $1.1\%$ at $1,082$ nodes ($0.77\%$, $0.34\%$, $0.76\%$, $0.16\%$, and $1.09\%$, respectively). In contrast, uniform refinement yields $1.78\%$ ($553$ nodes, $24\times 16$ grid), $1.00\%$ ($909$ nodes, $32\times 22$ grid), and $0.62\%$ ($1,201$ nodes, $36\times 24$ grid); thus, localized corner clustering nearly halves the initial error ($0.99\%$ vs.~$1.78\%$) and attains the same $0.62\%$ accuracy using roughly $10\%$ fewer nodes.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.85\textwidth]{Geometria_Guia_Bimaterial_Circ.png}
-\caption{Geometry of the bimaterial anisotropic waveguide with internal cylindrical PEC inclusions and planar interface at $x = 0$.}
-\label{fig:geom_circ}
+\includegraphics[width=0.68\textwidth]{VNMM_H_Guide_Refinement_Error.png}
+\caption{Comparison of the 5-mode mean relative eigenvalue error ($\lambda$) in the H-shaped waveguide under $\eta = 25\%$ jitter ($s_{\mathrm{div}} = 0.0$) between local refinement at the four reentrant corners (Approach~A, $\pm 45^\circ$ + random rings) and uniform refinement ($\pm 45^\circ$).}
+\label{fig:h_guide_refinement}
 \end{figure}
+
+Complementarily, Table~\ref{tab:h_guide_ref} summarizes the sensitivity study using purely random interior directors across the entire domain ($\theta_i \sim \mathcal{U}(0, 2\pi)$, \textbf{Approach~B}, mean over 3 seeds) under the same local refinement and $\eta = 25\%$ jitter. The mean error initially drops from $1.90 \pm 0.47\%$ ($553$ nodes) to $1.20 \pm 0.29\%$ ($835$ nodes, with Mode~1 at $0.58\%$), but exhibits stochastic oscillation to $2.09 \pm 0.83\%$ at $1,080$ nodes. This occurs because, in the absence of divergence penalty ($s_{\mathrm{div}} = 0.0$), purely random draws produce local conditioning variations and shift low-frequency irrotational modes close to $\lambda_1 = 0.041212$, introducing variance comparable to the $h$-refinement gain itself---a trade-off absent in the regularized cases ($s_{\mathrm{div}} > 0$) of Sections~IV-C and~V-D.
 
 \begin{table}[H]
 \centering
-\caption{Comparison of the first 5 eigenvalues in the bimaterial waveguide with PEC inclusions between 2D VNMM and reference FEM (340,363 edges).}
-\label{tab:circguide}
-\resizebox{\textwidth}{!}{
+\caption{Relative eigenvalue ($\lambda$) error convergence under local refinement at the four reentrant corners with purely random interior directors (\textbf{Approach~B}, $\eta = 25\%$ jitter, $s_{\mathrm{div}} = 0.0$, 3 seeds).}
+\label{tab:h_guide_ref}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccc}
+\toprule
+Distribution (Nodes) & Base Grid & Mode 1 ($0.041212$) & Mode 2 ($0.400641$) & Mode 3 ($0.786745$) & Mode 4 ($0.998524$) & Mode 5 ($1.638579$) & \textbf{Mean Error $\lambda$} \\
+\midrule
+Base + Corners ($553$) & $24 \times 16$ & $3.67\%$ & $2.87\%$ & $1.47\%$ & $0.71\%$ & $0.79\%$ & $\mathbf{1.90 \pm 0.47\%}$ \\
+Interm. + Rings ($835$) & $32 \times 22$ & $\mathbf{0.58\%}$ & $1.58\%$ & $2.07\%$ & $1.06\%$ & $0.71\%$ & $\mathbf{1.20 \pm 0.29\%}$ \\
+Medium + Rings ($1,080$) & $36 \times 24$ & $2.83\%$ & $1.72\%$ & $3.63\%$ & $1.55\%$ & $0.72\%$ & $\mathbf{2.09 \pm 0.83\%}$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+The results in Tables~\ref{tab:h_guide_base} and~\ref{tab:h_guide_ref} and Figures~\ref{fig:geom_h} and~\ref{fig:h_guide_refinement} confirm that 2D VNMM captures the eigenvalues of the anisotropic waveguide with high accuracy even in the presence of a complex Hermitian gyrotropic tensor and severe singularities at reentrant corners, employing only $553$ to $1,082$ nodes against the high-density reference FEM solution ($427,492$ edges). Choosing $s_{\mathrm{div}} = 0.0$ avoids singular locking near the corners \cite{costabel2000,costabel2002}---at the explicit cost of requiring modal matching against a reference instead of automatic filtering via $R_{\mathrm{div}}$---while comparing uniform vs.~corner refinement and approaches~(A) and~(B) shows that guaranteeing local angular diversity combined with corner refinement promotes monotonic convergence down to $0.62\%$ mean error even under $25\%$ stochastic perturbation.
+
+\subsection{Anisotropic Bimaterial Waveguide with Internal PEC Cylinders (Curved Boundaries)}
+To simultaneously test the coupling between a discontinuous bimaterial interface, distinct tensor anisotropy in each medium, and internal curved conducting boundaries, the bimaterial waveguide with circular PEC inclusions was evaluated, along with its convergence under nodal perturbation ($25\%$ jitter) and local refinement around the cylinders. The rectangular domain $[-2, 2] \times [-1, 1]\text{ m}$ is divided at $x = 0$ into $\Omega_1 = [-2, 0] \times [-1, 1]\text{ m}$ ($\mu_{r1} = 1.0, \; \overline{\overline{\varepsilon}}_{r1} = \operatorname{diag}(1, 2)$) and $\Omega_2 = [0, 2] \times [-1, 1]\text{ m}$ ($\mu_{r2} = 3.0, \; \overline{\overline{\varepsilon}}_{r2} = \begin{bmatrix} 3 & -2j \\ 2j & 8 \end{bmatrix}$), enclosing two circular PEC cylinders of radius $R_{\mathrm{cyl}} = 1/3\text{ m}$ centered at $(-1, 0)$ and $(1, 0)$. Figure~\ref{fig:geom_circ} presents this geometric and material configuration of the bimaterial waveguide, highlighting the planar interface at $x = 0$, the distinct anisotropic regions, and the curved boundary of the two internal circular PEC inclusions.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.76\textwidth]{Geometria_Guia_Bimaterial_Circ.png}
+\caption{Geometry of the anisotropic bimaterial waveguide with circular PEC inclusions and planar interface at $x = 0$.}
+\label{fig:geom_circ}
+\end{figure}
+
+The analyzed cutoff modal problem is the two-dimensional transverse-electric ($\beta_z = 0$) formulation $\nabla_t\times(\mu_r^{-1}\nabla_t\times\mathbf{E}_t) = \lambda\,\overline{\overline{\varepsilon}}_r\mathbf{E}_t$ ($\lambda = k_c^2$) subject to $\hat{n}\times\mathbf{E}_t = \mathbf{0}$ on all PEC boundaries (outer shield and two internal cylinders). Because this geometry is a \textbf{triply-connected domain} (one outer shield plus two isolated inner conductors, first Betti number $\beta_1 = 2$), the Helmholtz--Hodge decomposition splits the curl kernel $\ker(\nabla_t\times)$ into trivial irrotational gradients $\nabla_t\phi$ plus exactly \textbf{$2$ physically admissible topological harmonic (TEM) modes} at $\lambda = 0$ ($\nabla_t\times\mathbf{E}_t = 0$ and $\nabla_t\cdot(\overline{\overline{\varepsilon}}_r\mathbf{E}_t) = 0$), corresponding to independent electrostatic potential differences between each inner cylinder and the outer shield and physically distinct from purely numerical spurious modes. The baseline problem was solved on a regular cloud of $559$ total nodes ($519$ grid nodes and $20$ tangential PEC nodes per cylinder, totaling $423$ active DOFs), $32 \times 16$ integration grid, $2 \times 2$ Gauss quadrature, and $s_{\mathrm{div}} = 0.0$---kept zero because integration over Cartesian cells cut by the circular boundaries triggers \textit{staircase locking} when $s_{\mathrm{div}} > 0$ (shifting eigenvalues by $7.77\%$ already at $s_{\mathrm{div}} = 0.2$). In the full unpenalized ($s_{\mathrm{div}} = 0.0$) spectrum of the baseline cloud ($423$ active DOFs), inter-stencil non-conformity mildly perturbs $\ker(\mathbf{K}_{\mathrm{curl}})$: zero exact numerical eigenvalues fall below $|\lambda| < 10^{-4}$, whereas $14$ small positive eigenvalues appear in $[4.55 \times 10^{-4}, 0.045)$ (originating from both the $2$ topological TEM harmonic modes and non-conforming gradient leakage) below the first physical TE cutoff ($\lambda_1 = 0.051876$, among $72$ total eigenvalues in $[10^{-4}, 0.70]$), explaining extraction via $\lambda > 10^{-4}$ followed by the same direct modal-matching rule ($\hat{\lambda}_p = \arg\min_{\lambda > 10^{-4}} |\lambda - \lambda_p^{\mathrm{ref}}|$) as in Section~V-B (subject to the same reference-spectrum dependence while $s_{\mathrm{div}} = 0.0$). Next, local refinement near the two cylinders ($r < R_{\mathrm{cyl}} + 0.30\text{ m}$, where $r$ is the radial distance to the center of each cylinder, with $2 \times 2$ subcells, concentric nodal rings at three resolution levels: $N = 559$, $843$, and $1,223$ nodes, $3 \times 3$ quadrature, and $\mathrm{Tol}_{\mathrm{det}} = 5\times 10^{-4}\,(h_{\mathrm{loc}}/0.125)^4$) was evaluated under $\eta = 25\%$ jitter (maximum displacement $\pm 0.125\,h$, mean over 3 random seeds), comparing two strategies for interior directors: (A) orthogonal $\pm 45^\circ$ alternation and (B) purely random directors ($\theta_i \sim \mathcal{U}(0, 2\pi)$).
+
+Table~\ref{tab:circ_guide} compares the first 5 strictly positive eigenvalues of the regular baseline cloud ($559$ nodes, $\eta = 0\%$) obtained by 2D VNMM against the reference FEM ($340,363$ edges), Mixed FEM \cite{jiang2014}, and EMM \cite{lima2017}. An eigenvalue error of only $0.45\%$ is observed in the fundamental mode, and errors below $3.3\%$ across all five evaluated modes ($1.10\%$, $3.22\%$, $2.06\%$, and $1.82\%$ on Modes~2 to~5).
+
+\begin{table}[H]
+\centering
+\caption{Comparison of the first 5 strictly positive eigenvalues in the bimaterial waveguide with PEC inclusions between 2D VNMM ($559$ nodes, regular) and reference FEM ($340,363$ edges).}
+\label{tab:circ_guide}
 \begin{tabular}{cccccc}
 \toprule
-Mode & Ref. FEM (340k edges) & Mixed FEM \cite{jiang2014} & EMM \cite{lima2017} (8,566 edges) & 2D VNMM (559 nodes) & Relative Error (\%) \\
+Mode & Ref. FEM (340k edges) & Mixed FEM \cite{jiang2014} & EMM \cite{lima2017} (8,566 edges) & 2D VNMM (559 nodes) & Rel. Error $\lambda$ (\%) \\
 \midrule
 \textbf{1} & $0.051876$ & $0.051841$ & $0.051825$ & $0.051641$ & $\mathbf{0.45\%}$ \\
 \textbf{2} & $0.205316$ & $0.205012$ & $0.204686$ & $0.203056$ & $\mathbf{1.10\%}$ \\
@@ -437,71 +550,129 @@ Mode & Ref. FEM (340k edges) & Mixed FEM \cite{jiang2014} & EMM \cite{lima2017} 
 \textbf{4} & $0.423569$ & --- & $0.423277$ & $0.414830$ & $\mathbf{2.06\%}$ \\
 \textbf{5} & $0.625603$ & --- & $0.624568$ & $0.637011$ & $\mathbf{1.82\%}$ \\
 \bottomrule
-\end{tabular}}
+\end{tabular}
 \end{table}
 
-Table~\ref{tab:circguide} demonstrates that 2D VNMM finds all physical eigenvalues without spurious-mode contamination, despite the combined complexity of curved internal PEC boundaries, a discontinuous material interface at $x = 0$, and distinct anisotropic tensors. Aligning nodal directors tangentially along both the circular PEC boundaries and the planar interface enforces boundary conditions and tangential continuity between anisotropic media, achieving a dominant mode error of only $\mathbf{0.45\%}$ and errors below $3.3\%$ across all modes.
-
-\subsection{Cavity with Four-Material Corner Junction (\textit{Quad-Junction})}
-To stress-test the method against multiple orthogonal interfaces intersecting at a single point, a square PEC cavity $\Omega = [-1, 1] \times [-1, 1]\text{ m}$ divided into four distinct dielectric quadrants meeting at $(0, 0)$ was modeled ($\mu_r = 1.0$):
-\begin{itemize}
-  \item $Q_1$ ($x < 0, y > 0$): $\varepsilon_{r1} = 1.0$;
-  \item $Q_2$ ($x > 0, y > 0$): $\varepsilon_{r2} = 4.0$;
-  \item $Q_3$ ($x < 0, y < 0$): $\varepsilon_{r3} = 2.0$;
-  \item $Q_4$ ($x > 0, y < 0$): $\varepsilon_{r4} = 9.0$ ($9:1$ maximum contrast at the central vertex).
-\end{itemize}
-
-The point cloud ($624$ total nodes: $528$ active, $96$ staggered PEC nodes, $3\times 3$ Gauss quadrature, $s_{\mathrm{div}} = 10.0$) uses tangential directors along the four semi-interfaces ($x = 0$ and $y = 0$), omitting a node exactly at $(0, 0)$ to prevent over-constraining the vertex. As an independent high-precision reference, the scalar $H_z$ Helmholtz formulation was solved using fine FEM ($Q_1$, $100 \times 100 = 10,201$ nodes), naturally free of spurious modes.
-
-Figure~\ref{fig:geom_quad} shows the point cloud distribution, alternating $\pm 45^\circ$ interior directors, and tangential interface directors with strict quadrant-based support partitioning, while Table~\ref{tab:quad} compares the first 6 eigenvalues computed by 2D VNMM against the fine FEM $H_z$ reference.
+Figure~\ref{fig:circ_refinement} illustrates the evolution of the relative eigenvalue ($\lambda$) error as a function of node count ($N = 559, 843$, and $1,223$) under $\eta = 25\%$ jitter and increasing refinement around the two PEC cylinders (mean and standard deviation over 3 seeds). In panel~(a), controlled orthogonal $\pm 45^\circ$ angular diversity (Approach~A) reduces the global mean error from $2.56 \pm 0.57\%$ ($559$ nodes) to $1.03 \pm 0.22\%$ ($1,223$ nodes), while the strategy with purely random interior directors (Approach~B) exhibits a monotonic decrease from $2.95 \pm 0.45\%$ to $2.82 \pm 0.99\%$ and $1.83 \pm 0.50\%$. Panels~(b) and~(c) show that, in both approaches, Modes~2 to~5 converge below $1.35\%$ at $1,223$ nodes ($0.50\%$--$1.17\%$ in Approach~A and $0.69\%$--$1.31\%$ in Approach~B); meanwhile, Mode~1 ($\lambda_1 = 0.051876$)---the lowest strictly positive quasi-coaxial TE cutoff mode concentrated around the internal PEC cylinders, distinct from the two $\lambda = 0$ topological TEM harmonic modes---drops from $6.33\%$ to $2.08\%$ in Approach~A and from $7.93\%$ to $5.17\%$ in Approach~B, reflecting residual sensitivity to near-null modes in cells cut by the circular boundary when $s_{\mathrm{div}} = 0.0$.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.72\textwidth]{Geometria_Nuvem_Quad_Junction.png}
-\caption{Cavity with four-material cross junction meeting at $(0,0)$, showing point cloud distribution and tangential interface directors.}
+\includegraphics[width=0.96\textwidth]{VNMM_Circ_Guide_Refinement_Error.png}
+\caption{Relative eigenvalue ($\lambda$) error as a function of node count ($N$) under $\eta = 25\%$ jitter and local refinement around the PEC cylinders ($s_{\mathrm{div}} = 0.0$, 3 seeds): (a) global mean error ($\pm 1\sigma$) comparing Approaches~(A) and~(B); (b) per-mode error for orthogonal $\pm 45^\circ$ directors; (c) per-mode error for random interior directors $\mathcal{U}(0, 2\pi)$.}
+\label{fig:circ_refinement}
+\end{figure}
+
+The results in Table~\ref{tab:circ_guide} and Figures~\ref{fig:geom_circ} and~\ref{fig:circ_refinement} confirm that 2D VNMM accurately resolves the coupling between a discontinuous bimaterial interface, distinct tensor anisotropy, and curved PEC boundaries, achieving $0.45\%$ error on the lowest strictly positive cutoff mode with $559$ nodes against the reference FEM mesh ($340,363$ edges), and converging on clouds perturbed by $25\%$ jitter with local cylinder refinement ($1.03\%$ with orthogonal diversity and $1.83\%$ with purely random directors at $1,223$ nodes). As in the H-shaped waveguide, keeping $s_{\mathrm{div}} = 0.0$ prevents staircase locking along curved boundaries non-conforming to the background grid, highlighting the benefit of localized cylinder refinement and local angular diversity to stabilize $\lambda_1$ under stochastic disorder.
+
+\subsection{Four-Material Quad-Junction Cavity}
+To evaluate the method's behavior when facing the singularity generated by the intersection of multiple orthogonal interfaces with high dielectric contrast, as well as its robustness under positional disorder ($25\%$ and $50\%$ jitter), random vector directions, and spatial refinement, a four-material quad-junction cavity was analyzed. The domain consists of a square PEC cavity $\Omega = [-1, 1] \times [-1, 1]\text{ m}$ divided into four quadrants with $\mu_r = 1.0$ meeting at the central vertex $(0, 0)$: $Q_1$ ($x<0, y>0$) with $\varepsilon_{r1}=1.0$, $Q_2$ ($x>0, y>0$) with $\varepsilon_{r2}=4.0$, $Q_3$ ($x<0, y<0$) with $\varepsilon_{r3}=2.0$, and $Q_4$ ($x>0, y<0$) with $\varepsilon_{r4}=9.0$ (maximum contrast $9:1$). Figure~\ref{fig:geom_quad} illustrates this configuration and the point-cloud distribution in the Quad-Junction cavity, highlighting the strict partition per material quadrant and the assignment of tangential directors along the four semi-interfaces converging to $(0, 0)$.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.65\textwidth]{Geometria_Nuvem_Quad_Junction.png}
+\caption{Four-material quad-junction cavity meeting at $(0,0)$, illustrating the point cloud and the assignment of tangential directors along the 4 semi-interfaces.}
 \label{fig:geom_quad}
 \end{figure}
 
+The baseline discretization ($N_q = 12$ divisions per axis in each quadrant) employed $624$ nodes ($528$ active and $96$ staggered PEC nodes), a $24 \times 24$ integration grid with $3 \times 3$ Gauss quadrature, and penalty $s_{\mathrm{div}} = 6.5$ in the full regularized system $(\mathbf{K}_{\mathrm{curl}} + s_{\mathrm{div}}\mathbf{K}_{\mathrm{div}})\mathbf{e} = \lambda\mathbf{M}\mathbf{e}$, incorporating the consistent normal-flux continuity term $\llbracket \varepsilon_r E_n \rrbracket^2$ ($c_{\mathrm{jump}} = 1.0$) on the four semi-interfaces to suppress piecewise-harmonic electrostatic potentials near the central vertex $(0, 0)$, where no node is placed to avoid angular over-constraint. Under this single consistent formulation and automatic filtering $R_{\mathrm{div}} < 5\%$, two studies were conducted comparing (A) orthogonal $\pm 45^\circ$ and (B) purely random ($\theta_i \sim \mathcal{U}(0, 2\pi)$, averaged over 3 seeds) interior directors: (i) jitter sensitivity ($\eta \in \{0\%, 25\%, 50\%\}$, maximum displacement $\pm 0.125\,h$ and $\pm 0.25\,h$) on the baseline $624$-node cloud and (ii) spatial refinement convergence ($N = 624$, $1,088$, and $1,680$ nodes, corresponding to $N_q = 12, 16, 20$, with $\mathrm{Tol}_{\mathrm{det}} \propto h^4$) at $\eta = 25\%$. As an independent reference, the dual scalar $\mathrm{TE}_z$ FEM formulation in $H_z$ was employed: $\nabla\cdot(\varepsilon_r^{-1}\nabla H_z) + \lambda H_z = 0$ in $\Omega$ with homogeneous natural boundary condition $\partial_n H_z = 0$ on $\partial\Omega_{\mathrm{PEC}}$, discretized with $Q_1$ bilinear elements aligned with $x = 0$ and $y = 0$, which is free of infinite-dimensional curl-kernel spurious modes (possessing only $H_z = \text{const}$ at $\lambda = 0$). Mesh-convergence verification across $50 \times 50$, $100 \times 100$, and $200 \times 200$ elements confirmed quadratic $\mathcal{O}(h^2)$ decay (e.g., $\lambda_1 = 0.515640 \to 0.515505 \to 0.515472$, $\lambda_6 = 3.796363 \to 3.788495 \to 3.786528$), with a maximum relative discrepancy of only $0.052\%$ between the $100 \times 100$ ($10,201$ nodes, used in Table~\ref{tab:quad}) and $200 \times 200$ meshes across all six modes.
+
+Table~\ref{tab:quad} compares the first 6 classified eigenvalues of the regular baseline cloud ($624$ nodes, $\eta = 0\%$, Approach~A) with the $H_z$ FEM reference ($100\times 100$). Inspecting the raw unfiltered spectrum above $\lambda > 10^{-4}$ up to $\lambda_6 = 4.3788$ reveals exactly $7$ eigenvalues: the $6$ physical modes reported ($R_{\mathrm{div}} \in [0.37\%, 1.53\%]$) and only $1$ rejected spurious mode at $\lambda = 4.0225$ with $R_{\mathrm{div}} = 87.01\%$, demonstrating a clean separation invariant to any threshold in $[2\%, 85\%]$. Good accuracy is observed already on the initial mesh for the first three modes ($3.64\%$, $1.72\%$, and $4.10\%$ in $\lambda$), whereas the larger deviations on Modes~4 to~6 ($8.97\%$ to $15.58\%$, global mean $7.42\%$) reflect the threefold wavelength shortening inside the high-permittivity quadrant $Q_4$ ($\varepsilon_{r4} = 9.0$), which has only $11 \times 11$ interior nodes in this initial discretization.
+
 \begin{table}[H]
 \centering
-\caption{Comparison of the first 6 eigenvalues in the four-material junction cavity between 2D VNMM and fine FEM $H_z$ ($100\times 100$).}
+\caption{Comparison of the first 6 eigenvalues in the four-material quad-junction cavity ($N = 624$ baseline cloud, $\eta = 0\%$) between 2D VNMM and $H_z$ FEM ($100\times 100$).}
 \label{tab:quad}
 \begin{tabular}{ccccc}
 \toprule
-Mode & Ref. FEM ($H_z$, $100\times 100$) & 2D VNMM (Nodal Cloud) & Relative Error (\%) & $R_{\mathrm{div}}$ (\%) \\
+Mode & Ref. FEM ($H_z$, $100\times 100$) & 2D VNMM ($624$ nodes) & Rel. Error $\lambda$ (\%) & $R_{\mathrm{div}}$ (\%) \\
 \midrule
-\textbf{1} & $0.515505$ & $0.513771$ & $\mathbf{0.34\%}$ & $0.54\%$ \\
-\textbf{2} & $0.747157$ & $0.690568$ & $7.57\%$ & $0.71\%$ \\
-\textbf{3} & $1.718475$ & $1.734055$ & $\mathbf{0.91\%}$ & $0.36\%$ \\
-\textbf{4} & $2.026521$ & $2.003816$ & $\mathbf{1.12\%}$ & $1.22\%$ \\
-\textbf{5} & $2.554525$ & $2.474523$ & $\mathbf{3.13\%}$ & $1.75\%$ \\
-\textbf{6} & $3.788495$ & $3.922816$ & $\mathbf{3.55\%}$ & $1.64\%$ \\
+\textbf{1} & $0.515505$ & $0.534277$ & $\mathbf{3.64\%}$ & $0.44\%$ \\
+\textbf{2} & $0.747157$ & $0.760026$ & $\mathbf{1.72\%}$ & $0.37\%$ \\
+\textbf{3} & $1.718475$ & $1.788898$ & $\mathbf{4.10\%}$ & $0.40\%$ \\
+\textbf{4} & $2.026521$ & $2.208209$ & $8.97\%$ & $1.18\%$ \\
+\textbf{5} & $2.554525$ & $2.822657$ & $10.50\%$ & $0.96\%$ \\
+\textbf{6} & $3.788495$ & $4.378819$ & $15.58\%$ & $1.53\%$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The results in Table~\ref{tab:quad} and Figure~\ref{fig:geom_quad} confirm that VNMM captures the multi-corner physics without spurious modes ($R_{\mathrm{div}} < 1.8\%$ across all modes): dominant mode error is only $\mathbf{0.34\%}$ and modes 3 and 4 exhibit errors around $\mathbf{1\%}$, proving that strict support partitioning and tangential interface directors generalize naturally to singular multi-material vertices with high contrast ($9:1$). The higher deviation on Mode~2 ($7.57\%$) is physically attributable to its antisymmetric field distribution, which exhibits a steep spatial gradient and electric flux concentration directly across the central $9:1$ quadruple-material vertex $(0,0)$, where a nodal point was intentionally omitted to avoid an ambiguous multi-normal definition.
+Figure~\ref{fig:quad_jitter} evaluates spectral stability under increasing jitter ($\eta = 0\%$, $25\%$, and $50\%$) on the coarse $624$-node cloud. All realizations remain free of classified spurious modes within the investigated range ($R_{\mathrm{div}} \le 2.56\%$ in Approach~A and $R_{\mathrm{div}} \le 4.75\%$ in Approach~B). In Approach~(A), the global mean error stays virtually invariant ($7.42\%$ at $0\%$, $7.64 \pm 0.16\%$ at $25\%$, and $7.76 \pm 0.28\%$ at $50\%$), with monotonic error reduction across the first three modes ($2.30\%$, $0.74\%$, and $2.80\%$ at $\eta = 50\%$). In Approach~(B), the first three modes also remain well controlled under severe disorder ($4.49\%$, $1.69\%$, and $3.37\%$ at $\eta = 50\%$), while the global mean ($8.80 \pm 0.50\%$ to $11.06 \pm 0.42\%$) is dominated by spatial under-resolution of Modes~4 to~6 in $Q_4$.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\textwidth]{VNMM_Quad_Junction_Jitter_Error.png}
+\caption{Relative eigenvalue ($\lambda$) error of the first 6 modes versus jitter level ($\eta = 0\%$, $25\%$, and $50\%$) on the baseline Quad-Junction cavity cloud ($N = 624$ nodes, $s_{\mathrm{div}} = 6.5$, $R_{\mathrm{div}} < 5\%$, 3 seeds): (a) global mean error ($\pm 1\sigma$); (b) per-mode error in Approach~(A); (c) per-mode error in Approach~(B).}
+\label{fig:quad_jitter}
+\end{figure}
+
+Figure~\ref{fig:quad_refinement} demonstrates convergence under spatial refinement ($N = 624$, $1,088$, and $1,680$ nodes) while maintaining a nodal perturbation of $\eta = 25\%$ in both strategies. Panel~(a) shows a sharp and \textbf{strictly monotonic} drop in the global mean error: in Approach~(A) ($\pm 45^\circ$), the error decreases from $7.64 \pm 0.16\%$ ($624$ nodes) to $2.77 \pm 0.12\%$ ($1,088$ nodes, with Modes~1 to~3 below $0.36\%$) and reaches $\mathbf{1.37 \pm 0.15\%}$ at $1,680$ nodes ($R_{\mathrm{div}} \le 1.11\%$); similarly, in Approach~(B) (fully random directors), the mean error drops from $10.55 \pm 0.83\%$ ($624$ nodes) to $4.00 \pm 0.49\%$ ($1,088$ nodes) and achieves $\mathbf{2.50 \pm 0.44\%}$ at $1,680$ nodes ($R_{\mathrm{div}} \le 1.90\%$). Panels~(b) and~(c) confirm that nodal refinement progressively resolves the short-wavelength oscillation of Modes~4 to~6 in $Q_4$, lowering the Mode~6 error from $17.61\%$ to $3.69\%$ (A) and from $23.84\%$ to $5.54\%$ (B).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\textwidth]{VNMM_Quad_Junction_Refinement_Error.png}
+\caption{Relative eigenvalue ($\lambda$) error convergence of the first 6 modes versus node count ($N = 624$, $1,088$, and $1,680$) under $\eta = 25\%$ jitter in the Quad-Junction cavity ($s_{\mathrm{div}} = 6.5$, $R_{\mathrm{div}} < 5\%$, 3 seeds): (a) global mean error ($\pm 1\sigma$) comparing Approaches~(A) and~(B); (b) per-mode error for orthogonal $\pm 45^\circ$ directors; (c) per-mode error for random interior directors $\mathcal{U}(0, 2\pi)$.}
+\label{fig:quad_refinement}
+\end{figure}
+
+The results in Table~\ref{tab:quad} and Figures~\ref{fig:geom_quad}, \ref{fig:quad_jitter}, and~\ref{fig:quad_refinement} demonstrate that strict support partitioning combined with nodal tangential directors on the semi-interfaces and consistent normal-flux stabilization ($\llbracket \varepsilon_r E_n \rrbracket^2$) promotes monotonic error decay and spectral classification free of detected spurious modes within the investigated band ($R_{\mathrm{div}} < 5\%$ across all realizations) even in the presence of a $9:1$ four-material quad-junction, jitter up to $50\%$, and completely random interior directors, reaching global mean eigenvalue errors of $1.37\%$ (orthogonal) and $2.50\%$ (random) under refinement.
+
+\subsection{Computational Performance, Memory Footprint, and Matrix Sparsity}
+To characterize the practical computational cost of the multimaterial formulation without resorting to asymmetric comparisons against over-refined FEM reference meshes---explicitly noting that the $427,492$- and $340,363$-edge FEM references in Sections~V-B and V-C validate spectral accuracy rather than matched-accuracy computational efficiency against FEM---we measured the assembly time (comprising subdomain-partitioned $k$-d tree queries, adaptive sextet qualification via $\mathrm{Tol}_{\mathrm{det}}$, and $3 \times 3$ Gauss quadrature), the sparse versus dense memory footprint, and the generalized eigensolver runtime across the three refinement levels of the Quad-Junction cavity (Section~V-D, $\eta = 25\%$). All measurements were conducted under Windows on an Intel Core i7-8750H processor ($6$ cores / $12$ threads, $2.20\text{ GHz}$) with $16\text{ GB}$ RAM ($15.9\text{ GB}$ usable), using a prototype Python~3.14.7 implementation with NumPy~2.5.1 and SciPy~1.18.1 (\texttt{scipy.linalg.eigh}).
+
+Table~\ref{tab:perf_sparsity} summarizes the measured runtimes, sparsity, and memory consumption for $\mathbf{K}_{\mathrm{curl}}$, $\mathbf{K}_{\mathrm{div}}$, and $\mathbf{M}$ as a function of $N$. The average number of nonzero entries per row in the global structural matrices ($\mathrm{nnz}/\text{row}$) remains virtually constant between $18.75$ and $19.88$ ($\mathcal{O}(N)$ sparse CSR storage: $0.346\text{ MB} \to 1.055\text{ MB}$ across the three combined matrices), reducing matrix fill-in from $3.55\%$ ($528$ active DOFs) to $1.31\%$ ($1,520$ active DOFs). At the same time, one must clearly distinguish the $\mathcal{O}(N)$ local-sparse assembly complexity (with near-linear assembly runtime $1.92\text{ s} \to 4.95\text{ s}$) from the prototype dense eigensolver stage: converting the operators via \texttt{.toarray()} incurs $\mathcal{O}(N^2)$ dense memory ($6.38\text{ MB} \to 52.88\text{ MB}$), while full dense factorization via \texttt{scipy.linalg.eigh} typically scales as $\mathcal{O}(N^3)$ ($0.34\text{ s} \to 2.17\text{ s}$). Scaling to large-scale or 3D problems therefore requires replacing the dense eigensolver with a sparse shift-invert iterative solver (\texttt{scipy.sparse.linalg.eigsh}/ARPACK) to preserve the linear memory complexity observed during assembly.
+
+\begin{table}[H]
+\centering
+\caption{Sparsity metrics, memory footprint (sparse CSR vs.~dense matrices), and computational runtimes in the Quad-Junction cavity ($\eta = 25\%$, $3\times 3$ quadrature, Approach~A) on Intel i7-8750H (Python 3.14.7 / SciPy 1.18.1).}
+\label{tab:perf_sparsity}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{ccccccccc}
+\toprule
+$N_q$ & Nodes ($N$) & Active DOFs & $\mathrm{nnz}/\text{row}$ & Fill-in & Sparse Mem. ($3\times\text{CSR}$) & Dense Mem. ($3\times\text{float64}$) & Assembly & Solve (\texttt{eigh}) \\
+\midrule
+\textbf{12} & $624$ & $528$ & $18.75$ & $3.55\%$ & $0.346\text{ MB}$ & $6.38\text{ MB}$ & $1.92\text{ s}$ & $0.34\text{ s}$ \\
+\textbf{16} & $1,088$ & $960$ & $19.46$ & $2.03\%$ & $0.652\text{ MB}$ & $21.09\text{ MB}$ & $3.11\text{ s}$ & $0.94\text{ s}$ \\
+\textbf{20} & $1,680$ & $1,520$ & $19.88$ & $1.31\%$ & $1.055\text{ MB}$ & $52.88\text{ MB}$ & $4.95\text{ s}$ & $2.17\text{ s}$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
 
 \section{Conclusions}
 
-The development and systematic validation of the \textbf{2D Vector Nodal Meshless Method (VNMM)} on scattered point clouds confirms its capability for solving complex electromagnetic eigenvalue problems:
+The development and systematic validation of the \textbf{2D Vector Nodal Meshless Method (VNMM 2D)} on unstructured point clouds confirm its accuracy, variational behavior, and robustness in solving electromagnetic problems in heterogeneous, discontinuous, and anisotropic media:
 \begin{enumerate}
-  \item \textbf{Reproducing Completeness and Nodal Invariance:} Directional vector projection guarantees first-order polynomial consistency ($\mathcal{P}^1$) to machine precision ($10^{-16}$) regardless of geometric point disorder (0\% to 50\% jitter). This occurs because the local collocation condition ($\mathbf{N}_i(\mathbf{x}_k)\cdot\mathbf{t}_k = \delta_{ik}$) is enforced exactly on a complete $\mathcal{P}^1$ vector basis at each evaluation point, making linear polynomial reproduction independent of Cartesian alignment.
-  \item \textbf{Benefit of Irregular Point Clouds:} Moderately irregular point clouds (10\% to 25\% jitter) reduce the mean spectral error by more than 50\% (down to $\approx 1.1\%$) compared to rigid regular grids while keeping $R_{\mathrm{div}} < 3.3\%$. Physically, breaking regular Cartesian symmetry diversifies relative stencil distances and angles, disrupting directional numerical dispersion (\textit{grid-locking}), while divergence regularization ($s_{\mathrm{div}}\mathbf{K}_{\mathrm{div}}$) shifts irrotational gradient modes out of the physical spectrum.
-  \item \textbf{Discontinuity and Corner Resolution without Smearing:} Strict material-based support partitioning prevents cross-material interpolation, while assigning a single tangential director ($\mathbf{t}_j = \boldsymbol{\tau}$) per interface node enforces exact $E_t$ continuity and leaves $E_n$ free to undergo the natural physical jump ($\varepsilon_1 E_{1n} = \varepsilon_2 E_{2n}$) without Gibbs oscillations---enabling $0.34\%$ accuracy even at singular four-material intersections with $9:1$ contrast.
-  \item \textbf{Broad Applicability to Anisotropic Media, Singularities, and PEC Boundaries:} Conformity in $H(\mathbf{curl})$ combined with divergence penalization and staggered tangential PEC directors yields spurious-free eigenvalues in waveguides with complex Hermitian gyrotropic tensors, overcoming field singularities at reentrant corners ($1.71\%$ error in the H-shaped waveguide) and modeling curved internal PEC inclusions in anisotropic media ($0.45\%$ dominant mode error).
+  \item \textbf{Polynomial Reproduction, Tangential Compatibility, and Normal Jumps:} In the irrotational bimaterial Galerkin Patch Test ($4:1$ contrast, with excitation integrated via $\mathbf{J}_{\mathrm{ex}}$ and the natural boundary contour, essential boundary conditions enforced only on $\partial\Omega$, and interior/interface nodes kept free), the method reproduces the selected irrotational piecewise-linear field to near machine precision ($1.08 \times 10^{-13}$ in $L_2(\mathbf{E})$, absolute curl error $6.85 \times 10^{-13}$, and $1.99 \times 10^{-13}$ across $450$ points independent of Gauss integration nodes). In the rotational Patch Test ($c_0 = 1.5$), deviations of $2.18\%$ ($L_2$) and $23.56\%$ (curl) quantify the non-conforming consistency error due to the absence of inter-stencil penalty fluxes, which also accounts for the suboptimal convergence rate observed in the five-level MMS (global rates of $0.84$ in $L_2$ and $0.39$ in $H_h(\mathbf{curl})$). Directional collocation over $\mathcal{P}^1$, combined with strict support partitioning and nodal tangential directors on $\Gamma_{\mathrm{int}}$ ($\mathbf{t}_k = \boldsymbol{\tau}$), ensures nodal tangential continuity and inter-nodal compatibility ($\llbracket E_t^h \rrbracket_{\mathrm{rms}} \le 4.74 \times 10^{-16}\text{ V/m}$ on planar faces with shared nodes), while leaving $E_n$ free to reproduce the constitutive jump $\hat{n}\cdot(\overline{\overline{\varepsilon}}_{r1}\mathbf{E}_1) = \hat{n}\cdot(\overline{\overline{\varepsilon}}_{r2}\mathbf{E}_2)$.
+  \item \textbf{Robustness on Irregular Clouds (Jitter up to 50\%) and High Dielectric Contrasts:} In the bimaterial cavity discretized with purely random interior directors ($\theta_i \sim \mathcal{U}(0, 2\pi)$) and $s_{\mathrm{div}} = 6.0$ across $10$ random seeds ($R_{\mathrm{div}} < 10\%$ filter), the 6-mode mean cutoff-wavenumber error remained stable between $2.15 \pm 1.06\%$ ($\eta = 0\%$), $2.09 \pm 1.17\%$ ($\eta = 25\%$), and $1.85 \pm 0.26\%$ ($\eta = 50\%$, maximum displacement $\pm 0.50\,\Delta x$), maintaining $\bar{R}_{\mathrm{div}} \in [1.98\%, 2.19\%]$ and $R_{\mathrm{div},\max} \le 9.72\%$. The spatial convergence study with random interior directors ($N \in \{169, 625, 2,401\}$, aligned grid, $3 \times 3$ quadrature, scaled penalty $s_{\mathrm{div}}(h) = \max(6.0,\, 6.0\,h_0/h)$) confirmed strictly monotonic decay on both regular and perturbed clouds, achieving sub-$1\%$ mean errors at $N = 2,401$---$0.80 \pm 0.06\%$ ($\eta = 0\%$, global rate $2.55$) and $0.90 \pm 0.06\%$ ($\eta = 25\%$ under $R_{\mathrm{div}} < 5\%$, rate $2.30$; $2.00 \pm 2.18\%$ raw under $R_{\mathrm{div}} < 10\%$)---cutting errors by roughly $2\times$ relative to fixed $s_{\mathrm{div}} = 6.0$ ($1.58\%$--$1.62\%$) and matching structured $\pm 45^\circ$ director accuracy on perturbed clouds ($0.96\%$). Consistently, in the dielectric contrast sweep up to $16:1$ on a fixed cloud ($10$ seeds), the $\eta = 25\%$ perturbation reduced the fundamental-mode error across all materials ($2.56\%$ to $2.11\%$, compared to $3.05\%$ to $2.53\%$ at $\eta = 0\%$), mitigating Cartesian directional dispersion without loss of spectral purity.
+  \item \textbf{Anisotropic Validation, Reentrant Corners, and Curved PEC Boundaries:} Generalizing the volumetric regularization to $\nabla_h\cdot(\overline{\overline{\varepsilon}}_r \mathbf{E}^h)$ reduced the mean eigenvalue error of the $\operatorname{diag}(1, 4)$ cavity from $20.51\%$ ($3$ rejected modes under $\nabla_h\cdot\mathbf{E}^h$) to $1.92\%$ ($0$ rejected modes). In complex gyrotropic benchmarks coupled to reentrant-corner singularities and curved PEC boundaries in a triply-connected domain ($\beta_1 = 2$ harmonic TEM modes at $\lambda = 0$), the method employs only $553$ to $1,223$ nodes against high-density reference FEM solutions ($427,492$ and $340,363$ edges), achieving $1.71\%$ on the dominant mode of the H-shaped waveguide ($553$ nodes) and $0.45\%$ on the lowest strictly positive TE cutoff mode of the waveguide with PEC cylinders ($559$ nodes). Under $\eta = 25\%$ and local refinement, the H-shaped waveguide (Approach~A, $\pm 45^\circ$ diversity + corner rings, $\mathrm{Tol}_{\mathrm{det}} = 10^{-5}$) converges monotonically from $0.99\%$ ($553$ nodes) to $0.62\%$ ($1,082$ nodes), matching uniform-refinement accuracy ($1,201$ nodes) with $\sim 10\%$ fewer nodes, whereas fully random unpenalized directors (Approach~B) exhibit stochastic oscillation ($1.90\% \to 1.20\% \to 2.09\%$) due to irrotational leakage at $s_{\mathrm{div}} = 0.0$; meanwhile, the circular PEC-cylinder waveguide ($\mathrm{Tol}_{\mathrm{det}} \propto h_{\mathrm{loc}}^4$) converges monotonically to $1.03 \pm 0.22\%$ ($\pm 45^\circ$ diversity) and $1.83 \pm 0.50\%$ (fully random directors). In these two singular/curved cases, $s_{\mathrm{div}} = 0.0$ was maintained to prevent corner/staircase locking, requiring modal matching against a reference---a limitation that motivates future distance-weighted regularization \cite{costabel2002}.
+  \item \textbf{Monotonic Decay, Spectral Purity, and Complexity in Quad-Junctions (9:1):} At the orthogonal intersection of four distinct dielectrics with no node at $(0,0)$, validated against dual scalar $H_z$ FEM ($0.052\%$ maximum difference $100\times 100$ vs.~$200\times 200$), the full regularized formulation ($s_{\mathrm{div}} = 6.5$) augmented with the consistent normal-flux jump term ($\llbracket \varepsilon_r E_n \rrbracket^2$) along the four semi-interfaces cleanly separates the $6$ physical modes ($R_{\mathrm{div}} \le 1.53\%$) from the rejected spurious mode ($R_{\mathrm{div}} = 87.01\%$) and sustains monotonic decay under refinement at $\eta = 25\%$ ($N = 624 \to 1,680$ nodes), reducing the global mean eigenvalue error to $1.37 \pm 0.15\%$ ($R_{\mathrm{div}} \le 1.11\%$) with orthogonal directors and to $2.50 \pm 0.44\%$ ($R_{\mathrm{div}} \le 1.90\%$) with fully random directors, while preserving $\mathcal{O}(N)$ CSR sparsity and storage ($0.346\text{ MB}$ to $1.055\text{ MB}$, $\sim 19$--$20$ nonzero entries per row) during assembly relative to the prototype $\mathcal{O}(N^2)/\mathcal{O}(N^3)$ dense eigensolver ($6.38\text{ MB}$ to $52.88\text{ MB}$).
 \end{enumerate}
 
-\begin{thebibliography}{9}
-\bibitem{harrington2001} R. F. Harrington, \textit{Time-Harmonic Electromagnetic Fields}. IEEE Press / Wiley-Interscience, 2001.
-\bibitem{collin1991} R. E. Collin, \textit{Field Theory of Guided Waves}. IEEE Press, 1991.
-\bibitem{jin2014} J. M. Jin, \textit{The Finite Element Method in Electromagnetics}. John Wiley \& Sons, 2014.
+As a future perspective for three-dimensional problems (3D VNMM), the strict support partition rule extends directly to 3D subvolumes $\Omega_m \subset \mathbb{R}^3$, assigning to each interface node two linearly independent unit tangential directors ($\boldsymbol{\tau}_1, \boldsymbol{\tau}_2$) spanning the local interface tangent plane to promote compatibility of $\hat{n} \times \mathbf{E}$ while leaving the normal component $E_n$ free to reproduce constitutive jumps, combined with Costabel--Dauge weighted regularization \cite{costabel2002} near 3D metallic edges and corners.
+
+\begin{thebibliography}{99}
+\bibitem{harrington2001} R. F. Harrington, \textit{Time-Harmonic Electromagnetic Fields}. New York, NY, USA: IEEE Press / Wiley-Interscience, 2001.
+\bibitem{collin1991} R. E. Collin, \textit{Field Theory of Guided Waves}. New York, NY, USA: IEEE Press, 1991.
+\bibitem{jin2014} J. M. Jin, \textit{The Finite Element Method in Electromagnetics}, 3rd ed. Hoboken, NJ, USA: John Wiley \& Sons, 2014.
+\bibitem{bossavit1998} A. Bossavit, \textit{Computational Electromagnetism: Variational Formulations, Complementarity, Edge Elements}. San Diego, CA, USA: Academic Press, 1998.
+\bibitem{boffi2010} D. Boffi, ``Finite element approximation of eigenvalue problems,'' \textit{Acta Numer.}, vol. 19, pp. 1--120, May 2010.
+\bibitem{nedelec1980} J.-C. N\'ed\'elec, ``Mixed finite elements in $\mathbb{R}^3$,'' \textit{Numer. Math.}, vol. 35, no. 3, pp. 315--341, 1980.
+\bibitem{nedelec1986} J.-C. N\'ed\'elec, ``A new family of mixed finite elements in $\mathbb{R}^3$,'' \textit{Numer. Math.}, vol. 50, no. 1, pp. 57--81, 1986.
+\bibitem{monk2003} P. Monk, \textit{Finite Element Methods for Maxwell's Equations}. Oxford, U.K.: Oxford University Press, 2003.
 \bibitem{belytschko1994} T. Belytschko, Y. Y. Lu, and L. Gu, ``Element-free Galerkin methods,'' \textit{Int. J. Numer. Methods Eng.}, vol. 37, no. 2, pp. 229--256, 1994.
+\bibitem{liu2005} G. R. Liu and Y. T. Gu, \textit{An Introduction to Meshfree Methods and Their Programming}. Dordrecht, The Netherlands: Springer, 2005.
+\bibitem{cingoski1998} V. \v{C}ingoski, N. Miyamoto, and H. Yamashita, ``Element-free Galerkin method for electromagnetic field computations,'' \textit{IEEE Trans. Magn.}, vol. 34, no. 5, pp. 3236--3239, Sep. 1998.
+\bibitem{atluri1998} S. N. Atluri and T. Zhu, ``A new Meshless Local Petrov-Galerkin (MLPG) approach in computational mechanics,'' \textit{Comput. Mech.}, vol. 22, no. 2, pp. 117--127, 1998.
+\bibitem{kaufmann2008} T. Kaufmann, C. Fumeaux, and R. Vahldieck, ``The meshless radial point interpolation method for time-domain electromagnetics,'' in \textit{Proc. IEEE MTT-S Int. Microw. Symp. Dig.}, Jun. 2008, pp. 61--64.
+\bibitem{yu2009} Y. Yu and Z. Chen, ``A 3D radial point interpolation method for meshless time-domain modeling,'' \textit{IEEE Trans. Microw. Theory Techn.}, vol. 57, no. 8, pp. 2015--2020, Aug. 2009.
+\bibitem{lima2017} N. Z. Lima and R. C. Mesquita, ``Edge meshless method applied to vector electromagnetic problems,'' \textit{IEEE Trans. Magn.}, vol. 53, no. 6, pp. 1--4, Jun. 2017.
+\bibitem{ortiz2021} L. A. G. Ortiz, R. C. Mesquita, and N. Z. Lima, ``Nodal meshless method with vectorial shape functions based on H(curl),'' \textit{IEEE Trans. Magn.}, vol. 57, no. 6, pp. 1--4, Jun. 2021.
 \bibitem{ortiz2023} L. A. Garcia Ortiz, \textit{M\'etodo Sem Malha Nodal Utilizando Fun\c{c}\~oes de Forma Vetoriais Baseadas em H(curl)}. Ph.D. Dissertation, Universidade Federal de Minas Gerais (UFMG), Belo Horizonte, Brazil, 2023.
-\bibitem{ortiz2021} L. A. G. Ortiz, R. C. Mesquita, and N. Z. Lima, ``Nodal meshless method with vectorial shape functions based on H(curl),'' \textit{IEEE Trans. Magn.}, vol. 57, no. 6, pp. 1--4, 2021.
+\bibitem{mesquita_eabe} R. C. Mesquita, E. J. Silva, B. M. F. Gon\c{c}alves, and L. A. G. Ortiz, ``A stabilized vector nodal meshless method for $H(\mathbf{curl})$ 2D electromagnetic problems on irregular point clouds,'' \textit{Eng. Anal. Bound. Elem.}, in final stage of publication, 2026.
+\bibitem{buffa2006} A. Buffa and I. Perugia, ``Discontinuous Galerkin approximation of the Maxwell eigenproblem,'' \textit{SIAM J. Numer. Anal.}, vol. 44, no. 5, pp. 2198--2226, 2006.
+\bibitem{costabel2000} M. Costabel and M. Dauge, ``Singularities of electromagnetic fields in polyhedral domains,'' \textit{Arch. Ration. Mech. Anal.}, vol. 151, no. 3, pp. 221--276, 2000.
+\bibitem{costabel2002} M. Costabel and M. Dauge, ``Weighted regularization of Maxwell equations in polyhedral domains. A rehabilitation of nodal finite elements,'' \textit{Numer. Math.}, vol. 93, no. 2, pp. 239--277, 2002.
 \bibitem{jiang2014} W. Jiang, N. Liu, Y. Tang, and Q. H. Liu, ``Mixed finite element method for 2D vector Maxwell's eigenvalue problem in anisotropic media,'' \textit{Prog. Electromagn. Res.}, vol. 148, pp. 159--170, 2014.
-\bibitem{lima2017} N. Z. Lima and R. C. Mesquita, ``Edge meshless method applied to vector electromagnetic problems,'' \textit{IEEE Trans. Magn.}, vol. 53, no. 6, pp. 1--4, 2017.
-\bibitem{mesquita_eabe} R. C. Mesquita, E. J. da Silva, B. M. F. Gon\c{c}alves, and L. A. G. Ortiz, ``A stabilized vector nodal meshless method for $H(\mathbf{curl})$ 2D electromagnetic problems on irregular point clouds,'' \textit{Eng. Anal. Bound. Elem.} (submitted), 2026.
 \end{thebibliography}
 
 \end{document}

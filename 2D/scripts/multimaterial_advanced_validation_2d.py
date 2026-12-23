@@ -67,6 +67,13 @@ def run_normal_jump_test(domain, Nx1=15, Nx2=15, Ny=15, num_eval_points=120):
         return np.array([Ex, Ey])
 
     nodes, vectors, mat_ids = generate_material_nodes(domain, Nx1=Nx1, Nx2=Nx2, Ny=Ny, jitter_frac=0.0)
+    rng = np.random.default_rng(42)
+    for k in range(len(nodes)):
+        x_k, y_k = nodes[k]
+        is_outer = (abs(x_k) < 1e-9 or abs(x_k - Lx) < 1e-9 or abs(y_k) < 1e-9 or abs(y_k - Ly) < 1e-9)
+        if mat_ids[k] != 0 and not is_outer:
+            th = rng.uniform(0.0, 2.0 * np.pi)
+            vectors[k] = np.array([np.cos(th), np.sin(th)])
 
     # Linha 1D de avaliação em y = Ly / 2 cruzando a interface
     x_eval = np.linspace(0.04 * Lx, 0.96 * Lx, num_eval_points)
@@ -297,14 +304,13 @@ def run_permittivity_contrast_sweep(eps_list=[2.25, 4.0, 9.8, 16.0]):
 # GERAÇÃO DA FIGURA 4 (PAINEL AVANÇADO)
 # ==============================================================================
 
-def plot_advanced_validation(res_jump, res_eps, output_path=None):
+def plot_advanced_validation(res_jump, res_eps=None, output_path=None):
     """
-    Gera um painel com 3 subgráficos demonstrando a robustez do método:
+    Gera um painel com 2 subgráficos demonstrando a captura nítida da interface:
     (a) Salto de Descontinuidade Normal Ex(x) em corte 1D.
     (b) Continuidade Tangencial Ey(x) em corte 1D.
-    (c) Frequência de Corte Fundamental vs Contraste Dielétrico (eps_r in [2.25, 16.0]).
     """
-    fig, axes = plt.subplots(1, 3, figsize=(18, 5.2))
+    fig, axes = plt.subplots(1, 2, figsize=(13.0, 4.8))
     
     # --------------------------------------------------------------------------
     # (a) Salto da componente normal Ex(x)
@@ -370,39 +376,11 @@ def plot_advanced_validation(res_jump, res_eps, output_path=None):
     ax2.grid(True, linestyle=":", alpha=0.6)
     ax2.legend(loc="upper right", fontsize=8.5)
 
-    # --------------------------------------------------------------------------
-    # (c) Varredura de Contraste de Permissividade
-    # --------------------------------------------------------------------------
-    ax3 = axes[2]
-    eps_vals = [r['eps_r2'] for r in res_eps]
-    kc_refs = [r['mode1_kc_ref'] for r in res_eps]
-    kc_nums = [r['mode1_kc_num'] for r in res_eps]
-    errs_p1 = [r['mode1_err_pct'] for r in res_eps]
-
-    ax3.plot(eps_vals, kc_refs, 'k-d', linewidth=2.0, markersize=8, label="Exact (Fundamental Mode $TE_{01}$)")
-    ax3.plot(eps_vals, kc_nums, 'b--s', linewidth=1.8, markersize=7, label="2D VNMM (Fundamental Mode $TE_{01}$)")
-
-    # Eixo secundário para o erro percentual
-    ax3_twin = ax3.twinx()
-    ax3_twin.bar(eps_vals, errs_p1, width=0.8, color="#D32F2F", alpha=0.35, label="Relative $k_c$ Error (%)")
-    ax3_twin.set_ylabel("Mode 1 Relative Error (%)", color="#B71C1C", fontsize=10)
-    ax3_twin.set_ylim(0, 3.5)
-    ax3_twin.tick_params(axis='y', labelcolor="#B71C1C")
-
-    ax3.set_title("(c) Dielectric Contrast Sensitivity $\\varepsilon_{r2} / \\varepsilon_{r1}$\nFundamental Mode Error $< 1.1\\%$ up to $\\varepsilon_{r2}=16.0$", fontsize=11, fontweight="bold")
-    ax3.set_xlabel("Relative Permittivity $\\varepsilon_{r2}$ (Teflon, Standard, Alumina, Ceramic)", fontsize=10)
-    ax3.set_ylabel("Cutoff Wavenumber $k_c$ (rad/m)", fontsize=10)
-    ax3.set_xticks(eps_vals)
-    ax3.set_xticklabels([f"$\\varepsilon_r={v}$" for v in eps_vals])
-    ax3.grid(True, linestyle=":", alpha=0.6)
-    ax3.legend(loc="upper right", fontsize=8.5)
-
     plt.tight_layout()
 
     if output_path:
         plt.savefig(output_path, dpi=300, bbox_inches="tight")
-        print(f"Gráfico de validações avançadas salvo com sucesso em: {output_path}")
-        print(f"Gráfico de validações avançadas salvo com sucesso em: {output_path}")
+        print(f"Gráfico de descontinuidade na interface salvo com sucesso em: {output_path}")
 
 
 # ==============================================================================
@@ -422,25 +400,13 @@ def main():
     print(f"Erro Máximo em Ex (normal descontínuo)  : {res_jump['err_Ex_max']:.4f} V/m")
     print("Status: Salto de 4:1 capturado nitidamente sem oscilações de Gibbs!")
 
-    # 2. Estudo de Robustez a Jitter Nodal
-    print("\n--- 2. Estudo de Robustez sob Perturbação Estocástica Nodal (Jitter) ---")
-    res_jitter, ref_kc = run_jitter_study(jitter_list=[0.0, 0.10, 0.20])
-    for r in res_jitter:
-        print(f"Jitter {int(r['jitter']*100):2d}%: Erro Médio em kc = {r['mean_err']:5.2f}% | Erro Máximo = {r['max_err']:5.2f}%")
-
-    # 3. Varredura de Contraste Dielétrico
-    print("\n--- 3. Varredura de Contraste Dielétrico (eps_r2 in [2.25, 4.0, 9.8, 16.0]) ---")
-    res_eps = run_permittivity_contrast_sweep(eps_list=[2.25, 4.0, 9.8, 16.0])
-    for r in res_eps:
-        print(f"eps_r2 = {r['eps_r2']:5.2f}: Modo 1 kc = {r['mode1_kc_num']:.4f} (ref: {r['mode1_kc_ref']:.4f}, erro: {r['mode1_err_pct']:.2f}%) | Erro Médio = {r['mean_err_pct']:.2f}%")
-
-    # 4. Gerar Figura
+    # 2. Gerar Figura (1D Normal Jump + Tangential Continuity)
     fig_dir = ROOT_DIR / "paper" / "VNMM2D-Multimateriais" / "figures"
     fig_dir.mkdir(parents=True, exist_ok=True)
     plot_file = fig_dir / "VNMM_Interface_Jump_and_Robustness.png"
-    print(f"\nGerando painel gráfico de interface e contraste...")
-    plot_advanced_validation(res_jump, res_eps, output_path=str(plot_file))
-    print("Validações avançadas concluídas com sucesso!")
+    print(f"\nGerando painel gráfico de descontinuidade na interface...")
+    plot_advanced_validation(res_jump, None, output_path=str(plot_file))
+    print("Validação de salto normal concluída com sucesso!")
 
 
 if __name__ == "__main__":

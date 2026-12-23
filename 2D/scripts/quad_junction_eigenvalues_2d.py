@@ -353,10 +353,10 @@ def plot_quad_junction_geometry(res, eps_map):
 
     # Regiões coloridas dos 4 quadrantes
     quads = [
-        ((-1.0, 0.0), 1.0, 1.0, "#E3F2FD", f"Q1: eps_r = {eps_map[1]:.1f}"),
-        (( 0.0, 0.0), 1.0, 1.0, "#FFF3E0", f"Q2: eps_r = {eps_map[2]:.1f}"),
-        ((-1.0,-1.0), 1.0, 1.0, "#E8F5E9", f"Q3: eps_r = {eps_map[3]:.1f}"),
-        (( 0.0,-1.0), 1.0, 1.0, "#FCE4EC", f"Q4: eps_r = {eps_map[4]:.1f}"),
+        ((-1.0, 0.0), 1.0, 1.0, "#E3F2FD", rf"$Q_1:\;\varepsilon_{{r1}} = {eps_map[1]:.1f}$"),
+        (( 0.0, 0.0), 1.0, 1.0, "#FFF3E0", rf"$Q_2:\;\varepsilon_{{r2}} = {eps_map[2]:.1f}$"),
+        ((-1.0,-1.0), 1.0, 1.0, "#E8F5E9", rf"$Q_3:\;\varepsilon_{{r3}} = {eps_map[3]:.1f}$"),
+        (( 0.0,-1.0), 1.0, 1.0, "#FCE4EC", rf"$Q_4:\;\varepsilon_{{r4}} = {eps_map[4]:.1f}$"),
     ]
     for (x0, y0), w, h, color, label in quads:
         rect = patches.Rectangle((x0, y0), w, h, facecolor=color, edgecolor="none", alpha=0.75)
