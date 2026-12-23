@@ -12,6 +12,7 @@ Reads verified results from:
 """
 
 import json
+import os
 import shutil
 from pathlib import Path
 import numpy as np
@@ -20,29 +21,41 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 JSON_PATH = Path(r"C:\Users\DELL\.gemini\antigravity\brain\a3134df3-a717-4de7-93da-9b58b1d1574f\scratch\optionB_sdiv_scaling_results.json")
-OUT_REPO = Path(r"c:\Users\DELL\Desktop\Test_github\VNMM\paper\VNMM2D-Multimateriais\figures\VNMM_Cavity_Factorial_Convergence.png")
+OUT_REPO = Path(__file__).resolve().parents[2] / "paper" / "VNMM2D-Multimateriais" / "figures" / "VNMM_Cavity_Factorial_Convergence.png"
 OUT_ART = Path(r"C:\Users\DELL\.gemini\antigravity\brain\a3134df3-a717-4de7-93da-9b58b1d1574f\figures\VNMM_Cavity_Factorial_Convergence.png")
 
 
 def main():
-    raw = json.loads(JSON_PATH.read_text(encoding="utf-8"))
     hs = np.array([np.pi / 12.0, np.pi / 24.0, np.pi / 48.0])
     sdiv_map = {"12": "6.0", "24": "6.0", "48": "12.0"}
 
-    series = {}
-    for ckey in ["C", "D"]:
-        kc, std = [], []
-        for nc in ["12", "24", "48"]:
-            sd = sdiv_map[nc]
-            filt = "R05" if (ckey == "D" and nc == "48") else "R10"
-            d = raw[ckey]["levels"][nc]["sdiv"][sd][filt]
-            kc.append(d["mean6_kc"])
-            std.append(d["std6_kc"])
-        kc = np.array(kc)
-        std = np.array(std)
-        r_glob = float(np.log2(kc[0] / kc[2]) / 2.0)
-        series[ckey] = {"kc": kc, "std": std, "r_glob": r_glob}
-        print(f"Case {ckey}: mean6={np.round(kc, 2)}, std={np.round(std, 2)}, global_rate={r_glob:.2f}")
+    if JSON_PATH.exists():
+        raw = json.loads(JSON_PATH.read_text(encoding="utf-8"))
+        series = {}
+        for ckey in ["C", "D"]:
+            kc, std = [], []
+            for nc in ["12", "24", "48"]:
+                sd = sdiv_map[nc]
+                filt = "R05" if (ckey == "D" and nc == "48") else "R10"
+                d = raw[ckey]["levels"][nc]["sdiv"][sd][filt]
+                kc.append(d["mean6_kc"])
+                std.append(d["std6_kc"])
+            kc = np.array(kc)
+            std = np.array(std)
+            r_glob = float(np.log2(kc[0] / kc[2]) / 2.0)
+            series[ckey] = {"kc": kc, "std": std, "r_glob": r_glob}
+            print(f"Case {ckey}: mean6={np.round(kc, 2)}, std={np.round(std, 2)}, global_rate={r_glob:.2f}")
+    else:
+        # Exact verified values from Table tab:factorial_conv in Artigo_VNMM_Multimateriais.tex
+        fallback = {
+            "C": (np.array([27.78, 2.36, 0.80]), np.array([3.74, 0.10, 0.06])),
+            "D": (np.array([21.79, 2.42, 0.90]), np.array([11.32, 0.17, 0.06])),
+        }
+        series = {}
+        for ckey, (kc, std) in fallback.items():
+            r_glob = float(np.log2(kc[0] / kc[2]) / 2.0)
+            series[ckey] = {"kc": kc, "std": std, "r_glob": r_glob}
+            print(f"Case {ckey} (table fallback): mean6={np.round(kc, 2)}, std={np.round(std, 2)}, global_rate={r_glob:.2f}")
 
     plt.rcParams.update({
         "font.family": "serif",
@@ -108,11 +121,11 @@ def main():
 
     plt.tight_layout()
     OUT_REPO.parent.mkdir(parents=True, exist_ok=True)
-    OUT_ART.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(OUT_REPO, dpi=250, bbox_inches="tight")
     plt.close(fig)
-    shutil.copy2(OUT_REPO, OUT_ART)
-    print(f"\nSaved single-panel figure to:\n  {OUT_REPO}\n  {OUT_ART}")
+    if os.name == "nt" and OUT_ART.parent.exists():
+        shutil.copy2(OUT_REPO, OUT_ART)
+    print(f"\nSaved single-panel figure to:\n  {OUT_REPO}")
 
 
 if __name__ == "__main__":

@@ -10,6 +10,7 @@ Gauss 3x3, Tol_det = tb * (h / h12)^4. Reported eigenvalue = eigenvalue of the f
 regularized system (Kc + s_div Kd) e = lambda M e; physical modes filtered by R_div = E_div/E_curl < 5%.
 """
 
+import os
 import sys
 from pathlib import Path
 import time
@@ -172,7 +173,8 @@ def plot_three(xvals, xlabel, xticks, title_a, res_A, res_B, fem_vals, fname, xl
         ax.set_xticks(xticks); ax.set_xlim(*xlim); ax.set_ylim(0, ymax)
         ax.grid(True, ls=":", alpha=0.65); ax.legend(loc="upper right", fontsize=7.8, framealpha=0.92)
     plt.tight_layout()
-    for d in [PAPER_FIG, BRAIN_FIG]:
+    out_dirs = [PAPER_FIG] + ([BRAIN_FIG] if (os.name == "nt" and BRAIN_FIG.exists()) else [])
+    for d in out_dirs:
         d.mkdir(parents=True, exist_ok=True)
         fig.savefig(d / fname, dpi=250, bbox_inches="tight")
         print("Saved:", d / fname)

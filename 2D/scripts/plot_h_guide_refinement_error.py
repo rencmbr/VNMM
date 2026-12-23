@@ -5,6 +5,7 @@ Publication-grade single-panel convergence plot for Section 5.2:
   against Uniform Refinement (+-45 deg).
 """
 
+import os
 import shutil
 from pathlib import Path
 import numpy as np
@@ -12,7 +13,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-OUT_REPO = Path(r"c:\Users\DELL\Desktop\Test_github\VNMM\paper\VNMM2D-Multimateriais\figures\VNMM_H_Guide_Refinement_Error.png")
+OUT_REPO = Path(__file__).resolve().parents[2] / "paper" / "VNMM2D-Multimateriais" / "figures" / "VNMM_H_Guide_Refinement_Error.png"
 OUT_ART = Path(r"C:\Users\DELL\.gemini\antigravity\brain\a3134df3-a717-4de7-93da-9b58b1d1574f\figures\VNMM_H_Guide_Refinement_Error.png")
 
 
@@ -86,11 +87,11 @@ def main():
 
     plt.tight_layout()
     OUT_REPO.parent.mkdir(parents=True, exist_ok=True)
-    OUT_ART.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(OUT_REPO, dpi=250, bbox_inches="tight")
     plt.close(fig)
-    shutil.copy2(OUT_REPO, OUT_ART)
-    print(f"Saved figure to:\n  {OUT_REPO}\n  {OUT_ART}")
+    if os.name == "nt" and OUT_ART.parent.exists():
+        shutil.copy2(OUT_REPO, OUT_ART)
+    print(f"Saved figure to:\n  {OUT_REPO}")
 
 
 if __name__ == "__main__":
