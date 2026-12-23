@@ -159,19 +159,22 @@ Table~\ref{tab:node_gen_comparison} summarizes the computational and geometric t
     \centering
     \caption{Comparative assessment of spatial node-generation families for meshless PDE discretizations and their suitability for the Vector Nodal Meshless Method (VNMM). Here $I$ denotes the iteration count of iterative schemes.}
     \label{tab:node_gen_comparison}
+    \footnotesize
+    \setlength{\tabcolsep}{3pt}
+    \renewcommand{\arraystretch}{1.2}
     \resizebox{\textwidth}{!}{%
     \begin{tabular}{lccccccc}
         \toprule
-        \textbf{Method Family} & \textbf{Complexity} & \textbf{Uniformity ($\rho_X$)} & \textbf{Variable $h(\mathbf{x})$} & \textbf{Boundary / $\Gamma_{\mathrm{int}}$} & \textbf{Purely Meshless} & \textbf{2D $\to$ 3D} & \textbf{VNMM Suitability} \\
+        \textbf{Method Family} & \textbf{Complexity} & \shortstack{\textbf{Uniformity}\\\textbf{($\rho_X$)}} & \shortstack{\textbf{Variable}\\\textbf{$h(\mathbf{x})$}} & \shortstack{\textbf{Boundary /}\\\textbf{$\Gamma_{\mathrm{int}}$}} & \shortstack{\textbf{Purely}\\\textbf{Meshless}} & \textbf{2D $\to$ 3D} & \shortstack{\textbf{VNMM}\\\textbf{Suitability}} \\
         \midrule
-        Structured / Hexagonal & $\mathcal{O}(N)$ & Optimal (Hex) & Poor & Poor (curved) & Yes & High & Baseline only \\
-        Halton / Sobol (QMC) & $\mathcal{O}(N)$ & Fair / Poor & Moderate & Poor & Yes & Very High & Low (close pairs) \\
-        Variable-Density PDS~\cite{shankar2018robust,slak2019generation} & $\mathcal{O}(N\log N)$ & Very Good (blue-noise) & Excellent & Excellent (seeded) & Yes & Identical & High (purely meshless) \\
-        Advancing Front~\cite{fornberg2015fast,vandersande2021fast} & $\mathcal{O}(N\log N)$ & Very Good & Excellent & Good (holes challenging) & Yes & Moderate & High \\
-        CVT / Lloyd~\cite{lloyd1982least,du1999centroidal} & $\mathcal{O}(I\,N\log N)$ & Optimal (reference) & Excellent & Good (clipped) & No (Voronoi) & Expensive & High (2D benchmark) \\
-        Local Repulsion ($k$-d tree)~\cite{slak2019generation} & $\mathcal{O}(I\,N\log N)$ & Very Good (polish) & Very Good & Very Good (fixed) & Yes & Identical & High (post-smoother) \\
-        DistMesh (SDF + springs)~\cite{persson2004simple} & $\mathcal{O}(I\,N\log N)$ & Very Good & Very Good & Excellent (SDF) & No (Delaunay) & Moderate & High (2D SDFs) \\
-        Gmsh Node Extraction~\cite{geuzaine2009gmsh} & $\mathcal{O}(N\log N)$ & Very Good & Excellent & Excellent (CAD) & No (mesh) & High & Practical CAD baseline \\
+        \shortstack[l]{Structured /\\Hexagonal} & $\mathcal{O}(N)$ & \shortstack{Optimal\\(Hex)} & Poor & \shortstack{Poor\\(curved)} & Yes & High & \shortstack{Baseline\\only} \\
+        \shortstack[l]{Halton / Sobol\\(QMC)} & $\mathcal{O}(N)$ & \shortstack{Fair /\\Poor} & Moderate & Poor & Yes & \shortstack{Very\\High} & \shortstack{Low (close\\pairs)} \\
+        \shortstack[l]{Variable-Density\\PDS~\cite{shankar2018robust,slak2019generation}} & $\mathcal{O}(N\log N)$ & \shortstack{Very Good\\(blue-noise)} & Excellent & \shortstack{Excellent\\(seeded)} & Yes & Identical & \shortstack{High (purely\\meshless)} \\
+        \shortstack[l]{Advancing Front\\\cite{fornberg2015fast,vandersande2021fast}} & $\mathcal{O}(N\log N)$ & Very Good & Excellent & \shortstack{Good (holes\\challenging)} & Yes & Moderate & High \\
+        \shortstack[l]{CVT / Lloyd\\\cite{lloyd1982least,du1999centroidal}} & $\mathcal{O}(I\,N\log N)$ & \shortstack{Optimal\\(reference)} & Excellent & \shortstack{Good\\(clipped)} & \shortstack{No\\(Voronoi)} & Expensive & \shortstack{High (2D\\benchmark)} \\
+        \shortstack[l]{Local Repulsion\\($k$-d tree)~\cite{slak2019generation}} & $\mathcal{O}(I\,N\log N)$ & \shortstack{Very Good\\(polish)} & Very Good & \shortstack{Very Good\\(fixed)} & Yes & Identical & \shortstack{High (post-\\smoother)} \\
+        \shortstack[l]{DistMesh (SDF\\+ springs)~\cite{persson2004simple}} & $\mathcal{O}(I\,N\log N)$ & Very Good & Very Good & \shortstack{Excellent\\(SDF)} & \shortstack{No\\(Delaunay)} & Moderate & \shortstack{High (2D\\SDFs)} \\
+        \shortstack[l]{Gmsh Node\\Extraction~\cite{geuzaine2009gmsh}} & $\mathcal{O}(N\log N)$ & Very Good & Excellent & \shortstack{Excellent\\(CAD)} & \shortstack{No\\(mesh)} & High & \shortstack{Practical\\CAD baseline} \\
         \bottomrule
     \end{tabular}}
 \end{table}
@@ -182,8 +185,11 @@ Table~\ref{tab:node_gen_comparison} shows that no single family dominates all cr
     \centering
     \caption{Freely available open-source libraries and reference codes for meshless node-cloud generation.}
     \label{tab:open_source_tools}
+    \footnotesize
+    \setlength{\tabcolsep}{3pt}
+    \renewcommand{\arraystretch}{1.15}
     \resizebox{\textwidth}{!}{%
-    \begin{tabular}{llll>{\raggedright\arraybackslash}p{6.5cm}}
+    \begin{tabular}{>{\raggedright\arraybackslash}p{2.55cm} >{\raggedright\arraybackslash}p{1.35cm} >{\raggedright\arraybackslash}p{1.05cm} >{\raggedright\arraybackslash}p{2.85cm} >{\raggedright\arraybackslash}p{4.10cm}}
         \toprule
         \textbf{Library / Repository} & \textbf{Language} & \textbf{License} & \textbf{Core Algorithms} & \textbf{Relevance to VNMM Prototyping} \\
         \midrule
