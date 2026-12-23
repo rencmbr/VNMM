@@ -16,7 +16,6 @@
 \definecolor{eabeRed}{RGB}{165,30,34}
 \definecolor{eabeAmber}{RGB}{165,98,10}
 \definecolor{eabeTeal}{RGB}{14,105,86}
-\definecolor{boxBg}{RGB}{246,248,251}
 
 \hypersetup{
     colorlinks=true,
@@ -29,8 +28,8 @@
 
 \pagestyle{fancy}
 \fancyhf{}
-\lhead{\footnotesize\color{gray} Parecer T\'ecnico de Revis\~ao (Padr\~ao EABE / Elsevier)}
-\rhead{\footnotesize\color{gray} Manuscrito: \texttt{stable-vnmm3d.tex}}
+\lhead{\footnotesize\color{gray} Pend\^encias de Revis\~ao (Padr\~ao EABE / Elsevier)}
+\rhead{\footnotesize\color{gray} Manuscrito reorganizado: \texttt{stable-vnmm3d.tex} (30 p\'ags.)}
 \cfoot{\footnotesize\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
 
@@ -41,125 +40,76 @@
 \begin{document}
 
 \begin{center}
-    {\Large\bfseries\color{eabeNavy} Relat\'orio de Revis\~ao por Pares (Padr\~ao EABE)}\\[0.4em]
-    {\normalsize \emph{Engineering Analysis with Boundary Elements} (Elsevier)}\\[0.6em]
+    {\Large\bfseries\color{eabeNavy} Parecer Atualizado --- Itens Pendentes de Revis\~ao e Decis\~ao}\\[0.35em]
+    {\normalsize \emph{Engineering Analysis with Boundary Elements} (Elsevier) --- Vers\~ao p\'os-reestrutura\c{c}\~ao 3D}\\[0.5em]
     \rule{\textwidth}{1pt}
 \end{center}
 
 \noindent
-\textbf{Manuscrito Avaliado:} \emph{A Stabilized Vector Nodal Meshless Method for $H(\mathbf{curl})$ 3D Electromagnetic Problems on Irregular Point Clouds} (\texttt{stable-vnmm3d.tex}, 34 p\'aginas, 14 tabelas, 9 figuras)\\
-\textbf{Autores:} B\'arbara M. F. Gon\c{c}alves, Renato C. Mesquita, Elson J. da Silva, Luilly A. G. Ortiz\\
-\textbf{Data da Revis\~ao:} 15 de dezembro de 2026\\
-\textbf{Recomenda\c{c}\~ao Editorial (Simulada):} \textcolor{eabeRed}{\textbf{Major Revision}} (elevado m\'erito t\'ecnico-cient\'ifico, mas com inconsist\^encias num\'ericas, matem\'aticas e editoriais que devem ser sanadas antes da submiss\~ao).
+\textbf{Manuscrito Avaliado:} \texttt{stable-vnmm3d.tex} (30 p\'aginas, 14 tabelas, 9 figuras, foco reorganizado na transi\c{c}\~ao 2D$\to$3D)\\
+\textbf{Data da Atualiza\c{c}\~ao:} 22 de dezembro de 2026\\
+\textbf{Escopo deste documento:} Este parecer ret\'em \textbf{exclusivamente} os pontos que ainda exigem corre\c{c}\~ao num\'erica, ajuste de figura/c\'odigo, adequa\c{c}\~ao editorial ou decis\~ao dos autores. Os problemas estruturais e matem\'aticos j\'a sanados na reestrutura\c{c}\~ao (identifica\c{c}\~ao do modo $\text{TE}_{111}^{(y)}$, forma volum\'etrica do Patch Test, declara\c{c}\~ao de n\~ao conformidade $V_0^h \not\subset H_0(\mathbf{curl};\Omega)$, sincroniza\c{c}\~ao Tabela~3/Fig.~5, justificativa de $s_{\text{div}}=2{,}0$ em $\Omega_{\text{rect}}$, blocos CRediT/Competing Interest/Acknowledgements e explica\c{c}\~ao dos 5 vs.\ 11 modos e de $h_{\text{DoF}}$ no Edge FEM) foram removidos desta lista.
 
-\section{Avalia\c{c}\~ao Geral e Pontos Fortes}
+\section{Pend\^encias Cr\'iticas (\emph{Major Items})}
 
-O manuscrito apresenta uma extens\~ao tridimensional relevante e tecnicamente ambiciosa do \emph{Vector Nodal Meshless Method} (VNMM) para problemas de contorno e autovalor em $H(\mathbf{curl};\Omega)$ sobre nuvens de pontos n\~ao estruturadas. A motiva\c{c}\~ao \'e clara e o trabalho se encaixa perfeitamente no escopo da \emph{Engineering Analysis with Boundary Elements} (EABE).
-
-\textbf{Principais pontos fortes:}
-\begin{itemize}[leftmargin=1.5em, itemsep=2pt]
-    \item \textbf{Base te\'orica bem estruturada:} a prova construtiva do Teorema~1 (equival\^encia local dual entre o VNMM 3D $\mathcal{L}^1$ e as 1-formas de Whitney tetra\'edricas) e a decomposi\c{c}\~ao irredut\'ivel do tensor Jacobiano $\mathbf{J} \in \mathbb{R}^{3\times 3}$ ($3+1+5=9$) explicam de forma elegante por que a base cl\'assica de 6 n\'os estagna em $\mathcal{O}(1)$ no rotacional 3D.
-    \item \textbf{Contribui\c{c}\~oes algor\'itmicas pr\'oprias do 3D:} a elimina\c{c}\~ao do colapso de determinante $\mathcal{O}(h^9)$, o seletor QR pivotado ponderado pela dist\^ancia (com filtro ortogonal de Gram--Schmidt) e o deslocamento espectral via penalidade div-curl com Integra\c{c}\~ao Seletiva Reduzida (SRI) s\~ao contribui\c{c}\~oes genuinamente relevantes frente ao artigo 2D companheiro.
-    \item \textbf{Campanha abrangente de verifica\c{c}\~ao:} a inclus\~ao do \emph{Patch Test} 3D de 8 modos, MMS 3D, compara\c{c}\~ao com Edge FEM 3D em DoFs equiparados, perturba\c{c}\~oes severas (25\% + diretores aleat\'orios em $S^2$) e compara\c{c}\~ao entre estrat\'egias de quadratura (\texttt{cell\_center} vs.\ \texttt{gauss\_point} $2^3$ e $3^3$) fortalece muito o texto.
-\end{itemize}
-
-Apesar dessas qualidades, uma inspe\c{c}\~ao minuciosa do texto, das equa\c{c}\~oes, das figuras e da coer\^encia com o c\'odigo-fonte revelou \textbf{inconsist\^encias cr\'iticas} que muito provavelmente seriam apontadas por revisores da EABE. Elas est\~ao detalhadas abaixo por ordem de severidade.
-
-\section{Coment\'arios Maiores (\emph{Major Comments})}
-
-\subsection{\badgeMajor\; M1 --- Discrep\^ancia cr\'itica na cavidade retangular (Tabela 12 vs.\ Figura 8a vs.\ alega\c{c}\~ao de 1 DoF/n\'o)}
+\subsection{\badgeMajor\; M1 --- Cavidade retangular: discrep\^ancia entre Tabela 12, Figura 8(a) e alega\c{c}\~ao de 1 DoF/n\'o (Se\c{c}\~ao 5.3.2)}
 \begin{itemize}[leftmargin=1.5em, itemsep=3pt]
-    \item \textbf{Problema detectado:} A legenda da \textbf{Tabela 12} (\texttt{tab:rect\_cavity\_convergence\_3d}) afirma que a cavidade retangular ($1{,}00 \times 0{,}50 \times 0{,}75\text{ cm}^3$) utiliza \emph{``Pure VNMM 3D ($\mathcal{P}^1$, 1 DoF/node)''}. Contudo, os n\'umeros de DoFs reportados na tabela para $N \in \{5, 7, 9, 11\}$ s\~ao $81, 375, 1{,}029, 2{,}187$ --- que correspondem exatamente a $3(N-2)^3$, ou seja, \textbf{3 DoFs por n\'o interno} (\texttt{interior\_type="triad"}), e \textbf{n\~ao} 1 DoF/n\'o ($(N-2)^3 = 27, 125, 343, 729$)!
-    \item \textbf{Segunda diverg\^encia:} Na \textbf{Figura 8(a)}, a curva vermelha tracejada da mesma cavidade retangular plota valores completamente diferentes tanto em DoFs ($\approx 135, 525, 1{,}320, 2{,}680$) quanto em erro ($\approx 13{,}5\% \to 2{,}0\%$, contra $6{,}36\% \to 0{,}45\%$ na Tabela~12). No script \texttt{generate\_vnmm3d\_paper\_benchmarks\_and\_figures.py} (linha~1405), \texttt{solve\_cavity\_eigenvalues\_3d} \'e chamado sem especificar \texttt{interior\_type}, herdando o padr\~ao \texttt{"triad"} (3 DoFs/n\'o) de \texttt{eigen\_solver\_cavity\_3d.py} (linha~150).
-    \item \textbf{A\c{c}\~ao recomendada:} Reexecutar o benchmark da cavidade retangular estritamente com \textbf{1 DoF/n\'o} (\texttt{interior\_type="cartesian"}), sincronizando a Tabela~12, a Figura~8(a), o Abstract, o item~3 da Se\c{c}\~ao~5.6 e a Conclus\~ao~3 (ou, se a inten\c{c}\~ao for comparar 3-DoF \emph{triad} com 1-DoF/n\'o, declarar isso explicitamente sem rotular como ``1 DoF/node'').
+    \item \textbf{Inconsist\^encia 1 (3 DoFs/n\'o vs.\ 1 DoF/n\'o):} Na \textbf{Tabela 12} (\texttt{tab:rect\_cavity\_convergence\_3d}), os DoFs reportados para $N \in \{5, 7, 9, 11\}$ s\~ao $81, 375, 1{,}029, 2{,}187 = 3(N-2)^3$, correspondendo a \textbf{3 DoFs por n\'o interno} (\texttt{interior\_type="triad"} em \texttt{eigen\_solver\_cavity\_3d.py}, linha~150), em desacordo com a premissa de ``1 DoF/node'' mantida no restante do artigo.
+    \item \textbf{Inconsist\^encia 2 (Tabela 12 vs.\ Figura 8a):} A curva vermelha tracejada da \textbf{Figura 8(a)} plota outra s\'erie de pontos ($\approx 135, 525, 1{,}320, 2{,}680$ DoFs; erros $\approx 13{,}5\% \to 2{,}0\%$) que n\~ao coincide com a Tabela~12 ($81 \to 2{,}187$ DoFs; erros $6{,}36\% \to 0{,}45\%$).
+    \item \textbf{O que precisa ser feito:} Decidir (ver \textbf{Q1}) e reexecutar o benchmark da cavidade retangular com um \'unico protocolo (preferencialmente 1 DoF/n\'o, \texttt{interior\_type="cartesian"}), sincronizando Tabela~12, Figura~8(a), Abstract, Se\c{c}\~ao~5.3.2 e Conclus\~ao~3.
 \end{itemize}
 
-\subsection{\badgeMajor\; M2 --- Dessincroniza\c{c}\~ao num\'erica entre Figuras e Tabelas (Se\c{c}\~oes 5.2 e 5.5)}
+\subsection{\badgeMajor\; M2 --- Dessincroniza\c{c}\~ao entre Figura 7 e Tabelas 9--10 (Se\c{c}\~ao 5.3.1)}
 \begin{itemize}[leftmargin=1.5em, itemsep=3pt]
-    \item \textbf{Figura 7 vs.\ Tabela 7 e Tabela 8 (Se\c{c}\~ao 5.5):}
-    \begin{itemize}[leftmargin=1.2em, itemsep=1pt]
-        \item Em $s_{\text{div}} = 0$, a Fig.~7(a) exibe autovalores esp\'urios $0{,}115, 0{,}343, 0{,}344, \dots, 1{,}667$, enquanto a Tabela~7 lista $0{,}119, 0{,}119, 0{,}123, \dots, 0{,}256$, e a legenda da Fig.~7 menciona $0{,}12$.
-        \item Em $s_{\text{div}} = 6{,}0$, a Fig.~7(b) exibe erros de $k_c$ de $1{,}8\%, 2{,}3\%, 2{,}3\%, 2{,}1\%, 2{,}1\%, 6{,}7\%, \dots, 10{,}3\%$ (m\'edia $5{,}41\%$), enquanto a Tabela~7 lista $1{,}35\%, 1{,}35\%, 3{,}82\%, 4{,}38\%, 4{,}38\%, 6{,}01\%, \dots, 8{,}83\%$ (cuja m\'edia \'e $5{,}27\%$, e n\~ao $5{,}41\%$).
-        \item Na caixa de texto da Fig.~7(b), l\^e-se $\lambda_{\text{spur}} \approx 3{,}0 s_{\text{div}} = 18{,}0$, enquanto o texto e a legenda reportam o valor num\'erico $\lambda_{\text{spur}} = 16{,}62$ (Tabela~8).
-    \end{itemize}
-    \item \textbf{Figura 5 vs.\ Tabela 3 e legenda (Se\c{c}\~ao 5.2):} Ap\'os a atualiza\c{c}\~ao do filtro de Gram--Schmidt e a regera\c{c}\~ao da Fig.~5, a figura exibe inclina\c{c}\~oes $p = 1{,}09$ ($\mathcal{L}^1$ campo), $p = 2{,}26$ ($\mathcal{P}^1$ campo), $p = -0{,}03$ ($\mathcal{L}^1$ rotacional) e $p = 1{,}05$ ($\mathcal{P}^1$ rotacional), enquanto a Tabela~3, a legenda da Fig.~5 e a Conclus\~ao~1 ainda trazem os valores anteriores ($1{,}07$, $2{,}34$, $-0{,}04$, $1{,}06$ e $E_{\mathcal{P}^1} = 2{,}457\times 10^{-1}$ em vez de $2{,}216\times 10^{-1}$ para $N=8$).
-    \item \textbf{A\c{c}\~ao recomendada:} Garantir uma \'unica fonte de verdade (execu\c{c}\~ao reproduz\'ivel que exporta simultaneamente figuras e tabelas) para que 100\% dos n\'umeros em Figuras, Tabelas, legendas e texto coincidam.
+    \item Em $s_{\text{div}} = 0$, a \textbf{Figura 7(a)} mostra autovalores esp\'urios $0{,}115, 0{,}343, 0{,}344, \dots, 1{,}667$, enquanto a \textbf{Tabela 9} (\texttt{tab:cavity\_11modes\_3d}) lista $0{,}119, 0{,}119, 0{,}123, \dots, 0{,}256$.
+    \item Em $s_{\text{div}} = 6{,}0$, a \textbf{Figura 7(b)} exibe erros em $k_c$ de $1{,}8\%, 2{,}3\%, 2{,}3\%, 2{,}1\%, 2{,}1\%, 6{,}7\%, \dots, 10{,}3\%$ (m\'edia $5{,}41\%$), enquanto a \textbf{Tabela 9} lista $1{,}35\%, 1{,}35\%, 3{,}82\%, 4{,}38\%, 4{,}38\%, 6{,}01\%, \dots, 8{,}83\%$ (m\'edia $5{,}27\%$).
+    \item A caixa de texto da Fig.~7(b) indica $\lambda_{\text{spur}} \approx 3{,}0 s_{\text{div}} = 18{,}0$ (lei te\'orica), enquanto a Tabela~10 e a legenda citam o valor num\'erico $\lambda_{\text{spur}}^{\min} = 16{,}62$.
+    \item \textbf{O que precisa ser feito:} Sincronizar a Tabela~9 diretamente com a mesma execu\c{c}\~ao do script que gera a Figura~7 e a Tabela~10 (e exibir na caixa da Fig.~7b tanto o valor num\'erico $16{,}62$ quanto a previs\~ao te\'orica $18{,}0$).
 \end{itemize}
 
-\subsection{\badgeMajor\; M3 --- Imprecis\~oes matem\'aticas e eletromagn\'eticas no texto}
-\begin{enumerate}[leftmargin=1.5em, itemsep=3pt]
-    \item \textbf{Identifica\c{c}\~ao incorreta do modo na Eq.~(44) (Se\c{c}\~oes 2.4, 5.1 e 5.2):} O campo anal\'itico
-    \[
-        \vec{E}_{\text{exact}}(x,y,z) = [\cos(x)\sin(y)\sin(z),\; 0,\; -\sin(x)\sin(y)\cos(z)]^T
-    \]
-    possui varia\c{c}\~ao harm\^onica nos tr\^es eixos ($m=1, n=1, p=1$) e satisfaz $\nabla\times(\nabla\times\vec{E}) = 3\vec{E}$ com $E_y \equiv 0$. Trata-se do modo \textbf{$\text{TE}_{111}^{(y)}$} ($\lambda = 3$), e \textbf{n\~ao} do modo $\text{TE}_{101}$ ($\lambda = 2$, cujo campo \'e $[0, \sin x \sin z, 0]^T$). Embora o rotacional calculado na Eq.~(44) esteja correto para esse campo, rotul\'a-lo como $\text{TE}_{101}$ (linhas~323, 574, 608 e 642) \'e um erro conceitual de eletromagnetismo que ser\'a imediatamente apontado por revisores da \'area.
-    \item \textbf{Erro de sinal e diverg\^encia de formula\c{c}\~ao na Eq.~(45) do Patch Test (Se\c{c}\~ao 5.4.1, linha~697):}
-    Pelo teorema da diverg\^encia aplicado a $\vec{F}\times\mathbf{c}_0$, tem-se
-    \[
-        \int_\Omega \mathbf{c}_0 \cdot (\nabla\times\vec{F})\,d\Omega = \oint_{\partial\Omega} (\vec{F}\times\mathbf{c}_0)\cdot\hat{n}\,d\Gamma = -\oint_{\partial\Omega} (\hat{n}\times\mathbf{c}_0)\cdot\vec{F}\,d\Gamma.
-    \]
-    A Eq.~(45) traz o sinal positivo ($+(\hat{n}\times\mathbf{c}_0)\cdot\vec{F}^h$), que est\'a invertido. Al\'em disso, a implementa\c{c}\~ao real (\texttt{galerkin\_patch\_test\_3d.py}) \textbf{n\~ao} inclui o termo de rea\c{c}\~ao $\kappa\mathbf{M}$ no Patch Test e monta o vetor de carga diretamente pela forma volum\'etrica $\int_\Omega [\mathbf{c}_0\cdot(\nabla\times\vec{F}^h) + s_{\text{div}} d_0 (\nabla\cdot\vec{F}^h)]\,d\Omega$ (o que inclusive \'e obrigat\'orio em discretiza\c{c}\~oes n\~ao conformes, pois a integra\c{c}\~ao por partes gera saltos internos entre est\^enceis). Recomenda-se alinhar a Eq.~(45) \`a formula\c{c}\~ao volum\'etrica efetivamente utilizada (a exemplo da Eq.~(67) do artigo 2D).
-    \item \textbf{Contradi\c{c}\~ao de conformidade variacional na Se\c{c}\~ao 4.1 (linha~490):} O texto escreve \emph{``Seeking $\vec{E}^h \in V_0^h \subset H_0(\mathbf{curl};\Omega) \cap H(\text{div};\Omega)$''}. Em nuvens de pontos n\~ao estruturadas com sele\c{c}\~ao din\^amica de est\^enceis, o espa\c{c}o discreto global \'e \textbf{n\~ao conforme}: $V_0^h \not\subset H(\mathbf{curl};\Omega)$. Essa afirma\c{c}\~ao contradiz o par\'agrafo anterior (linha~488) e o pr\'oprio artigo 2D (Se\c{c}\~ao~4.2.1). Como no artigo 2D, conv\'em declarar explicitamente que os operadores s\~ao avaliados pontualmente (\emph{broken/elementwise derivatives}), sem termos de penaliza\c{c}\~ao de saltos tangenciais entre transi\c{c}\~oes de est\^encil, e que a estabilidade \'e verificada empiricamente nos regimes testados.
-    \item \textbf{Imposi\c{c}\~ao de condi\c{c}\~ao PEC em superf\'icies 3D com apenas 1 DoF/n\'o (Se\c{c}\~ao 2.1):} Em 2D, a fronteira \'e 1D e h\'a uma \'unica dire\c{c}\~ao tangente $\hat{\tau}$, de modo que $e_i = 0$ anula toda a componente tangencial em $P_i$. Em \textbf{3D}, uma face PEC \'e uma superf\'icie 2D com \textbf{duas} componentes tangenciais independentes ($E_{\tau_1} = E_{\tau_2} = 0$). Com 1 DoF/n\'o e um \'unico diretor $\vec{t}_i \in T_{P_i}(\Gamma_{\text{PEC}})$, cada n\'o de contorno anula apenas \emph{uma} proje\c{c}\~ao tangencial em $P_i$, dependendo de vizinhos de contorno com diretores ortogonais (ou alternados) para controlar a segunda componente tangencial. O manuscrito precisa explicar explicitamente como os diretores de contorno s\~ao distribu\'idos sobre as faces PEC 3D e distinguir \emph{coloca\c{c}\~ao pontual} de \emph{tra\c{c}o cont\'inuo} ($\hat{n}\times\vec{E}^h = \mathbf{0}$ entre n\'os).
-\end{enumerate}
-
-\subsection{\badgeMajor\; M4 --- Justificativa inconsistente do expoente padr\~ao $\gamma = 3{,}0$ (Se\c{c}\~ao 5.3, Tabela 4 e Figura 6)}
-Na Tabela~4 e na Figura~6(b), o texto afirma que $\gamma \in [2{,}0, 4{,}0]$ ($\gamma = 3{,}0$ padr\~ao) \'e o plat\^o \'otimo. Por\'em, os pr\'oprios dados da Tabela~4 mostram que:
-\begin{itemize}[leftmargin=1.5em, itemsep=2pt]
-    \item o menor erro de campo ($5{,}157\times 10^{-2}$), o menor erro de rotacional ($3{,}328\times 10^{-1}$) e o menor n\'umero de condi\c{c}\~ao ($\kappa_2(\widehat{\mathbf{A}}) = 7{,}4$) ocorrem em \textbf{$\gamma = 0{,}5$} (seguido de perto por $\gamma = 1{,}0$);
-    \item em $\gamma = 3{,}0$, o erro de rotacional ($4{,}219\times 10^{-1}$) \'e inclusive \textbf{pior} que o do QR sem pondera\c{c}\~ao ($\gamma = 0{,}0$, $4{,}133\times 10^{-1}$), e na Figura~6(a) a curva verde ($\gamma = 3{,}0$) permanece acima da curva vermelha ($\gamma = 0$) em todas as seis resolu\c{c}\~oes!
-\end{itemize}
-\textbf{A\c{c}\~ao recomendada:} Esclarecer (e preferencialmente quantificar em um problema de EDP/cavidade) por que $\gamma = 3{,}0$ \'e vantajoso --- por exemplo, redu\c{c}\~ao de largura de banda ($K_{\text{avg}}$ cai de $23{,}1$ para $16{,}3$) e conten\c{c}\~ao de est\^enceis pr\'oximos a fronteiras --- ou reavaliar o valor padr\~ao de $\gamma$ (p.ex., $\gamma \in [1{,}0, 2{,}0]$).
-
-\subsection{\badgeMajor\; M5 --- Interpreta\c{c}\~ao das taxas de converg\^encia na cavidade 3D ($p = 2{,}64\text{--}3{,}19$ no VNMM e $p = 1{,}47$ no Edge FEM)}
+\subsection{\badgeMajor\; M3 --- Evid\^encia num\'erica para a escolha de $\gamma = 3{,}0$ (Se\c{c}\~ao 5.2.1, Tabela 6 e Figura 6)}
 \begin{itemize}[leftmargin=1.5em, itemsep=3pt]
-    \item \textbf{Converg\^encia ``super-quadr\'atica'' de base linear $\mathcal{P}^1$:} Chamar $p = 2{,}64$--$3{,}19$ de \emph{``steeper asymptotic convergence rate''} (linha~1043) levantar\'a forte questionamento te\'orico, pois aproxima\c{c}\~oes lineares $\mathcal{P}^1$ t\^em taxa assint\'otica de autovalores limitada a $\mathcal{O}(h^2)$. Como explicado de forma exemplar no artigo 2D (Se\c{c}\~ao~5.6.2, \emph{Pre-Asymptotic Penalty Relief}), deve-se decompor o quociente de Rayleigh ($\lambda = \lambda_{\text{curl}} + s_{\text{div}}\lambda_{\text{div}}$) para mostrar que a inclina\c{c}\~ao \'ingreme decorre do al\'ivio pr\'e-assint\'otico do enrijecimento da penalidade de diverg\^encia nas malhas grossas.
-    \item \textbf{Taxa aparente $p = 1{,}47$ do Edge FEM 3D:} Teoricamente, elementos de Whitney 3D convergem em $\mathcal{O}(h^2)$ para autovalores. Nas malhas $M \in \{4, 5, 6, 7, 8\}$, a raz\~ao do passo $h = \pi/M$ \'e $8/4 = 2{,}00$, produzindo taxa real $\ln(1{,}50/0{,}38)/\ln(2{,}00) \approx \mathbf{1{,}98}$. A taxa caiu para $1{,}47$ apenas porque $h_{\text{DoF}} = (|\Omega|/N_{\text{DoF}})^{1/3}$ exclui as arestas de contorno (em grades grossas 3D, a fra\c{c}\~ao de contorno \'e grande, fazendo $h_{\text{DoF}}$ encolher por um fator $2{,}57\times$ em vez de $2{,}00\times$). Essa explica\c{c}\~ao evitar\'a que um revisor desconfie da implementa\c{c}\~ao de refer\^encia do Edge FEM.
+    \item Embora o texto agora mencione o compromisso entre erro pontual e compacidade ($K_{\text{avg}}$), a \textbf{Tabela 6} (\texttt{tab:conditioning\_sweep\_3d}) ainda mostra $\gamma = 0{,}5\text{--}1{,}0$ vencendo $\gamma = 3{,}0$ em erro de campo, erro de rotacional e $\kappa_2(\widehat{\mathbf{A}})$, e na \textbf{Figura 6(a)} a curva verde do rotacional ($\gamma = 3{,}0$) permanece \emph{acima} (pior que) a curva vermelha ($\gamma = 0$).
+    \item \textbf{O que precisa ser feito:} Avaliar em \textbf{Q2} se devemos rodar um teste curto de sensibilidade a $\gamma \in \{0{,}5, 1{,}0, 2{,}0, 3{,}0\}$ diretamente na cavidade 3D (comprovando o ganho de compacidade/precis\~ao na EDP) ou migrar o padr\~ao para $\gamma = 1{,}0$ ou $2{,}0$ e regerar a Figura~6.
 \end{itemize}
 
-\subsection{\badgeMajor\; M6 --- Ablac\~ao ausente da SRI, estat\'istica multi-semente e geometrias 3D n\~ao-caixa}
+\subsection{\badgeMajor\; M4 --- Lacunas experimentais potenciais para a EABE (SRI, multi-semente, Rayleigh 3D e cavidade curva)}
 \begin{itemize}[leftmargin=1.5em, itemsep=3pt]
-    \item \textbf{Aus\^encia de comprova\c{c}\~ao num\'erica da SRI (Remark 1):} O Remark~1 afirma que a integra\c{c}\~ao completa $2\times 2\times 2$ de $\mathbf{K}_{\text{div}}$ causa \emph{``severe volumetric locking''}, mas n\~ao h\'a nenhuma tabela comparando Full Integration vs.\ SRI na Se\c{c}\~ao~5.5. Um teste r\'apido ($N=11$, $s_{\text{div}} = 6{,}0$, Full $2^3$ vs.\ SRI 1-pt) comprovaria diretamente a afirma\c{c}\~ao.
-    \item \textbf{Amostragem de semente \'unica (\texttt{seed=42}):} Todos os testes em nuvens irregulares (Se\c{c}\~oes~5.2, 5.3, 5.4 e 5.7) reportam uma \'unica realiza\c{c}\~ao estoc\'astica. Uma an\'alise multi-semente (p.ex., 10 realiza\c{c}\~oes com m\'edia $\pm$ desvio-padr\~ao) daria robustez estat\'istica, sobretudo para o regime extremo de 25\% de \emph{jitter} com diretores aleat\'orios em $S^2$.
-    \item \textbf{Geometrias apenas ortogonais (caixas):} O Abstract e a Introdu\c{c}\~ao destacam geometrias 3D curvas e complexas como principal motiva\c{c}\~ao, mas todos os testes de EDP s\~ao cubos ou paralelep\'ipedos alinhados aos eixos. Incluir ao menos uma cavidade 3D curva can\^onica (cil\'indrica ou esf\'erica, com autovalores anal\'iticos via fun\c{c}\~oes de Bessel) elevaria substancialmente o impacto do artigo na EABE --- ou, caso fique para trabalho futuro, deve-se moderar o escopo no Abstract/Introdu\c{c}\~ao e explicitar essa limita\c{c}\~ao na Se\c{c}\~ao~5.8 (incluindo a quest\~ao das c\'elulas de fundo em dom\'inios curvos).
+    \item \textbf{Abla\c{c}\~ao num\'erica da SRI (Remark 1):} Ainda n\~ao h\'a tabela comparando $\mathbf{K}_{\text{div}}$ com integra\c{c}\~ao completa $2^3$ vs.\ SRI 1-pt na cavidade 3D para comprovar quantitativamente o travamento volum\'etrico.
+    \item \textbf{Decomposi\c{c}\~ao de Rayleigh 3D ($\lambda = \lambda_{\text{curl}} + s_{\text{div}}\lambda_{\text{div}}$):} O texto explica qualitativamente o al\'ivio pr\'e-assint\'otico da penalidade citando o 2D; incluir as colunas \emph{Curl Bias (\%)} e \emph{Penalty Bias (\%)} na Tabela~11 comprovaria o mesmo mecanismo em 3D.
+    \item \textbf{Estat\'istica multi-semente:} Os testes em nuvens irregulares (Tabelas~3, 4, 13 e 14) continuam baseados em uma \'unica realiza\c{c}\~ao (\texttt{seed=42}).
+    \item \textbf{Geometria 3D curva:} Todos os testes de EDP continuam em caixas alinhadas aos eixos (cavidades c\'ubica e retangular).
 \end{itemize}
 
-\section{Coment\'arios Moderados e de Reprodutibilidade (\emph{Moderate Comments})}
+\section{Pend\^encias Moderadas e de Alinhamento C\'odigo/Editorial (\emph{Moderate Items})}
 
 \begin{enumerate}[leftmargin=1.5em, itemsep=3pt]
-    \item[\badgeMod] \textbf{m1 --- Contradi\c{c}\~ao na Se\c{c}\~ao 5.1 (baricentros vs.\ 1.000 pontos aleat\'orios):} A linha~584 afirma que a compara\c{c}\~ao ocorre \emph{``At the barycenter $P_0$ of every tetrahedron $T_e$''}, enquanto a legenda da Figura~4 (linha~598) declara \emph{``evaluated at 1,000 random interior points''}. Unificar com o procedimento real do c\'odigo.
-    \item[\badgeMod] \textbf{m2 --- Diverg\^encia entre o Algoritmo 1 e o c\'odigo de escala local:} O Algoritmo~1 (linha~447) e a Se\c{c}\~ao~3.2 definem um escalar isotr\'opico $h = \frac{1}{12}\sum_{k=1}^{12}\|\Delta\mathbf{x}_k\|_2$, mas \texttt{support\_nodes\_vnmm\_3d\_12\_p1.py} (linhas~135--140) normaliza anisotropicamente por eixo usando a mediana de $|\Delta x|, |\Delta y|, |\Delta z|$ (\texttt{loc\_scales = [hx, hy, hz]}). Alinhar texto e c\'odigo.
-    \item[\badgeMod] \textbf{m3 --- N\'umero de modos nas Tabelas 10, 11 e 14:} A Tabela~10 reporta erro de $24{,}82\%$ em $N=7$ (11 modos), enquanto a Tabela~11 reporta $9{,}71\%$ no mesmo $N=7$ (5 primeiros modos). Explicitar \emph{``first 5 physical modes ($\lambda = 2, 3$)''} nas legendas das Tabelas~11, 13 e 14 para evitar aparente contradi\c{c}\~ao.
-    \item[\badgeMod] \textbf{m4 --- Modo de montagem na Tabela 9 e contagem \texttt{Total Nodes} $= N^3 - 2$:} Clarificar na legenda da Tabela~9 se os tempos ($24{,}67\text{ s}$ em $N=15$) correspondem ao modo \texttt{gauss\_point} (enquanto as Tabelas~10, 13 e 14 usam \texttt{cell\_center}, que \'e $3{,}5\times$ mais r\'apido). Explicar tamb\'em por que o total de n\'os em grades $N^3$ \'e $N^3 - 2$ (ex.: $7^3 = 343 \to 341$) em vez de $N^3$ ou $N^3 - 8$ (remo\c{c}\~ao dos 8 v\'ertices).
-    \item[\badgeMod] \textbf{m5 --- Justificativa de $s_{\text{div}} = 2{,}0$ na cavidade retangular:} Mostrar explicitamente pela Eq.~(41) que, em $\Omega_{\text{rect}} = 1{,}00\times 0{,}50\times 0{,}75\text{ cm}^3$, $\mu_{1,1,1} = \pi^2(1 + 4 + 16/9) \approx 66{,}89\text{ cm}^{-2}$, justificando a priori $s_{\text{div}} = 2{,}0$ ($\lambda_{\text{spur}}^{\min} \approx 133{,}8\text{ cm}^{-2}$ acima dos 8 primeiros modos).
-    \item[\badgeMod] \textbf{m6 --- Elementos obrigat\'orios da EABE/Elsevier e refer\^encia ao artigo 2D:} Faltam as se\c{c}\~oes finais exigidas pela Elsevier (presentes no artigo 2D): \emph{CRediT Authorship Contribution Statement}, \emph{Declaration of Competing Interest}, \emph{Data and Code Availability} (reposit\'orio GitHub), \emph{Acknowledgements}, \emph{Declaration of Generative AI}, especifica\c{c}\~ao de hardware/software (CPU, Python/SciPy/ARPACK) para os tempos de execu\c{c}\~ao, e numera\c{c}\~ao de linhas (\texttt{lineno}) na vers\~ao de revis\~ao. Al\'em disso, a refer\^encia \texttt{Mesquita2026VNMM2D} deve constar explicitamente como \emph{Preprint / Submitted} (SSRN 7661625), e n\~ao como artigo j\'a publicado em 2026 na EABE.
-    \item[\badgeMod] \textbf{m7 --- Escopo de integra\c{c}\~ao sem malha (Se\c{c}\~ao 5.8):} A exemplo da Se\c{c}\~ao~5.8 do artigo 2D, reconhecer explicitamente como limita\c{c}\~ao o uso de c\'elulas cartesianas de fundo (\emph{background quadrature scaffolding}) e mencionar caminhos para integra\c{c}\~ao verdadeiramente \emph{cell-free} (ex.: SCNI/MLPG 3D).
+    \item[\badgeMod] \textbf{m1 --- Escala local no Algoritmo 1 vs.\ c\'odigo:} O Algoritmo~1 (Se\c{c}\~ao~3.3) e a Se\c{c}\~ao~3.2 descrevem escala isotr\'opica escalar $h$, enquanto \texttt{support\_nodes\_vnmm\_3d\_12\_p1.py} (linhas~135--140) usa normaliza\c{c}\~ao anisotr\'opica mediana por eixo \texttt{[hx, hy, hz]}. Alinhar texto e c\'odigo (ver \textbf{Q6}).
+    \item[\badgeMod] \textbf{m2 --- Confirma\c{c}\~ao dos diretores PEC 3D e contagem \texttt{Total Nodes} $= N^3 - 2$:} Confirmar no c\'odigo \texttt{cavity\_mesh\_3d.py} se os diretores nas 6 faces PEC realmente alternam duas dire\c{c}\~oes tangentes ortogonais (como descrito na Se\c{c}\~ao~2.1) e esclarecer por que \texttt{Total Nodes} nas Tabelas~3, 5 e 8 vale $N^3 - 2$ em vez de $N^3$ ou $N^3 - 8$.
+    \item[\badgeMod] \textbf{m3 --- Status da refer\^encia \texttt{Mesquita2026VNMM2D} em \texttt{references.bib}:} Atualizar o campo da refer\^encia companheira 2D para indicar explicitamente \emph{Preprint / Submitted} (SSRN \texttt{7661625}) em vez de j\'a publicada em 2026 na EABE.
+    \item[\badgeMod] \textbf{m4 --- Itens finais obrigat\'orios da Elsevier/EABE e reprodutibilidade:} Completar as se\c{c}\~oes finais com: (i) \emph{Data and Code Availability} (URL do reposit\'orio GitHub 3D); (ii) \emph{Declaration of Generative AI} (pol\'itica Elsevier); (iii) n\'umero do processo CNPq em \emph{Acknowledgements} (se aplic\'avel); (iv) especifica\c{c}\~oes de hardware/software (CPU, Python/SciPy/ARPACK) para os tempos das Tabelas~7, 8 e 13; e (v) ativa\c{c}\~ao de \texttt{\textbackslash usepackage\{lineno\}\textbackslash linenumbers} na vers\~ao final de submiss\~ao.
 \end{enumerate}
 
-\section{Coment\'arios Menores: Figuras, Notac\~ao e Formata\c{c}\~ao (\emph{Minor Comments})}
+\section{Ajustes Menores em Figuras e Formata\c{c}\~ao (\emph{Minor Items})}
 
 \begin{itemize}[leftmargin=1.5em, itemsep=2.5pt]
-    \item[\badgeMinor] \textbf{Figura 1:} No painel (b), o r\'otulo $(P_2, \vec{t}_2)$ sobrep\~oe a estrela roxa $P_0$; os v\'ertices $V_1, V_2$ no painel (a) tocam as arestas; o t\'itulo do painel (d) usa $L_1$ enquanto o Teorema~1 usa $\ell_1$; a legenda da figura descreve apenas (a) e (b), omitindo (c) e (d).
-    \item[\badgeMinor] \textbf{Figura 2:} Grade de 7 pain\'eis ($4+3$) deixa um quadrante vazio no canto inferior direito; a estrela roxa no painel (g) n\~ao \'e identificada na legenda.
-    \item[\badgeMinor] \textbf{Figura 7(b):} Os r\'otulos do eixo horizontal ($TE_{011}, \dots$) est\~ao em it\'alico matem\'atico em vez de romano ($\mathrm{TE}_{011}$).
-    \item[\badgeMinor] \textbf{Figura 8(b):} A caixa de legenda sobrep\~oe diretamente a curva verde do Edge FEM; al\'em disso, a curva da cavidade retangular presente em 8(a) some em 8(b) sem explica\c{c}\~ao na legenda.
-    \item[\badgeMinor] \textbf{Consist\^encia de nota\c{c}\~ao:} Padronizar o uso de $P_i$, $\mathbf{x}_i$ e $\mathbf{r}_i$ para coordenadas nodais, e unificar $\mathcal{L}^1$ vs.\ $\mathcal{ND}_1$ e $\ell_k$ vs.\ $L_k$.
-    \item[\badgeMinor] \textbf{Avisos residuais de \texttt{Overfull \textbackslash hbox}:} Ainda restam 5 pequenos estouros de margem direita no log (linhas~238--240, 267--268, 297--298, 357--358 e 1073--1074, entre $14{,}7\text{ pt}$ e $30{,}2\text{ pt}$), facilmente corrig\'iveis.
+    \item[\badgeMinor] \textbf{Figura 1:} No painel (b), o r\'otulo $(P_2, \vec{t}_2)$ sobrep\~oe a estrela roxa $P_0$; no t\'itulo do painel (d), trocar $L_1$ por $\ell_1$ para combinar com o Teorema~1 e a legenda.
+    \item[\badgeMinor] \textbf{Figura 2:} Grade $4+3$ deixa o quadrante inferior direito vazio (pode ser reorganizada ou preenchida com legenda de s\'imbolos, identificando a estrela roxa $P_0$).
+    \item[\badgeMinor] \textbf{Figura 7(b):} Converter os r\'otulos do eixo $x$ de it\'alico ($TE_{011}$) para romano ($\mathrm{TE}_{011}$).
+    \item[\badgeMinor] \textbf{Figura 8(b):} Reposicionar a caixa de legenda para que n\~ao cubra a curva verde do Edge FEM, e esclarecer por que a cavidade retangular aparece apenas em 8(a) (ou inclu\'i-la/separ\'a-la conforme decis\~ao de \textbf{Q1}).
+    \item[\badgeMinor] \textbf{Avisos residuais de \texttt{Overfull \textbackslash hbox}:} Restam 4 linhas com pequeno estouro ($20$--$32\text{ pt}$) no novo \texttt{stable-vnmm3d.tex} (linhas~76--78, 180--181, 312--314 e 985--986), facilmente ajust\'aveis na revis\~ao final.
 \end{itemize}
 
-\section{D\'uvidas e Pontos de Decis\~ao para Avalia\c{c}\~ao dos Autores}
-
-Para orientar a pr\'oxima rodada de revis\~oes, elenco abaixo quest\~oes espec\'ificas para sua decis\~ao:
+\section{Quest\~oes para Decis\~ao dos Autores}
 
 \begin{enumerate}[label=\textbf{Q\arabic*.}, leftmargin=2.2em, itemsep=4pt]
-    \item \textbf{Cavidade retangular (Tabela 12 e Figura 8a):} Voc\^e prefere reexecutar a cavidade retangular estritamente com \textbf{1 DoF/n\'o} (para manter coer\^encia total com o Abstract e a cavidade c\'ubica) ou deseja apresentar uma compara\c{c}\~ao expl\'icita entre 1 DoF/n\'o e 3 DoFs/n\'o (\emph{triad})?
-    \item \textbf{Expoente de localidade $\gamma$ (Se\c{c}\~ao 5.3):} Diante dos resultados da Tabela~4 e Fig.~6 (onde $\gamma = 0{,}5\text{--}1{,}0$ minimiza os erros de interpola\c{c}\~ao pontual), devemos testar o impacto de $\gamma \in \{0{,}5, 1{,}0, 2{,}0, 3{,}0\}$ diretamente na cavidade 3D (erro em $k_c$ e esparsidade/tempo) para justificar $\gamma = 3{,}0$ ou migrar o padr\~ao para $\gamma = 1{,}0$ ou $2{,}0$?
-    \item \textbf{Diretores nas faces PEC 3D com 1 DoF/n\'o:} Como exatamente os diretores de contorno s\~ao orientados nas 6 faces PEC no c\'odigo \texttt{cavity\_mesh\_3d.py} (altern\^ancia xadrez de dois diretores tangentes ortogonais em cada face)? Confirmando isso, podemos documentar a regra explicitamente na Se\c{c}\~ao~2.1.
-    \item \textbf{Cavidade 3D curva (cil\'indrica ou esf\'erica):} Voc\^e gostaria de incluir um benchmark adicional em uma cavidade cil\'indrica PEC (com modos anal\'iticos de Bessel $\text{TM}_{010}/\text{TE}_{111}$) antes da submiss\~ao \`a EABE, ou prefere manter o escopo nas cavidades c\'ubica e retangular e declarar geometrias curvas como trabalho futuro?
-    \item \textbf{Experimento de abla\c{c}\~ao da SRI e decomposi\c{c}\~ao de Rayleigh:} Deseja que incluamos (i) uma pequena tabela comparando $\mathbf{K}_{\text{div}}$ com integra\c{c}\~ao completa $2^3$ vs.\ SRI 1-pt na Se\c{c}\~ao~5.5 (comprovando o Remark~1), e (ii) a decomposi\c{c}\~ao de Rayleigh ($\lambda_{\text{curl}}$ vs.\ $s_{\text{div}}\lambda_{\text{div}}$) na Tabela~11 para explicar o efeito pr\'e-assint\'otico da inclina\c{c}\~ao $p = 2{,}64$?
-    \item \textbf{Robustez multi-semente (Se\c{c}\~ao 5.7):} Vale a pena rodar 5 ou 10 sementes aleat\'orias nos regimes irregulares da Tabela~14 para reportar m\'edia $\pm$ desvio-padr\~ao do erro em $k_c$?
-    \item \textbf{Escala local no Algoritmo 1:} Voc\^e prefere atualizar o texto/Algoritmo~1 para descrever a normaliza\c{c}\~ao anisotr\'opica $(h_x, h_y, h_z)$ atualmente no c\'odigo, ou alterar o c\'odigo para usar o escalar isotr\'opico $h$ descrito no artigo?
-    \item \textbf{Se\c{c}\~oes finais EABE e reposit\'orio de c\'odigo:} Podemos incluir no final do artigo 3D os blocos padr\~ao da Elsevier (CRediT com B\'arbara como primeira autora, Competing Interest, Acknowledgements com o mesmo processo CNPq do artigo 2D, Generative AI Declaration e link do GitHub para o c\'odigo 3D)?
+    \item \textbf{Cavidade retangular (M1 --- Tabela 12 e Figura 8a):} Reexecutar estritamente com \textbf{1 DoF/n\'o} (\texttt{interior\_type="cartesian"}) para manter coer\^encia integral com o artigo, ou explicitar uma compara\c{c}\~ao entre 1 DoF/n\'o e 3 DoFs/n\'o (\emph{triad})?
+    \item \textbf{Expoente $\gamma$ (M3 --- Tabela 6 e Figura 6):} Testar $\gamma \in \{0{,}5, 1{,}0, 2{,}0, 3{,}0\}$ na cavidade 3D para embasar $\gamma = 3{,}0$, ou adotar $\gamma = 1{,}0$ ou $2{,}0$ como padr\~ao e atualizar a Fig.~6?
+    \item \textbf{Ablac\~ao SRI e Decomposi\c{c}\~ao de Rayleigh 3D (M4):} Incluir (i) uma tabela curta de abla\c{c}\~ao Full $2^3$ vs.\ SRI 1-pt na Se\c{c}\~ao~5.3.1 e (ii) as colunas de \emph{Curl Bias} e \emph{Penalty Bias} na Tabela~11?
+    \item \textbf{Robustez multi-semente (M4 --- Tabela 14):} Executar 5--10 sementes aleat\'orias para reportar m\'edia $\pm$ desvio-padr\~ao nos regimes irregulares?
+    \item \textbf{Cavidade 3D curva (M4):} Incluir um benchmark em cavidade cil\'indrica ou esf\'erica PEC (modos anal\'iticos de Bessel) antes da submiss\~ao, ou manter o escopo atual em cavidades paralelepip\'edicas (como j\'a ressalvado na Se\c{c}\~ao~5.5)?
+    \item \textbf{Escala local no Algoritmo 1 (m1):} Atualizar o texto/Algoritmo~1 para a normaliza\c{c}\~ao anisotr\'opica \texttt{[hx, hy, hz]} do c\'odigo, ou ajustar o c\'odigo para usar a escala isotr\'opica $h$ do texto?
+    \item \textbf{Metadados finais Elsevier (m3--m4):} Qual URL do GitHub 3D, n\'umero de processo CNPq (se houver), texto da declara\c{c}\~ao de IA generativa e especifica\c{c}\~oes de CPU/Python devemos inserir, e podemos atualizar \texttt{Mesquita2026VNMM2D} para \emph{Preprint} (SSRN 7661625)?
 \end{enumerate}
 
 \end{document}
