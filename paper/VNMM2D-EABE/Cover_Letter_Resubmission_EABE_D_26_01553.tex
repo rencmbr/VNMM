@@ -1,0 +1,60 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[utf8]{inputenc}
+\usepackage[top=1.4cm,bottom=1.4cm,left=1.8cm,right=1.8cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{hyperref}
+\usepackage{microtype}
+\usepackage{enumitem}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    urlcolor=blue,
+    citecolor=blue
+}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.32em}
+\pagestyle{empty}
+
+\begin{document}
+
+\textbf{Prof.\ Alexander H.-D.\ Cheng} \\
+Editor-in-Chief, \textit{Engineering Analysis with Boundary Elements} (Elsevier)
+
+\textbf{Date:} December 12, 2026 \hfill \textbf{Subject:} Resubmission of Revised Manuscript \texttt{EABE-D-26-01553} (Major Revision)
+
+Dear Prof.\ Cheng and Editorial Board,
+
+We are pleased to resubmit our revised research manuscript entitled:
+\begin{center}
+\vspace{-0.25em}
+\textbf{``A Stabilized Vector Nodal Meshless Method for $H(\mathbf{curl})$ 2D Electromagnetic Problems on Irregular Point Clouds''}
+\vspace{-0.25em}
+\end{center}
+by Renato C.\ Mesquita, Elson J.\ da Silva, B\'arbara M.\ F.\ Gon\c{c}alves, and Luilly A.\ G.\ Ortiz, for further consideration in \textit{Engineering Analysis with Boundary Elements} (Manuscript ID: \texttt{EABE-D-26-01553}).
+
+We sincerely thank you, the Editorial Board, and both Reviewers for the thorough, penetrating, and constructive evaluation of our initial submission. Every point raised by Reviewer~1 (General Comments, Major Problems~1--8, and Minor Problems~1--5) and Reviewer~2 (General Assessment and Comments~1--2) has been addressed through theoretical refinements, seven new reproducible numerical campaigns, strict claim calibration, and substantial prose condensation:
+
+\begin{itemize}[noitemsep,topsep=1.5pt,parsep=2pt,leftmargin=1.4em]
+    \item \textbf{Variational and Mathematical Rigor:} We formalized the continuous space $X_N(\Omega) = H_0(\mathbf{curl};\Omega) \cap H(\mathrm{div};\Omega)$ under convex polygonal or $C^2$-smooth hypotheses, derived the natural boundary condition $\nabla\cdot\vec{E}|_{\partial\Omega}=0$, contrasted $X_N(\Omega)$ with the broken non-conforming discrete space $V_h \not\subset X_N(\Omega)$ across the transition skeleton $\mathcal{E}_h$, distinguished pointwise PEC collocation from the continuous inter-node tangential trace $\varepsilon_{\mathrm{PEC}}$, formalized $R_{\mathrm{div}}+\mathrm{MAC}$ branch tracking and exact Hellmann--Feynman drift ($d\lambda_j/ds_{\mathrm{div}} \ge 0$), bounded Algorithm~1 at $K_{\max}=24$ ($\binom{11}{5}=462$ vs.\ $\binom{12}{6}=924$), and discussed parameter-free mixed saddle-point formulations.
+    \item \textbf{Seven New Numerical Campaigns (\textit{Exp.\ 1--7}):} We added (1) fixed-grid quadrature convergence and dual kernel nullity criteria; (2) subcell-skeleton tangential-jump quantification ($J_t, \eta_{\mathrm{DG}}$) and cavity/MMS comparisons with penalty-only $\gamma_J\mathbf{K}_{\mathrm{jump}}$; (3) extended MMS up to $N=45$ with over-integration, OLS statistics ($R^2$, 95\% CIs), and 5-seed random clouds; (4) branch tracking over $s_{\mathrm{div}}\in[0,50]$ on regular and $25\%$-jittered clouds; (5) 20-seed interpolation, 10-seed jittered cavities ($s_{\mathrm{div}}=8.0$), and 10 paired graded/anisotropic clouds ($h_{\mathrm{nom}}$ vs.\ $h_{\mathrm{local}}$); (6) $2{:}1$ rectangular and curved circular PEC cavities verifying \emph{a priori} $s_{\mathrm{div}}$ transferability; and (7) clean wall-clock runtime, peak memory, sparsity, and accuracy Pareto benchmarking against Whitney Edge FEM.
+    \item \textbf{Substantial Condensation, Positioning, and Claim Calibration:} Even while integrating four new multi-panel figures, four brand-new tables, and Algorithm~1, we condensed the manuscript from $72$ to \textbf{$57$ compiled pages} ($-20.8\%$), reducing total words by $24.7\%$ ($14{,}365 \to 10{,}820$), prose by $31.0\%$ ($12{,}020 \to 8{,}296$), numbered equations by $50.5\%$ ($91 \to 45$), and numbered headings in Sections~1--6 by $19.3\%$ ($57 \to 46$). We also added a dedicated positioning section (Section~1.4, Table~1) relative to EMM, prior VNMM, MLS, and DG/HDG, incorporated all three Li et al.\ references recommended by Reviewer~2, split all overly long sentences ($\ge 50$ words), unified all notation, and strictly calibrated conclusions to the tested 2D convex/smooth homogeneous regimes.
+    \item \textbf{Open-Source Reproducibility:} All Python scripts for \textit{Exp.\ 1--7}, diagnostic analyses, revision figure generation, precomputed JSON benchmark datasets, updated baseline scripts, \texttt{run\_all.py}, and an updated \texttt{README.md} have been added to the article's public GitHub repository at \url{https://github.com/rencmbr/vnmm2d-eabe}.
+\end{itemize}
+
+\textbf{Accompanying Files and Author Declarations:} \\
+This resubmission includes the revised manuscript (\texttt{stable-vnmm2d.tex}, \texttt{references.bib}, and the 10 active PDF figures), the updated \texttt{Highlights.txt}, and a comprehensive point-by-point \textit{Response to Reviewers} detailing every change with exact section, equation, table, figure, and page references. We reconfirm that this manuscript is original, is not under consideration elsewhere, has been approved in its revised form by all co-authors, and involves no competing financial or personal interests.
+
+Thank you very much for your time, editorial guidance, and continued consideration of our work.
+
+\vspace{0.35em}
+Sincerely yours,
+
+\textbf{Prof.\ Renato C.\ Mesquita} (Corresponding Author) \\
+Department of Electrical Engineering, Universidade Federal de Minas Gerais (UFMG) \\
+Av.\ Ant\^onio Carlos, 6627, Belo Horizonte, MG 31270-901, Brazil \quad | \quad E-mail: \href{mailto:renato@ufmg.br}{renato@ufmg.br}
+
+\end{document}
