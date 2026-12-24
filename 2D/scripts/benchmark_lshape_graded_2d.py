@@ -49,6 +49,7 @@ for p in [DIR_2D, ROOT_DIR, SCRIPTS_DIR]:
     if p not in sys.path:
         sys.path.insert(0, p)
 
+from src.director_generators_2d import assign_directors
 from src.gauss_quadrature_2d import get_gauss_points_weights_1d
 from src.node_cloud_generators_2d import (
     LShapeDomain2D,
@@ -207,6 +208,7 @@ def _evaluate_seed(
     t0 = time.perf_counter()
     coords, vectors, is_boundary = gen_fn(seed)
     t_gen = time.perf_counter() - t0
+    vectors = assign_directors(coords, is_boundary, vectors, strategy="random", domain=domain, seed=seed)
 
     geom = compute_geometric_metrics(
         coords, is_boundary, domain, h_target=h_ref, h_func=h_func, eval_grid_n=200

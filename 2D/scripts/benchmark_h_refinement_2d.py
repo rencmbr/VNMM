@@ -50,7 +50,9 @@ from src.node_cloud_generators_2d import (
     DiskDomain2D,
     LShapeDomain2D,
     RectDomain2D,
+    generate_cartesian_cloud,
     generate_pds_repulsion_cloud,
+    generate_qmc_cloud,
     make_corner_spacing_func,
 )
 from scripts.benchmark_director_strategies_2d import (
@@ -139,15 +141,39 @@ def run_cavity_refinement(
             lvl_label = f"h={h:.4f} ({n_r}x{n_theta})"
 
         print(f"  [{domain_kind}] Level {lvl_label}, n_gauss={len(gp)} ...")
-        clouds = [
-            generate_pds_repulsion_cloud(domain, h=h, n_relax=12, director_mode="random", seed=sd)
-            for sd in seeds
-        ]
+        clouds_pds = []
+        t_gen_pds = []
+        for sd in seeds:
+            tg0 = time.perf_counter()
+            cl = generate_pds_repulsion_cloud(domain, h=h, n_relax=12, director_mode="random", seed=sd)
+            t_gen_pds.append(time.perf_counter() - tg0)
+            clouds_pds.append(cl)
+
+        clouds_sobol = []
+        t_gen_sobol = []
+        if "sobol_crossed_4color" in strategies:
+            c_ref, _, b_ref = generate_cartesian_cloud(domain, h, director_mode="random", seed=seeds[0])
+            n_int_target = int(np.sum(~b_ref))
+            for sd in seeds:
+                tg0 = time.perf_counter()
+                cl = generate_qmc_cloud(
+                    domain, h, sequence="sobol", n_interior_target=n_int_target,
+                    director_mode="random", seed=sd,
+                )
+                t_gen_sobol.append(time.perf_counter() - tg0)
+                clouds_sobol.append(cl)
 
         for strat in strategies:
+            use_sobol = strat == "sobol_crossed_4color"
+            dir_strat = "crossed_4color" if use_sobol else strat
+            clouds = clouds_sobol if use_sobol else clouds_pds
+            t_gens = t_gen_sobol if use_sobol else t_gen_pds
             runs = []
-            for sd, (coords, v_ref, is_b) in zip(seeds, clouds):
-                vecs = assign_directors(coords, is_b, v_ref, strategy=strat, domain=domain, seed=sd)
+            for sd, (coords, v_ref, is_b), t_gen in zip(seeds, clouds, t_gens):
+                td0 = time.perf_counter()
+                vecs = assign_directors(coords, is_b, v_ref, strategy=dir_strat, domain=domain, seed=sd)
+                t_dir = time.perf_counter() - td0
+                ta0 = time.perf_counter()
                 _, K_curl, K_div, M, stats, gd = assemble_vnmm_dimensionless_fast(
                     coords=coords,
                     vectors=vecs,
@@ -161,6 +187,7 @@ def run_cavity_refinement(
                     max_k=max_k,
                     return_gauss_data=True,
                 )
+                t_asm = time.perf_counter() - ta0
                 _, conds = _compute_stencil_det_cond(coords, vecs, gp, gd["nodes"])
                 fb_pct = 100.0 * stats["n_fallback"] / max(stats["n_gauss"], 1)
 
@@ -181,12 +208,14 @@ def run_cavity_refinement(
                     / np.sqrt(np.sum(gw * curl_ex ** 2))
                 )
 
+                ts0 = time.perf_counter()
                 kcr, mr, _ = apply_pec_boundary_conditions(K_curl, M, is_b)
                 kdr, _, _ = apply_pec_boundary_conditions(K_div, M, is_b)
                 cls = classify_cavity_modes(
                     kcr, kdr, mr, _, len(coords), s_div, modes, gd, groups,
                     lx=math.pi, ly=math.pi, R=R, n_compute=28,
                 )
+                t_solve = time.perf_counter() - ts0
                 n_m, kc_avg, kc_max = _match_cavity_modes(cls, modes, groups, n_target)
 
                 n_nodes = len(coords)
@@ -194,6 +223,10 @@ def run_cavity_refinement(
                     "seed": sd,
                     "n_nodes": n_nodes,
                     "h_eff": math.sqrt(area / n_nodes),
+                    "time_gen_s": t_gen,
+                    "time_dir_s": t_dir,
+                    "time_asm_s": t_asm,
+                    "time_solve_s": t_solve,
                     "cond_med": float(np.median(conds)),
                     "k_avg": float(stats["k_mean"]),
                     "fallback_pct": float(fb_pct),
@@ -209,6 +242,10 @@ def run_cavity_refinement(
                 "n_gauss": int(len(gp)),
                 "n_nodes": _agg([r["n_nodes"] for r in runs]),
                 "h_eff": _agg([r["h_eff"] for r in runs]),
+                "time_gen_s": _agg([r["time_gen_s"] for r in runs]),
+                "time_dir_s": _agg([r["time_dir_s"] for r in runs]),
+                "time_asm_s": _agg([r["time_asm_s"] for r in runs]),
+                "time_solve_s": _agg([r["time_solve_s"] for r in runs]),
                 "cond_med": _agg([r["cond_med"] for r in runs]),
                 "k_avg": _agg([r["k_avg"] for r in runs]),
                 "fallback_pct": _agg([r["fallback_pct"] for r in runs]),
@@ -396,23 +433,24 @@ def plot_convergence(rect_data: Dict, disk_data: Dict, lshape_data: Dict, out_pa
     fig, axes = plt.subplots(1, 3, figsize=(16.5, 4.8), dpi=160)
 
     style_map = {
-        "random": ("o-", "#7f8c8d", "Random"),
-        "crossed_4color": ("s-", "#1f77b4", "Crossed 4-color"),
-        "crossed4_nematic": ("^-", "#d62728", "Crossed4 + Nematic"),
+        "random": ("o-", "#7f8c8d", "PDS+Rep + Random"),
+        "crossed_4color": ("s-", "#1f77b4", "PDS+Rep + Crossed 4-color"),
+        "crossed4_nematic": ("^-", "#d62728", "PDS+Rep + Crossed4+Nematic"),
+        "sobol_crossed_4color": ("D--", "#9467bd", "Sobol' QMC + Crossed 4-color"),
     }
 
     # Panel 1: Square cavity mean k_c error (%)
     ax = axes[0]
     all_h = []
     anchor_y = 0.0
-    for strat in ["random", "crossed_4color", "crossed4_nematic"]:
+    for strat in rect_data["by_strategy"].keys():
         rows = rect_data["by_strategy"][strat]
         hs = [r["h_eff"]["mean"] for r in rows]
         ys = [r["mean_kc_err"]["mean"] for r in rows]
         es = [r["mean_kc_err"]["std"] for r in rows]
         p_val = rect_data["slopes"][strat]["mean_kc_err"]["p"]
         fmt, col, lbl = style_map[strat]
-        ax.errorbar(hs, ys, yerr=es, fmt=fmt, color=col, capsize=3, linewidth=1.8, markersize=6,
+        ax.errorbar(hs, ys, yerr=es, fmt=fmt, color=col, capsize=3, linewidth=1.6, markersize=5,
                     label=f"{lbl} (p={p_val:.2f})")
         all_h.extend(hs)
         if strat == "random":
@@ -421,14 +459,14 @@ def plot_convergence(rect_data: Dict, disk_data: Dict, lshape_data: Dict, out_pa
     ax.set_yscale("log")
     _add_ref_slope(ax, all_h, anchor_y, 1.0, "O(h)", "--")
     _add_ref_slope(ax, all_h, anchor_y * 0.45, 2.0, "O(h^2)", ":")
-    ax.set_xticks(sorted({round(v, 4) for v in all_h}))
+    ax.set_xticks([0.07, 0.09, 0.12, 0.15, 0.18, 0.24])
     ax.get_xaxis().set_major_formatter(matplotlib.ticker.FormatStrFormatter("%.2f"))
     ax.xaxis.set_minor_formatter(plt.NullFormatter())
     ax.set_title("(a)", fontweight="bold")
     ax.set_xlabel(r"$h_{\mathrm{eff}} = \sqrt{|\Omega|/N}$")
     ax.set_ylabel("Mean relative $k_c$ error (%)")
     ax.grid(True, which="both", alpha=0.25)
-    ax.legend(fontsize=8, loc="lower right")
+    ax.legend(fontsize=7.2, loc="lower right")
 
     # Panel 2: Disk cavity mean k_c error (%)
     ax = axes[1]
@@ -506,6 +544,11 @@ def main():
         action="store_true",
         help="Re-run only the unit-disk refinement and reuse existing rect/lshape JSON data",
     )
+    parser.add_argument(
+        "--rect-only",
+        action="store_true",
+        help="Re-run only the extended square cavity refinement (including Sobol' + crossed_4color) and reuse disk/lshape JSON data",
+    )
     args = parser.parse_args()
 
     os.makedirs(RESULTS_DIR, exist_ok=True)
@@ -514,10 +557,12 @@ def main():
 
     seeds = [42, 43, 44]
     strategies = ["random", "crossed_4color", "crossed4_nematic"]
+    rect_strategies = ["random", "crossed_4color", "crossed4_nematic", "sobol_crossed_4color"]
 
     t0 = time.perf_counter()
-    print("Running h-refinement benchmark (seeds =", seeds, ", disk_only =", args.disk_only, ")...")
+    print("Running h-refinement benchmark (seeds =", seeds, ", disk_only =", args.disk_only, ", rect_only =", args.rect_only, ")...")
 
+    rect_levels = [(math.pi / 12, 14), (math.pi / 16, 18), (math.pi / 20, 22), (math.pi / 26, 28), (math.pi / 36, 38), (math.pi / 46, 48)]
     disk_levels = [(0.16, 20, 56), (0.12, 26, 76), (0.095, 32, 96), (0.072, 44, 132)]
 
     if args.disk_only:
@@ -528,9 +573,16 @@ def main():
         disk_data = run_cavity_refinement("disk", disk_levels, strategies, seeds)
         elapsed = time.perf_counter() - t0
         _print_cavity_table(disk_data, "UNIT-DISK PEC CAVITY h-REFINEMENT (R = 1, s_div = 6.0, 7 modes, DENSE QUADRATURE)")
+    elif args.rect_only:
+        with open(json_path, "r") as f:
+            prev = json.load(f)
+        disk_data = prev["disk"]
+        lshape_data = prev["lshape"]
+        rect_data = run_cavity_refinement("rect", rect_levels, rect_strategies, seeds)
+        elapsed = time.perf_counter() - t0
+        _print_cavity_table(rect_data, "SQUARE PEC CAVITY EXTENDED h-REFINEMENT ([0, pi]^2, s_div = 6.0, 8 modes)")
     else:
-        rect_levels = [(math.pi / 12, 14), (math.pi / 16, 18), (math.pi / 20, 22), (math.pi / 26, 28)]
-        rect_data = run_cavity_refinement("rect", rect_levels, strategies, seeds)
+        rect_data = run_cavity_refinement("rect", rect_levels, rect_strategies, seeds)
 
         disk_data = run_cavity_refinement("disk", disk_levels, strategies, seeds)
 
@@ -538,7 +590,7 @@ def main():
         lshape_data = run_lshape_refinement(lshape_levels, seeds)
 
         elapsed = time.perf_counter() - t0
-        _print_cavity_table(rect_data, "SQUARE PEC CAVITY h-REFINEMENT ([0, pi]^2, s_div = 6.0, 8 modes)")
+        _print_cavity_table(rect_data, "SQUARE PEC CAVITY EXTENDED h-REFINEMENT ([0, pi]^2, s_div = 6.0, 8 modes)")
         _print_cavity_table(disk_data, "UNIT-DISK PEC CAVITY h-REFINEMENT (R = 1, s_div = 6.0, 7 modes)")
         _print_lshape_table(lshape_data)
 

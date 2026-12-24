@@ -251,7 +251,13 @@ def run_cavity_domain(
             "kc_max_err_pct": _agg([r["kc_max_err_pct"] for r in runs]),
         })
 
-    return {"domain": domain_kind, "n_nodes": len(clouds[0][0]), "n_target": n_target, "results": strat_results}
+    return {
+        "domain": domain_kind,
+        "n_nodes": float(np.mean([len(c[0]) for c in clouds])),
+        "n_nodes_seed42": len(clouds[0][0]),
+        "n_target": n_target,
+        "results": strat_results,
+    }
 
 
 def run_lshape_domain(
@@ -326,7 +332,12 @@ def run_lshape_domain(
             "a43_cor": _agg([r["a43_cor"] for r in runs]),
         })
 
-    return {"domain": "lshape", "n_nodes": len(clouds[0][0]), "results": strat_results}
+    return {
+        "domain": "lshape",
+        "n_nodes": float(np.mean([len(c[0]) for c in clouds])),
+        "n_nodes_seed42": len(clouds[0][0]),
+        "results": strat_results,
+    }
 
 
 def print_cavity_table(block: Dict):

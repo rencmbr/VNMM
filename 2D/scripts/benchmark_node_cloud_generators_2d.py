@@ -57,6 +57,7 @@ from src.node_cloud_generators_2d import (
     generate_qmc_cloud,
     generate_slak_kosec_pds_cloud,
 )
+from src.director_generators_2d import assign_directors
 from src.eigen_solver_cavity_2d import apply_pec_boundary_conditions
 from scripts.eabe_revision.common_vnmm_eabe import (
     analytical_circular_modes,
@@ -141,6 +142,7 @@ def _evaluate_single_seed(
     t0 = time.perf_counter()
     coords, vectors, is_boundary = gen_fn(domain, h, seed)
     t_gen = time.perf_counter() - t0
+    vectors = assign_directors(coords, is_boundary, vectors, strategy="random", domain=domain, seed=seed)
 
     geom = compute_geometric_metrics(coords, is_boundary, domain, h_target=h, eval_grid_n=180)
 
