@@ -200,7 +200,7 @@ def run_lshape_crossval(
     c_probe, _, _ = generate_slak_kosec_pds_cloud(domain, h=h_max, h_func=h_func, director_mode="random", seed=seeds[0])
     n_target_nodes = len(c_probe)
     best_h, best_diff = 0.105, 10**9
-    for cand_h in np.linspace(0.085, 0.130, 19):
+    for cand_h in np.linspace(0.065, 0.135, 36):
         c_try, _, _ = generate_slak_kosec_pds_cloud(domain, h=float(cand_h), director_mode="random", seed=seeds[0])
         diff = abs(len(c_try) - n_target_nodes)
         if diff < best_diff:
@@ -371,7 +371,7 @@ def plot_lshape_crossval_fields(out_path: str, seed: int = 42) -> Dict[str, int]
     c_probe, _, _ = generate_slak_kosec_pds_cloud(domain, h=h_max, h_func=h_func, director_mode="random", seed=seed)
     n_target_nodes = len(c_probe)
     best_h, best_diff = 0.105, 10**9
-    for cand_h in np.linspace(0.085, 0.130, 19):
+    for cand_h in np.linspace(0.065, 0.135, 36):
         c_try, _, _ = generate_slak_kosec_pds_cloud(domain, h=float(cand_h), director_mode="random", seed=seed)
         diff = abs(len(c_try) - n_target_nodes)
         if diff < best_diff:
