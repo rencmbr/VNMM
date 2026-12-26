@@ -510,18 +510,18 @@ Interior angles are sampled independently and identically (i.i.d.) on $\mathbb{R
 This baseline has complexity $\mathcal{O}(N)$ and provides no angular-diversity guarantee between neighboring nodes.
 
 \subsubsection{Greedy Discrete Palette Coloring (\texttt{binary\_2color}, \texttt{crossed\_4color})}
-Extending the alternating Cartesian director patterns of~\cite{ortiz2021nodal, stable_vnmm2d_2026} via greedy $k$-NN graph coloring~\cite{cormen2022introduction}, let $\mathcal{P}_C = \{\vec{u}_r\}_{r=1}^{C}$ on the unit circle $S^1$ be a fixed finite angular palette of $C$ candidate unit directors $\vec{u}_r = [\cos\alpha_r, \sin\alpha_r]^T$, with
+Extending the alternating Cartesian director patterns of~\cite{ortiz2021nodal, stable_vnmm2d_2026} via greedy $k$-NN graph coloring~\cite{cormen2022introduction}, let $\mathcal{D}_C = \{\vec{u}_r\}_{r=1}^{C}$ on the unit circle $S^1$ be a fixed finite angular palette of $C$ candidate unit directors $\vec{u}_r = [\cos\alpha_r, \sin\alpha_r]^T$, with
 \begin{equation}
-    \mathcal{P}_{2} = \{45^\circ,\, 135^\circ\} \quad (C = 2),
+    \mathcal{D}_{2} = \{45^\circ,\, 135^\circ\} \quad (C = 2),
     \qquad
-    \mathcal{P}_{4} = \{0^\circ,\, 45^\circ,\, 90^\circ,\, 135^\circ\} \quad (C = 4).
+    \mathcal{D}_{4} = \{0^\circ,\, 45^\circ,\, 90^\circ,\, 135^\circ\} \quad (C = 4).
     \label{eq:alg_palettes}
 \end{equation}
-Initialize the assigned set $\mathcal{A} \leftarrow V_{\mathrm{bnd}}$. Traverse $i \in \pi$ sequentially and select the candidate director $\vec{u} \in \mathcal{P}_C$ that minimizes the weighted alignment energy with already-assigned neighbors:
+Initialize the assigned set $\mathcal{A} \leftarrow V_{\mathrm{bnd}}$. Traverse $i \in \pi$ sequentially and select the candidate director $\vec{u} \in \mathcal{D}_C$ that minimizes the weighted alignment energy with already-assigned neighbors:
 \begin{equation}
     \vec{t}_i =
     \begin{cases}
-        \displaystyle\arg\min_{\vec{u} \in \mathcal{P}_C} \sum_{j \in \mathcal{N}_k(i) \cap \mathcal{A}} w_{ij}\,(\vec{u}\cdot\vec{t}_j)^2, & \text{if } \mathcal{N}_k(i) \cap \mathcal{A} \neq \emptyset, \\
+        \displaystyle\arg\min_{\vec{u} \in \mathcal{D}_C} \sum_{j \in \mathcal{N}_k(i) \cap \mathcal{A}} w_{ij}\,(\vec{u}\cdot\vec{t}_j)^2, & \text{if } \mathcal{N}_k(i) \cap \mathcal{A} \neq \emptyset, \\
         \vec{u}_1, & \text{otherwise},
     \end{cases}
     \qquad \mathcal{A} \leftarrow \mathcal{A} \cup \{i\}.
@@ -554,7 +554,7 @@ For each interior node $i \in V_{\mathrm{int}}$, estimate the local unit outward
     \end{cases}
     \label{eq:alg_sdf_normal}
 \end{align}
-where $j^*(i) \in V_{\mathrm{bnd}}$ is the nearest boundary node (medial-axis fallback). Defining the orthogonal tangent $\hat{\tau}_i = [-\hat{n}_{i,y}, \hat{n}_{i,x}]^T$ and node-dependent palette $\mathcal{P}^{(i)} = \{\hat{n}_i, \hat{\tau}_i\}$, the algorithm applies the exact same greedy overlap rule~\eqref{eq:alg_palette_greedy} along $\pi$ with $\mathcal{A}$ initialized to $V_{\mathrm{bnd}}$, at complexity $\mathcal{O}(N\log N)$.
+where $j^*(i) \in V_{\mathrm{bnd}}$ is the nearest boundary node (medial-axis fallback). Defining the orthogonal tangent $\hat{\tau}_i = [-\hat{n}_{i,y}, \hat{n}_{i,x}]^T$ and node-dependent palette $\mathcal{D}^{(i)} = \{\hat{n}_i, \hat{\tau}_i\}$, the algorithm applies the exact same greedy overlap rule~\eqref{eq:alg_palette_greedy} along $\pi$ with $\mathcal{A}$ initialized to $V_{\mathrm{bnd}}$, at complexity $\mathcal{O}(N\log N)$.
 
 \subsubsection{Antiferromagnetic Nematic Relaxation (\texttt{nematic\_relax})}
 This iterative scheme performs Gauss--Seidel coordinate descent on a global weighted nematic overlap energy modeled after the Lebwohl--Lasher quadratic interaction~\cite{degennes1993physics,lebwohl1972nematic} with an antiferromagnetic (repulsive) sign:
@@ -604,8 +604,8 @@ Table~\ref{tab:director_algorithms} summarizes the mathematical structure and as
         \texttt{sdf\_alternating}     & $\{\hat{n}_i, \hat{\tau}_i\}$ & Spatial BFS (greedy)          & $\min \sum w_{ij}(\vec{u}\cdot\vec{t}_j)^2$ & $\mathcal{O}(N\log N)$ \\
         \texttt{nematic\_relax}       & $[0, \pi)$ (cont.)            & Gauss--Seidel ($N_{\mathrm{iter}}=15$) & Closed-form $\lambda_{\min}(\mathbf{S}_i)$ & $\mathcal{O}(N\log N + N_{\mathrm{iter}}Nk)$ \\
         \texttt{det\_greedy}          & $\Theta_{18} \subset [0,\pi)$ & Gauss--Seidel ($N_{\mathrm{sweep}}=4$) & $\max \sum_{m\in\mathcal{S}(i)}\log|\det(\widehat{\mathbf{A}}_{s_m})|$ & $\mathcal{O}(N\log N + N_{\mathrm{sweep}}NQ\bar{d}_s)$ \\
-        \texttt{crossed4\_nematic}    & $[0, \pi)$ (cont.)            & \texttt{crossed\_4color} $\to$ GS ($8$) & $\mathcal{P}_4$ init + $\lambda_{\min}(\mathbf{S}_i)$ & $\mathcal{O}(N\log N + 8Nk)$ \\
-        \texttt{crossed4\_det\_greedy}& $\Theta_{18} \subset [0,\pi)$ & \texttt{crossed\_4color} $\to$ GS ($3$) & $\mathcal{P}_4$ init + $\max \sum\log|\det(\widehat{\mathbf{A}}_{s_m})|$ & $\mathcal{O}(N\log N + 3NQ\bar{d}_s)$ \\
+        \texttt{crossed4\_nematic}    & $[0, \pi)$ (cont.)            & \texttt{crossed\_4color} $\to$ GS ($8$) & $\mathcal{D}_4$ init + $\lambda_{\min}(\mathbf{S}_i)$ & $\mathcal{O}(N\log N + 8Nk)$ \\
+        \texttt{crossed4\_det\_greedy}& $\Theta_{18} \subset [0,\pi)$ & \texttt{crossed\_4color} $\to$ GS ($3$) & $\mathcal{D}_4$ init + $\max \sum\log|\det(\widehat{\mathbf{A}}_{s_m})|$ & $\mathcal{O}(N\log N + 3NQ\bar{d}_s)$ \\
         \bottomrule
     \end{tabular}}
 \end{table}
