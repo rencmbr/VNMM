@@ -758,12 +758,12 @@ At each level we compute the effective mesh size $h_{\mathrm{eff}} = \sqrt{|\Ome
 
 \begin{table}[!htbp]
     \centering
-    \caption{Three-seed (\texttt{42--44}) $h$-refinement convergence slopes $p$ ($R^2$) and stencil conditioning on \textbf{PDS + Repulsion} clouds (plus \texttt{Sobol'} on the square; $0.00\%$ fallback at every level, domain, and seed). Cavity benchmarks report slopes for $\mathrm{TE}_{11}$ interpolation errors (\textbf{RMS $\vec{E}$}, \textbf{RMS curl}) and mean modal cutoff error ($k_c$); L-shape electrostatics ($\alpha = 4/3$) reports global and corner ($r < 0.40$) relative $L^2$ error slopes.}
+    \caption{Three-seed (\texttt{42--44}) $h$-refinement convergence slopes $p$ ($R^2$) and stencil conditioning on \textbf{PDS + Repulsion} clouds (plus \texttt{Sobol'} on the square; $0.00\%$ fallback at every level, domain, and seed; \texttt{c4}: \texttt{crossed\_4color}; \texttt{c4\_nem}: \texttt{crossed4\_nematic}). Cavity benchmarks report slopes for $\mathrm{TE}_{11}$ interpolation errors (\textbf{RMS $\vec{E}$}, \textbf{RMS curl}) and mean modal cutoff error ($k_c$); L-shape electrostatics ($\alpha = 4/3$) reports global and corner ($r < 0.40$) relative $L^2$ error slopes.}
     \label{tab:h_refinement_slopes}
-    \resizebox{\textwidth}{!}{%
+    {\footnotesize\setlength{\tabcolsep}{3.5pt}%
     \begin{tabular}{lcccccr}
         \toprule
-        \textbf{Pipeline} & \textbf{$N$ range} & \textbf{$\kappa_{\mathrm{med}}$ range} & \textbf{Field / Global $p$ ($R^2$)} & \textbf{Curl / Corner $p$ ($R^2$)} & \textbf{$k_c$ $p$ ($R^2$)} & \textbf{Finest Error} \\
+        \textbf{Pipeline} & \shortstack{\textbf{$N$}\\\textbf{range}} & \shortstack{\textbf{$\kappa_{\mathrm{med}}$}\\\textbf{range}} & \shortstack{\textbf{Field / Glb.}\\\textbf{$p$ ($R^2$)}} & \shortstack{\textbf{Curl / Cor.}\\\textbf{$p$ ($R^2$)}} & \shortstack{\textbf{$k_c$}\\\textbf{$p$ ($R^2$)}} & \shortstack{\textbf{Finest}\\\textbf{Error}} \\
         \midrule
         \multicolumn{7}{l}{\emph{Square PEC Cavity ($s_{\mathrm{div}} = 6.0$, 6 levels, target M/8)}} \\
         \texttt{random}               & 167--2{,}222 & 7.96--8.49 & 2.23 (0.999) & 1.08 (0.997) & 2.00 (0.932) & 1.64\% \\
@@ -777,10 +777,10 @@ At each level we compute the effective mesh size $h_{\mathrm{eff}} = \sqrt{|\Ome
         \texttt{crossed4\_nematic}    & 137--643 & 5.66--6.79 & 2.32 (0.999) & 1.14 (0.999) & 2.52 (0.996) & 3.03\% \\
         \midrule
         \multicolumn{7}{l}{\emph{L-Shape Direct Vector-$\vec{E}$ Electrostatics ($\alpha = 4/3$, 4 levels, div-curl least squares)}} \\
-        \texttt{graded + random}           & 139--672 & 8.17--8.54 & 1.17 (0.897) & 1.04 (0.882) & --- & 0.0334 / 0.0931 \\
-        \texttt{graded + crossed\_4color}  & 139--672 & 4.56--4.80 & 1.39 (0.977) & 1.24 (0.977) & --- & 0.0229 / 0.0655 \\
-        \texttt{graded + crossed4\_nematic}& 139--672 & 4.58--5.52 & 1.14 (0.927) & 0.95 (0.939) & --- & 0.0293 / 0.0837 \\
-        \texttt{uniform + crossed4\_nematic}& 167--823 & 4.93--5.09 & 0.86 (0.960) & 0.83 (0.966) & --- & 0.0414 / 0.1192 \\
+        \texttt{graded + random}      & 139--672 & 8.17--8.54 & 1.17 (0.897) & 1.04 (0.882) & --- & 0.0334 / 0.0931 \\
+        \texttt{graded + c4}          & 139--672 & 4.56--4.80 & 1.39 (0.977) & 1.24 (0.977) & --- & 0.0229 / 0.0655 \\
+        \texttt{graded + c4\_nem}     & 139--672 & 4.58--5.52 & 1.14 (0.927) & 0.95 (0.939) & --- & 0.0293 / 0.0837 \\
+        \texttt{unif.\ + c4\_nem}     & 167--823 & 4.93--5.09 & 0.86 (0.960) & 0.83 (0.966) & --- & 0.0414 / 0.1192 \\
         \bottomrule
     \end{tabular}}
 \end{table}
