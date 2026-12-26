@@ -620,10 +620,11 @@ All nine interior director strategies (seven standalone and two warm-started hyb
     \centering
     \caption{Five-seed comparison of the nine interior vector-director strategies on identical \textbf{PDS + Repulsion} clouds across the three benchmarks. Columns report mean neighbor-director overlap $\overline{|\vec{t}_i\!\cdot\!\vec{t}_j|}$, mean local directional isotropy (Iso.), 5th-percentile normalized determinant $|\det|_{p5} = |\det(\widehat{\mathbf{A}})|_{p5}$, median stencil condition number $\kappa_{\mathrm{med}}$, and mean stencil size $K_{\mathrm{avg}}$. For the cavities, RMS $\vec{E}$ and RMS curl are relative $\mathrm{TE}_{11}$ interpolation errors, M is the number of matched modes, and Mean Err.\ ($\pm 1$ SD) and Max are relative $k_c$ errors (\%). For the L-shape, the last two columns report global and near-corner ($r < 0.40$) relative $L^2$ field errors ($\pm 1$ SD), while cavity-only metrics are marked ``---''.}
     \label{tab:results_directors}
+    \setlength{\tabcolsep}{1.8pt}%
     \resizebox{\textwidth}{!}{%
-    \begin{tabular}{lcccccccccc}
+    \begin{tabular}{@{}lcccccccccc@{}}
         \toprule
-        \textbf{Strategy} & \textbf{$\overline{|\vec{t}_i\!\cdot\!\vec{t}_j|}$} & \textbf{Iso.} & \textbf{$|\det|_{p5}$} & \textbf{$\kappa_{\mathrm{med}}$} & \textbf{$K_{\mathrm{avg}}$} & \shortstack{\textbf{RMS $\vec{E}$}\\\textbf{($\times 10^{-2}$)}} & \textbf{RMS curl} & \textbf{M} & \textbf{Mean Err.\ (\%)} & \textbf{Max (\%)} \\
+        \textbf{Strategy} & \textbf{$\overline{|\vec{t}_i\!\cdot\!\vec{t}_j|}$} & \textbf{Iso.} & \textbf{$|\det|_{p5}$} & \textbf{$\kappa_{\mathrm{med}}$} & \textbf{$K_{\mathrm{avg}}$} & \shortstack{\textbf{RMS $\vec{E}$}\\\textbf{($\times 10^{-2}$)}} & \shortstack{\textbf{RMS}\\\textbf{curl}} & \textbf{M} & \shortstack{\textbf{Mean}\\\textbf{Err.\ (\%)}} & \shortstack{\textbf{Max}\\\textbf{(\%)}} \\
         \midrule
         \multicolumn{11}{l}{\emph{Square PEC Cavity (mean $N = 441$, $s_{\mathrm{div}} = 6.0$, target M/8)}} \\
         \texttt{random}               & 0.639 & 0.496 & 0.840 & 8.18 & 7.35 & 2.48 & 0.128 & 8/8 & $6.24 \pm 0.32$ & 15.48 \\
@@ -647,7 +648,7 @@ All nine interior director strategies (seven standalone and two warm-started hyb
         \texttt{crossed4\_nematic}    & 0.473 & 0.688 & 0.947 & 5.83 & 6.63 & 0.96 & 0.082 & 7/7 & $6.00 \pm 0.24$ & 13.71 \\
         \texttt{crossed4\_det\_greedy}& 0.541 & 0.678 & 0.923 & 6.38 & 6.50 & 0.97 & 0.076 & 7/7 & $4.73 \pm 0.31$ & 10.70 \\
         \midrule
-        \multicolumn{8}{l}{\emph{Graded L-Shape Direct Electrostatics (mean $N = 289$, $\alpha = 4/3$, div-curl least squares)}} & & \textbf{Global $L^2$} & \textbf{Corner $L^2$} \\
+        \multicolumn{9}{l}{\emph{Graded L-Shape Direct Electrostatics (mean $N = 289$, $\alpha = 4/3$, div-curl least squares)}} & \textbf{Global $L^2$} & \textbf{Corner $L^2$} \\
         \texttt{random}               & 0.628 & 0.516 & 0.837 & 8.24 & 7.38 & --- & --- & --- & $0.059 \pm 0.007$ & $0.161 \pm 0.020$ \\
         \texttt{binary\_2color}       & 0.369 & 0.671 & 0.893 & 5.74 & 7.09 & --- & --- & --- & $0.045 \pm 0.004$ & $0.128 \pm 0.012$ \\
         \texttt{crossed\_4color}      & 0.354 & 0.707 & 0.978 & 4.66 & 7.24 & --- & --- & --- & $0.049 \pm 0.013$ & $0.135 \pm 0.035$ \\
@@ -687,10 +688,11 @@ Because Section~\ref{sec:preliminary_results} evaluated spatial generators with 
     \centering
     \caption{Paired 5-seed (\texttt{42--46}) spatial $\times$ directional cross-validation comparing \texttt{random} and \texttt{crossed\_4color} (c4) on identical nodal coordinates ($0.0\%$ fallback in all $200$ runs). Cavities report mean $k_c$ error (\%); the L-shape reports global (and corner $r < 0.40$) relative $L^2$ error for $\alpha = 4/3$. Columns $\Delta\mathrm{Err}$ and $\Delta\kappa$ give relative changes from \texttt{random} to \texttt{crossed\_4color}.}
     \label{tab:spatial_guided_crossval}
+    \setlength{\tabcolsep}{2.0pt}%
     \resizebox{\textwidth}{!}{%
-    \begin{tabular}{lrccccccc}
+    \begin{tabular}{@{}lrccccccc@{}}
         \toprule
-        \textbf{Generator} & \textbf{$N$} & \textbf{$\kappa_{\mathrm{med}}$ (rand $\to$ c4)} & \textbf{M (rand $\to$ c4)} & \textbf{Error (rand)} & \textbf{Error (c4)} & \textbf{Max / Corner (c4)} & \textbf{$\Delta$Err} & \textbf{$\Delta\kappa$} \\
+        \textbf{Generator} & \textbf{$N$} & \shortstack{\textbf{$\kappa_{\mathrm{med}}$}\\\textbf{(rand $\to$ c4)}} & \shortstack{\textbf{M}\\\textbf{(rand $\to$ c4)}} & \shortstack{\textbf{Error}\\\textbf{(rand)}} & \shortstack{\textbf{Error}\\\textbf{(c4)}} & \shortstack{\textbf{Max / Cor.}\\\textbf{(c4)}} & \textbf{$\Delta$Err} & \textbf{$\Delta\kappa$} \\
         \midrule
         \multicolumn{9}{l}{\emph{Square PEC Cavity ($s_{\mathrm{div}} = 6.0$, target M/8)}} \\
         Cartesian          & 441 & $8.17 \to 3.56$ & $7/8 \to 8/8$ & $6.31 \pm 0.34\%$ & $2.56 \pm 0.00\%$ & $7.84\%$ & $-59.4\%$ & $-56.5\%$ \\
