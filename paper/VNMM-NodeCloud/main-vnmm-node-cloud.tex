@@ -510,11 +510,12 @@ Interior angles are sampled independently and identically (i.i.d.) on $\mathbb{R
 This baseline has complexity $\mathcal{O}(N)$ and provides no angular-diversity guarantee between neighboring nodes.
 
 \subsubsection{Greedy Discrete Palette Coloring (\texttt{binary\_2color}, \texttt{crossed\_4color})}
-Extending the alternating Cartesian director patterns of~\cite{ortiz2021nodal, stable_vnmm2d_2026} via greedy $k$-NN graph coloring~\cite{cormen2022introduction}, let $\mathcal{D}_C = \{\vec{u}_r\}_{r=1}^{C}$ on the unit circle $S^1$ be a fixed finite angular palette of $C$ candidate unit directors $\vec{u}_r = [\cos\alpha_r, \sin\alpha_r]^T$, with
+Extending the alternating Cartesian director patterns of~\cite{ortiz2021nodal, stable_vnmm2d_2026} via greedy $k$-NN graph coloring~\cite{cormen2022introduction}, let $\mathcal{D}_C = \{\vec{u}_r\}_{r=1}^{C} \subset S^1$ be a fixed finite palette of $C$ candidate unit directors $\vec{u}_r = \vec{u}(\alpha_r) = [\cos\alpha_r, \sin\alpha_r]^T$, with
 \begin{equation}
-    \mathcal{D}_{2} = \{45^\circ,\, 135^\circ\} \quad (C = 2),
-    \qquad
-    \mathcal{D}_{4} = \{0^\circ,\, 45^\circ,\, 90^\circ,\, 135^\circ\} \quad (C = 4).
+    \begin{aligned}
+        \mathcal{D}_{2} &= \big\{\vec{u}(45^\circ),\, \vec{u}(135^\circ)\big\} && (C = 2), \\
+        \mathcal{D}_{4} &= \big\{\vec{u}(0^\circ),\, \vec{u}(45^\circ),\, \vec{u}(90^\circ),\, \vec{u}(135^\circ)\big\} && (C = 4).
+    \end{aligned}
     \label{eq:alg_palettes}
 \end{equation}
 Initialize the assigned set $\mathcal{A} \leftarrow V_{\mathrm{bnd}}$. Traverse $i \in \pi$ sequentially and select the candidate director $\vec{u} \in \mathcal{D}_C$ that minimizes the weighted alignment energy with already-assigned neighbors:
