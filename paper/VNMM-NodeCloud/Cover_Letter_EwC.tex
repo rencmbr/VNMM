@@ -1,0 +1,69 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[top=1.4cm,bottom=1.4cm,left=1.7cm,right=1.7cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{hyperref}
+\usepackage{charter}
+\usepackage{microtype}
+\usepackage{enumitem}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    urlcolor=blue,
+    citecolor=blue
+}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.32em}
+
+\begin{document}
+
+\textbf{Prof. Yongjie Jessica Zhang} \\
+Editor-in-Chief, \textit{Engineering with Computers} (Springer Nature)
+
+\textbf{Date:} December 27, 2026 \hfill \textbf{Subject:} Submission of Original Research Article
+
+Dear Prof. Zhang and Editorial Board,
+
+We are pleased to submit our original research manuscript entitled:
+\begin{center}
+\vspace{-0.25em}
+\textbf{``Automatic Spatial Node-Cloud and Vector-Director Generation for the Two-Dimensional Vector Nodal Meshless Method''}
+\vspace{-0.25em}
+\end{center}
+by Renato C. Mesquita, B\'arbara M. F. Gon\c{c}alves, and Luilly A. G. Ortiz, for consideration for publication as an original research article in \textit{Engineering with Computers}.
+
+\textbf{Context and Relevance to \textit{Engineering with Computers}:} \\
+\textit{Engineering with Computers} is a leading international venue for computational geometry, automatic discretization, mesh generation, and simulation-based engineering. In two-dimensional computational electromagnetics, the Vector Nodal Meshless Method (VNMM) with the complete linear vector basis ($\mathcal{P}^1 = \mathcal{P}_1 \times \mathcal{P}_1$) faces a preprocessing challenge fundamentally different from scalar meshless methods: every row of its dimensionless placement matrix $\widehat{\mathbf{A}}$ couples relative nodal coordinates directly to a unit vector director $\vec{t}_k$. High accuracy, fallback-free stencils, and low matrix conditioning therefore require co-designing \emph{both} spatial node placement and interior director orientation.
+
+\textbf{Main Novel Contributions of this Work:}
+\begin{enumerate}[noitemsep,topsep=1.5pt,parsep=1.5pt]
+    \item \textbf{Spatial Node-Cloud Survey and Benchmark:} We survey seven node-generation paradigms, catalog open-source tools, and conduct a controlled 5-seed benchmark across convex, curved, and non-convex domains. Boundary-seeded variable-density Slak--Kosec Poisson-disk sampling with lightweight local repulsion (\texttt{PDS + Repulsion}) emerges as the most consistent purely meshless nodal backbone ($0.00\%$ fallback, strong curved-wall conformity, and substantial accuracy gains from automatic local grading).
+    \item \textbf{Vector-Director Assignment on $\mathbb{RP}^1$:} Formulating interior orientation assignment on the real projective line $\mathbb{RP}^1$ via an antiferromagnetic nematic structure tensor, we introduce and benchmark nine strategies (including discrete coloring, SDF-aligned alternation, continuous nematic relaxation, and direct $|\det(\widehat{\mathbf{A}})|$ ascent). Centroid-rooted Spatial BFS \texttt{crossed\_4color} provides the fastest geometry-adaptive general-purpose choice, locking onto $\{0^\circ, 90^\circ\}$ along axis-aligned walls and recruiting $\{45^\circ, 135^\circ\}$ along curved boundaries.
+    \item \textbf{Cross-Validation and QMC Diagnostics:} A paired 200-solve spatial $\times$ directional cross-validation confirms consistent conditioning and accuracy improvements ($7.7\%$--$59.4\%$ error reductions) across every tested domain--generator pair. Targeted diagnostics resolve the apparent quasi-Monte Carlo (QMC) cavity advantage as coarse-mesh penalty--softening cancellation rather than superior approximation quality.
+    \item \textbf{Extended Refinement, Complex Geometries, and Reproducibility:} Extended $h$-refinement (up to $N \approx 2{,}222$), runtime scaling ($<0.8\%$ cost for \texttt{crossed\_4color}), hyperparameter sensitivity ablations, and complex-geometry validations (5-lobe starfish and multiply connected eccentric coaxial cable, highlighting continuous \texttt{nematic\_relax} on doubly-curved TEM modes) are backed by an open-source Python package with automated unit tests and JSON datasets at \url{https://github.com/rencmbr/VNMM-NodeCloud-EwC}.
+\end{enumerate}
+
+\textbf{Companion Preprint Disclosure:} \\
+In full transparency, we note a related parallel preprint by our group, \textit{``A Stabilized Vector Nodal Meshless Method for $H(\mathbf{curl})$ 2D Electromagnetic Problems on Irregular Point Clouds''} (SSRN, doi:10.2139/ssrn.7661625). That manuscript establishes the underlying VNMM $\mathcal{P}^1$ formulation and spectral stabilization, whereas the present submission investigates the distinct preprocessing problem of automatic spatial node-cloud generation and $\mathbb{RP}^1$ director assignment, with no overlap of reported results.
+
+\textbf{Mandatory Author Declarations:}
+\begin{itemize}[noitemsep,topsep=1.5pt,parsep=1pt]
+    \item This manuscript represents original research and has not been published previously, nor is it currently under consideration for publication elsewhere.
+    \item All authors have approved the manuscript and agree with its submission to \textit{Engineering with Computers}.
+    \item The authors declare no competing financial or non-financial interests that could influence this work.
+    \item The complete code, datasets, and reproduction scripts are openly available at \url{https://github.com/rencmbr/VNMM-NodeCloud-EwC}.
+    \item Generative AI and AI-assisted tools (Google Antigravity and Google Gemini) were used only for drafting/refining text, LaTeX formatting, and assisting with script refactoring; this usage is transparently declared in the manuscript's \textit{Declarations} section, and the authors take full responsibility for all content.
+\end{itemize}
+
+Thank you very much for your time and consideration of our manuscript.
+
+\vspace{0.35em}
+Sincerely yours,
+
+\textbf{Prof. Renato C. Mesquita} (Corresponding Author, ORCID: 0000-0003-1837-1355) \\
+Department of Electrical Engineering, Universidade Federal de Minas Gerais (UFMG) \\
+Av. Ant\^onio Carlos, 6627, Belo Horizonte, MG 31270-901, Brazil \quad | \quad E-mail: \href{mailto:renato@ufmg.br}{renato@ufmg.br}
+
+\end{document}
