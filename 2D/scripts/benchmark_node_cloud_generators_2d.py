@@ -304,65 +304,37 @@ def _aggregate_generator(name: str, runs: List[Dict]) -> Dict:
 
 def _plot_comparison(results: List[Dict], domain, domain_kind: str, n_seeds: int, equalize_n: bool, out_path: str):
     n = len(results)
-    fig = plt.figure(figsize=(3.05 * n, 7.3), constrained_layout=True)
-    gs = fig.add_gridspec(2, n, height_ratios=[1.12, 1.0])
+    ncols = 4 if n > 4 else n
+    nrows = math.ceil(n / ncols)
+    fig, axes = plt.subplots(nrows, ncols, figsize=(3.2 * ncols, 3.25 * nrows), constrained_layout=True)
+    axes_flat = np.atleast_1d(axes).ravel()
 
-    # Top row: scatter plots of the first-seed point clouds
     xmin, xmax, ymin, ymax = domain.bbox
     pad = 0.04 * (xmax - xmin)
-    for col, res in enumerate(results):
-        ax = fig.add_subplot(gs[0, col])
+    for idx, res in enumerate(results):
+        ax = axes_flat[idx]
         c = res["_coords"]
         b = res["_is_boundary"]
-        ax.scatter(c[~b, 0], c[~b, 1], s=10, color="#1f4e79", alpha=0.85)
-        ax.scatter(c[b, 0], c[b, 1], s=12, color="#c0392b", marker="s")
+        ax.scatter(c[~b, 0], c[~b, 1], s=14, color="#1f4e79", alpha=0.85, label="Interior nodes")
+        ax.scatter(c[b, 0], c[b, 1], s=18, color="#c0392b", marker="s", label="PEC boundary nodes")
         if domain_kind == "disk":
             th = np.linspace(0, 2 * np.pi, 250)
-            ax.plot(domain.radius * np.cos(th), domain.radius * np.sin(th), "k-", lw=0.9)
+            ax.plot(domain.radius * np.cos(th), domain.radius * np.sin(th), "k-", lw=1.0, label=r"Boundary $\partial\Omega$")
         else:
-            ax.plot([0, domain.lx, domain.lx, 0, 0], [0, 0, domain.ly, domain.ly, 0], "k-", lw=0.9)
+            ax.plot([0, domain.lx, domain.lx, 0, 0], [0, 0, domain.ly, domain.ly, 0], "k-", lw=1.0, label=r"Boundary $\partial\Omega$")
         ax.set_aspect("equal")
         ax.set_xlim(xmin - pad, xmax + pad)
         ax.set_ylim(ymin - pad, ymax + pad)
-        ax.set_title(res["name"], fontsize=10.0)
-        ax.set_xticks([])
-        ax.set_yticks([])
+        ax.set_title(res["name"], fontsize=11.0, fontweight="bold")
+        ax.axis("off")
 
-    # Bottom row: 4 comparative bar charts with +/- 1 std error bars when n_seeds > 1
-    labels = [r["name"] for r in results]
-    x = np.arange(n)
-    colors = ["#4c72b0", "#55a868", "#c44e52", "#8172b3", "#ccb974", "#64b5cd", "#dd8452"]
-
-    sub_gs = gs[1, :].subgridspec(1, 4, wspace=0.24)
-    panels = [
-        ("(a)", r"$\rho_X$", [r["geom"]["rho_mesh"] for r in results]),
-        ("(b)", r"$\kappa_{\mathrm{med}}(\widehat{\mathbf{A}})$", [r["conditioning"]["cond_hat_median"] for r in results]),
-        ("(c)", "Rel. RMS curl", [r["interpolation"]["err_curl_rel_rms"] for r in results]),
-        ("(d)", r"Mean $k_c$ err. (%)", [r["cavity"]["mean_kc_err_pct"] for r in results]),
-    ]
-    for p_idx, (title, ylabel, stats_list) in enumerate(panels):
-        ax = fig.add_subplot(sub_gs[0, p_idx])
-        means = [d["mean"] for d in stats_list]
-        stds = [d["std"] for d in stats_list] if n_seeds > 1 else None
-        ax.bar(
-            x,
-            means,
-            yerr=stds,
-            capsize=3 if n_seeds > 1 else 0,
-            error_kw={"elinewidth": 1.0, "ecolor": "#222222"},
-            color=colors[:n],
-            edgecolor="k",
-            linewidth=0.5,
-            alpha=0.9,
-        )
-        ax.set_xticks(x)
-        ax.set_xticklabels(labels, fontsize=8.0, rotation=28, ha="right")
-        ax.set_ylabel(ylabel, fontsize=9.5)
-        ax.set_title(title, fontsize=10.5, fontweight="bold")
-        ax.grid(axis="y", linestyle="--", alpha=0.45)
-        tops = [m + (s if stds else 0.0) for m, s in zip(means, stds or [0.0] * n) if np.isfinite(m)]
-        ymax_b = max(tops, default=1.0)
-        ax.set_ylim(0, ymax_b * 1.14)
+    if len(axes_flat) > n:
+        handles, labels = axes_flat[0].get_legend_handles_labels()
+        for extra_idx in range(n, len(axes_flat)):
+            ax_extra = axes_flat[extra_idx]
+            ax_extra.axis("off")
+            if extra_idx == n:
+                ax_extra.legend(handles, labels, loc="center", frameon=True, fontsize=10.5, markerscale=1.3)
 
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     fig.savefig(out_path, dpi=300)

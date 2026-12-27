@@ -8,7 +8,7 @@ addressing the Engineering with Computers senior-reviewer comments:
 - M1 (QMC Paradox):
   (a) s_div sweep on square PEC cavity (s_div in {1, 3, 6, 12}, N ~ 441):
       Sobol' (QMC) + crossed_4color vs. PDS + Repulsion + crossed_4color.
-  (b) Penalty-free L-shape direct electrostatics (alpha = 4/3, s_div = 1.0,
+  (b) L-shape direct div-curl least-squares electrostatics (alpha = 4/3, s_div = 1.0,
       matched N ~ 289): Halton/Sobol' (QMC) vs. uniform and corner-graded
       PDS + Repulsion (all with crossed_4color).
 
@@ -230,7 +230,7 @@ def run_m1_qmc_diagnostics(seeds: List[int]) -> Dict:
                 f"max={row['kc_max_err_pct']['mean']:5.2f}%  rms_curl={row['rms_curl']['mean']:.3f}"
             )
 
-    # M1b: Penalty-free L-shape direct electrostatics (alpha = 4/3, s_div = 1.0, matched N ~ 289)
+    # M1b: L-shape direct div-curl least-squares electrostatics (alpha = 4/3, s_div = 1.0, matched N ~ 289)
     ls_dom = LShapeDomain2D(1.0)
     h_min, h_max = 0.045, 0.145
     h_func = make_corner_spacing_func((0.0, 0.0), h_min, h_max, 1.0, 1.0)

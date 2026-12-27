@@ -5,8 +5,10 @@ benchmark_h_refinement_2d.py
 Multi-seed h-refinement convergence benchmark for the VNMM (P^1) pipeline on
 the ``PDS + Repulsion`` spatial backbone across three 2D domains:
 
-1. Square PEC cavity ([0, pi]^2, s_div = 6.0, lowest 8 modes):
-   Comparing ``random``, ``crossed_4color``, and ``crossed4_nematic``.
+1. Square PEC cavity ([0, pi]^2, s_div = 12.0, lowest 8 modes):
+   Comparing ``random``, ``crossed_4color``, ``crossed4_nematic``, and
+   ``sobol_crossed_4color``. (2x the regular-grid penalty following the
+   irregular-cloud safety margin in the stabilized VNMM 2D study.)
 2. Unit-disk PEC cavity (R = 1, s_div = 6.0, lowest 7 well-separated modes):
    Comparing ``random``, ``crossed_4color``, and ``crossed4_nematic``.
 3. Canonical non-convex L-shape direct vector-E electrostatics
@@ -564,6 +566,7 @@ def main():
 
     rect_levels = [(math.pi / 12, 14), (math.pi / 16, 18), (math.pi / 20, 22), (math.pi / 26, 28), (math.pi / 36, 38), (math.pi / 46, 48)]
     disk_levels = [(0.16, 20, 56), (0.12, 26, 76), (0.095, 32, 96), (0.072, 44, 132)]
+    s_div_rect = 12.0  # 2x regular-grid penalty for irregular-cloud safety margin
 
     if args.disk_only:
         with open(json_path, "r") as f:
@@ -578,11 +581,11 @@ def main():
             prev = json.load(f)
         disk_data = prev["disk"]
         lshape_data = prev["lshape"]
-        rect_data = run_cavity_refinement("rect", rect_levels, rect_strategies, seeds)
+        rect_data = run_cavity_refinement("rect", rect_levels, rect_strategies, seeds, s_div=s_div_rect)
         elapsed = time.perf_counter() - t0
-        _print_cavity_table(rect_data, "SQUARE PEC CAVITY EXTENDED h-REFINEMENT ([0, pi]^2, s_div = 6.0, 8 modes)")
+        _print_cavity_table(rect_data, f"SQUARE PEC CAVITY EXTENDED h-REFINEMENT ([0, pi]^2, s_div = {s_div_rect:.1f}, 8 modes)")
     else:
-        rect_data = run_cavity_refinement("rect", rect_levels, rect_strategies, seeds)
+        rect_data = run_cavity_refinement("rect", rect_levels, rect_strategies, seeds, s_div=s_div_rect)
 
         disk_data = run_cavity_refinement("disk", disk_levels, strategies, seeds)
 
@@ -590,7 +593,7 @@ def main():
         lshape_data = run_lshape_refinement(lshape_levels, seeds)
 
         elapsed = time.perf_counter() - t0
-        _print_cavity_table(rect_data, "SQUARE PEC CAVITY EXTENDED h-REFINEMENT ([0, pi]^2, s_div = 6.0, 8 modes)")
+        _print_cavity_table(rect_data, f"SQUARE PEC CAVITY EXTENDED h-REFINEMENT ([0, pi]^2, s_div = {s_div_rect:.1f}, 8 modes)")
         _print_cavity_table(disk_data, "UNIT-DISK PEC CAVITY h-REFINEMENT (R = 1, s_div = 6.0, 7 modes)")
         _print_lshape_table(lshape_data)
 

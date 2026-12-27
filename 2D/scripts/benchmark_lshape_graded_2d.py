@@ -310,53 +310,31 @@ def _aggregate(name: str, is_graded: bool, runs: List[Dict]) -> Dict:
 
 def _plot_lshape_results(results: List[Dict], domain: LShapeDomain2D, n_seeds: int, out_path: str):
     n = len(results)
-    fig = plt.figure(figsize=(3.2 * n, 7.3), constrained_layout=True)
-    gs = fig.add_gridspec(2, n, height_ratios=[1.15, 1.0])
+    ncols = 3 if n > 3 else n
+    nrows = math.ceil(n / ncols)
+    fig, axes = plt.subplots(nrows, ncols, figsize=(3.4 * ncols, 3.45 * nrows), constrained_layout=True)
+    axes_flat = np.atleast_1d(axes).ravel()
 
     verts = np.vstack([domain.vertices, domain.vertices[0]])
-    for col, res in enumerate(results):
-        ax = fig.add_subplot(gs[0, col])
+    for idx, res in enumerate(results):
+        ax = axes_flat[idx]
         c = res["_coords"]
         b = res["_is_boundary"]
-        ax.scatter(c[~b, 0], c[~b, 1], s=9, color="#1f4e79", alpha=0.85)
-        ax.scatter(c[b, 0], c[b, 1], s=11, color="#c0392b", marker="s")
-        ax.plot(verts[:, 0], verts[:, 1], "k-", lw=0.9)
-        ax.plot(0.0, 0.0, marker="x", color="#e67e22", markersize=7, mew=1.8)
+        ax.scatter(c[~b, 0], c[~b, 1], s=13, color="#1f4e79", alpha=0.85, label="Interior nodes")
+        ax.scatter(c[b, 0], c[b, 1], s=16, color="#c0392b", marker="s", label="Boundary nodes")
+        ax.plot(verts[:, 0], verts[:, 1], "k-", lw=1.0, label=r"Boundary $\partial\Omega$")
+        ax.plot(0.0, 0.0, marker="x", color="#e67e22", markersize=8, mew=2.0, linestyle="None", label="Re-entrant corner")
         ax.set_aspect("equal")
         ax.set_xlim(-1.08, 1.08)
         ax.set_ylim(-1.08, 1.08)
-        ax.set_title(res["name"], fontsize=9.5)
-        ax.set_xticks([])
-        ax.set_yticks([])
+        ax.set_title(res["name"], fontsize=11.0, fontweight="bold")
+        ax.axis("off")
 
-    labels = [r["name"] for r in results]
-    x = np.arange(n)
-    colors = ["#4c72b0", "#ccb974", "#64b5cd", "#d95f02", "#c0392b", "#2ca02c"]
-    sub_gs = gs[1, :].subgridspec(1, 4, wspace=0.24)
-    panels = [
-        ("(a)", r"$N(r < 0.35)$", [r["geom"]["n_corner_r035"] for r in results]),
-        ("(b)", r"Global $L^2$ error", [r["es_alpha_2_3"]["err_E_global"] for r in results]),
-        ("(c)", r"Corner $L^2$ error", [r["es_alpha_2_3"]["err_E_corner"] for r in results]),
-        ("(d)", r"Corner $L^2$ error", [r["es_alpha_4_3"]["err_E_corner"] for r in results]),
-    ]
-    for p_idx, (title, ylabel, stats_list) in enumerate(panels):
-        ax = fig.add_subplot(sub_gs[0, p_idx])
-        means = [d["mean"] for d in stats_list]
-        stds = [d["std"] for d in stats_list] if n_seeds > 1 else None
-        ax.bar(
-            x, means, yerr=stds,
-            capsize=3 if n_seeds > 1 else 0,
-            error_kw={"elinewidth": 1.0, "ecolor": "#222222"},
-            color=colors[:n], edgecolor="k", linewidth=0.5, alpha=0.9,
-        )
-        ax.set_xticks(x)
-        ax.set_xticklabels(labels, fontsize=8.0, rotation=28, ha="right")
-        ax.set_ylabel(ylabel, fontsize=9.5)
-        ax.set_title(title, fontsize=10.5, fontweight="bold")
-        ax.grid(axis="y", linestyle="--", alpha=0.45)
-        tops = [m + (s if stds else 0.0) for m, s in zip(means, stds or [0.0] * n) if np.isfinite(m)]
-        ymax = max(tops, default=1.0)
-        ax.set_ylim(0, ymax * 1.14)
+    for extra_idx in range(n, len(axes_flat)):
+        axes_flat[extra_idx].axis("off")
+
+    handles, labels = axes_flat[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="outside lower center", ncol=4, frameon=True, fontsize=9.5)
 
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     fig.savefig(out_path, dpi=300)
