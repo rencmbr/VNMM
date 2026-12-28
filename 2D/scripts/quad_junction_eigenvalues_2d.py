@@ -385,8 +385,6 @@ def plot_quad_junction_geometry(res, eps_map):
     ax.quiver(coords[is_pec, 0], coords[is_pec, 1], vectors[is_pec, 0], vectors[is_pec, 1],
               color="#C62828", scale=42, width=0.0032, headwidth=3.5, headlength=4.0, label="PEC Nodes (Staggered)")
 
-    ax.set_title("Cavity with Four-Material Corner Junction\nPoint Cloud and Vector Directors",
-                 fontsize=12, fontweight='bold')
     ax.set_xlabel("x (m)")
     ax.set_ylabel("y (m)")
     ax.set_xlim(-1.15, 1.15)

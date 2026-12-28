@@ -111,11 +111,6 @@ def main():
     ax.set_ylim(0.45, 58.0)
     ax.set_xlabel(r"Number of Nodes ($N$) / Spacing ($h$) / Penalty ($s_{\mathrm{div}}$)", fontsize=10.5)
     ax.set_ylabel(r"6-Mode Mean Relative Error in $k_c$ (%)", fontsize=10.5)
-    ax.set_title(
-        "Mean Cutoff-Wavenumber Convergence (6 Modes, Random Directors)\n" +
-        r"$s_{\mathrm{div}}(h)=\max(6,\,6\,h_0/h)$, Aligned Grid, $3\times 3$ Gauss",
-        fontweight="bold", fontsize=11.0, pad=10,
-    )
     ax.grid(True, which="both", linestyle=":", alpha=0.55)
     ax.legend(handles=[l_C, l_D, l_oh, l_oh2], loc="lower left", fontsize=8.6, framealpha=0.95)
 

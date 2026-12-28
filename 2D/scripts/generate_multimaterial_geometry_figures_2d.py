@@ -42,7 +42,6 @@ def generate_h_ridge_geometry_figure():
     ax.text(-1.75, 0.0, props_text, fontsize=9.5, ha="center", va="center",
             bbox=dict(boxstyle="round,pad=0.5", facecolor="white", edgecolor="#0D47A1", alpha=0.9))
 
-    ax.set_title("Geometry of the Anisotropic H-Shaped Ridge Waveguide", fontsize=11, fontweight="bold", pad=12)
     ax.set_xlabel("x (m)", fontsize=10)
     ax.set_ylabel("y (m)", fontsize=10)
     ax.set_xlim(-2.8, 2.8)
@@ -90,7 +89,6 @@ def generate_bimaterial_circular_geometry_figure():
                 xytext=(-0.52, -0.48), ha="center", fontsize=8.5, color="#B71C1C", fontweight="bold",
                 arrowprops=dict(arrowstyle="->", color="#B71C1C", lw=1.0))
 
-    ax.set_title("Geometry of the Bimaterial Anisotropic Waveguide with PEC Cylinders", fontsize=11, fontweight="bold", pad=12)
     ax.set_xlabel("x (m)", fontsize=10)
     ax.set_ylabel("y (m)", fontsize=10)
     ax.set_xlim(-2.3, 2.3)

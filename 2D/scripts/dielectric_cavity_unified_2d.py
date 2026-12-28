@@ -347,7 +347,6 @@ def plot_contrast_figure(contrast_results, out_path):
     lines1, labels1 = ax1.get_legend_handles_labels()
     lines2, labels2 = ax2.get_legend_handles_labels()
     ax1.legend(lines1 + lines2, labels1 + labels2, loc="upper right", fontsize=8.0, framealpha=0.92)
-    ax1.set_title("Dielectric Contrast Sensitivity ($\\varepsilon_{r2}/\\varepsilon_{r1}$ up to $16:1$)\nAnalytical vs. 2D VNMM ($\\eta = 0\\%$ and $\\eta = 25\\%$)", fontweight="bold")
 
     plt.tight_layout()
     plt.savefig(out_path, dpi=220, bbox_inches="tight")
