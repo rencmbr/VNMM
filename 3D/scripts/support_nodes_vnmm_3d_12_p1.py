@@ -57,11 +57,13 @@ def support_nodes_vnmm_3d_12_p1(
     search_tree=None,
     K=24,
     Tol_det=1e-6,
+    Tol_hat=1e-3,
     adaptive=True,
     step_K=6,
     K_max=None,
     method="pivoted_qr",
     scales=None,
+    gamma=1.0,
     # Compatibility aliases
     arvore_busca=None,
     adaptativo=None,
@@ -148,7 +150,7 @@ def support_nodes_vnmm_3d_12_p1(
             try:
                 row_norms = la.norm(M_hat, axis=1, keepdims=True)
                 M_unit = M_hat / np.where(row_norms > 1e-15, row_norms, 1.0)
-                weights = (1.0 + d_hat2) ** (-3.0)
+                weights = (1.0 + d_hat2) ** (-gamma)
                 M_weighted = M_unit * weights[:, None]
 
                 Q, R, piv = la.qr(M_weighted.T, pivoting=True)
@@ -184,7 +186,7 @@ def support_nodes_vnmm_3d_12_p1(
                     best_A = A
                     best_effective_k = int(np.max(candidate_local)) + 1
 
-                if det_A >= Tol_det or det_hat >= 1e-5:
+                if det_hat >= Tol_hat or det_A >= Tol_det:
                     return candidate_dodecet, det_A, A, best_effective_k
             except Exception:
                 pass
