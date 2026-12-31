@@ -309,6 +309,10 @@ def _plot_comparison(results: List[Dict], domain, domain_kind: str, n_seeds: int
     fig, axes = plt.subplots(nrows, ncols, figsize=(3.2 * ncols, 3.25 * nrows), constrained_layout=True)
     axes_flat = np.atleast_1d(axes).ravel()
 
+    display_name_map = {
+        "Sobol (QMC)": "Sobol' (QMC)",
+        "Slak-Kosec PDS": "Slak\u2013Kosec PDS",
+    }
     xmin, xmax, ymin, ymax = domain.bbox
     pad = 0.04 * (xmax - xmin)
     for idx, res in enumerate(results):
@@ -325,7 +329,9 @@ def _plot_comparison(results: List[Dict], domain, domain_kind: str, n_seeds: int
         ax.set_aspect("equal")
         ax.set_xlim(xmin - pad, xmax + pad)
         ax.set_ylim(ymin - pad, ymax + pad)
-        ax.set_title(res["name"], fontsize=11.0, fontweight="bold")
+        sub_lbl = chr(ord("a") + idx)
+        disp_name = display_name_map.get(res["name"], res["name"])
+        ax.set_title(f"({sub_lbl}) {disp_name}", fontsize=10.5, fontweight="bold")
         ax.axis("off")
 
     if len(axes_flat) > n:

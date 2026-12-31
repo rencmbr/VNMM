@@ -107,6 +107,38 @@ class TestDirectorGenerators2D(unittest.TestCase):
         d_hyb = _median_6nn_det_hat(coords, v_hyb)
         self.assertGreaterEqual(d_hyb, d_c4)
 
+    def test_crossed4_rotational_equivariance_with_4rosy_frame(self):
+        dom = RectDomain2D(np.pi, np.pi)
+        coords, v_ref, is_b = generate_pds_repulsion_cloud(dom, h=np.pi / 12.0, n_relax=10, seed=42)
+        v_orig = assign_directors(
+            coords, is_b, v_ref, strategy="crossed_4color", domain=dom, seed=42, align_boundary_frame=True
+        )
+
+        # Rotate cloud and boundary tangents rigidly by 20 degrees
+        ang = np.deg2rad(20.0)
+        c, s = np.cos(ang), np.sin(ang)
+        R = np.array([[c, -s], [s, c]])
+        coords_rot = coords @ R.T
+        v_ref_rot = v_ref @ R.T
+
+        v_rot = assign_directors(
+            coords_rot, is_b, v_ref_rot, strategy="crossed_4color", domain=dom, seed=42, align_boundary_frame=True
+        )
+        v_expected = v_orig @ R.T
+        # Directors live on RP^1: check |v_rot . v_expected| == 1
+        dots = np.abs(np.sum(v_rot * v_expected, axis=1))
+        np.testing.assert_allclose(dots, 1.0, atol=1e-12)
+
+    def test_finer_discrete_palettes(self):
+        dom = DiskDomain2D(1.0)
+        coords, v_ref, is_b = generate_pds_repulsion_cloud(dom, h=0.20, n_relax=8, seed=42)
+        b_orig = v_ref[is_b].copy()
+        for strat in ("palette_6color", "palette_8color"):
+            vecs = assign_directors(coords, is_b, b_orig, strategy=strat, domain=dom, seed=42)
+            self.assertEqual(vecs.shape, (len(coords), 2))
+            np.testing.assert_allclose(np.linalg.norm(vecs, axis=1), 1.0, atol=1e-12)
+            np.testing.assert_allclose(vecs[is_b], b_orig, atol=1e-12)
+
     def test_compatibility_with_vnmm_assembler(self):
         dom = RectDomain2D(np.pi, np.pi)
         coords, v_ref, is_b = generate_pds_repulsion_cloud(dom, h=np.pi / 10.0, n_relax=8, seed=42)

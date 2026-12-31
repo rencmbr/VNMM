@@ -14,7 +14,8 @@ the ``PDS + Repulsion`` spatial backbone across three 2D domains:
 3. Canonical non-convex L-shape direct vector-E electrostatics
    ([-1, 1]^2 \\ [0, 1]^2, s_div = 1.0, alpha = 4/3, r_grad = 0.65, p = 1.5):
    Comparing ``graded + random``, ``graded + crossed_4color``,
-   ``graded + crossed4_nematic``, and ``uniform + crossed4_nematic``.
+   ``graded + crossed4_nematic``, ``uniform + crossed_4color``, and
+   ``uniform + crossed4_nematic``.
 
 Outputs:
 - Printed convergence tables and fitted log-log slopes p (with R^2)
@@ -290,6 +291,7 @@ def run_lshape_refinement(
         ("graded + random", True, "random"),
         ("graded + crossed_4color", True, "crossed_4color"),
         ("graded + crossed4_nematic", True, "crossed4_nematic"),
+        ("uniform + crossed_4color", False, "crossed_4color"),
         ("uniform + crossed4_nematic", False, "crossed4_nematic"),
     ]
     by_pipeline: Dict[str, List[Dict]] = {name: [] for name, _, _ in pipelines}
@@ -459,8 +461,8 @@ def plot_convergence(rect_data: Dict, disk_data: Dict, lshape_data: Dict, out_pa
             anchor_y = ys[0] * 1.35
     ax.set_xscale("log")
     ax.set_yscale("log")
-    _add_ref_slope(ax, all_h, anchor_y, 1.0, "O(h)", "--")
-    _add_ref_slope(ax, all_h, anchor_y * 0.45, 2.0, "O(h^2)", ":")
+    _add_ref_slope(ax, all_h, anchor_y, 1.0, r"$\mathcal{O}(h)$", "--")
+    _add_ref_slope(ax, all_h, anchor_y * 0.45, 2.0, r"$\mathcal{O}(h^2)$", ":")
     ax.set_xticks([0.07, 0.09, 0.12, 0.15, 0.18, 0.24])
     ax.get_xaxis().set_major_formatter(matplotlib.ticker.FormatStrFormatter("%.2f"))
     ax.xaxis.set_minor_formatter(plt.NullFormatter())
@@ -488,8 +490,8 @@ def plot_convergence(rect_data: Dict, disk_data: Dict, lshape_data: Dict, out_pa
             anchor_y = ys[0] * 1.35
     ax.set_xscale("log")
     ax.set_yscale("log")
-    _add_ref_slope(ax, all_h, anchor_y, 1.0, "O(h)", "--")
-    _add_ref_slope(ax, all_h, anchor_y * 0.45, 2.0, "O(h^2)", ":")
+    _add_ref_slope(ax, all_h, anchor_y, 1.0, r"$\mathcal{O}(h)$", "--")
+    _add_ref_slope(ax, all_h, anchor_y * 0.45, 2.0, r"$\mathcal{O}(h^2)$", ":")
     ax.set_xticks(sorted({round(v, 4) for v in all_h}))
     ax.get_xaxis().set_major_formatter(matplotlib.ticker.FormatStrFormatter("%.2f"))
     ax.xaxis.set_minor_formatter(plt.NullFormatter())
@@ -505,11 +507,14 @@ def plot_convergence(rect_data: Dict, disk_data: Dict, lshape_data: Dict, out_pa
         "graded + random": ("o-", "#7f8c8d", "Graded + Random"),
         "graded + crossed_4color": ("s-", "#1f77b4", "Graded + Crossed 4-color"),
         "graded + crossed4_nematic": ("^-", "#d62728", "Graded + Crossed4+Nematic"),
+        "uniform + crossed_4color": ("s--", "#ff7f0e", "Uniform + Crossed 4-color"),
         "uniform + crossed4_nematic": ("D--", "#2ca02c", "Uniform + Crossed4+Nematic"),
     }
     all_h = []
     anchor_y = 0.0
     for name, (fmt, col, lbl) in ls_styles.items():
+        if name not in lshape_data["by_pipeline"]:
+            continue
         rows = lshape_data["by_pipeline"][name]
         hs = [r["h_eff"]["mean"] for r in rows]
         ys = [r["rel_L2_global"]["mean"] for r in rows]
@@ -522,8 +527,8 @@ def plot_convergence(rect_data: Dict, disk_data: Dict, lshape_data: Dict, out_pa
             anchor_y = ys[0] * 1.45
     ax.set_xscale("log")
     ax.set_yscale("log")
-    _add_ref_slope(ax, all_h, anchor_y, 1.0, "O(h)", "--")
-    _add_ref_slope(ax, all_h, anchor_y * 0.50, 2.0, "O(h^2)", ":")
+    _add_ref_slope(ax, all_h, anchor_y, 1.0, r"$\mathcal{O}(h)$", "--")
+    _add_ref_slope(ax, all_h, anchor_y * 0.50, 2.0, r"$\mathcal{O}(h^2)$", ":")
     lshape_ticks = sorted({round(r["h_eff"]["mean"], 4) for r in lshape_data["by_pipeline"]["graded + random"]})
     ax.set_xticks(lshape_ticks)
     ax.get_xaxis().set_major_formatter(matplotlib.ticker.FormatStrFormatter("%.2f"))
@@ -532,7 +537,7 @@ def plot_convergence(rect_data: Dict, disk_data: Dict, lshape_data: Dict, out_pa
     ax.set_xlabel(r"$h_{\mathrm{eff}} = \sqrt{|\Omega|/N}$")
     ax.set_ylabel(r"Relative $L^2$ error $\|\vec{E}^h - \vec{E}\|_{L^2} / \|\vec{E}\|_{L^2}$")
     ax.grid(True, which="both", alpha=0.25)
-    ax.legend(fontsize=7.5, loc="lower right")
+    ax.legend(fontsize=7.0, loc="lower right")
 
     plt.tight_layout()
     fig.savefig(out_path, dpi=300)
@@ -550,6 +555,11 @@ def main():
         "--rect-only",
         action="store_true",
         help="Re-run only the extended square cavity refinement (including Sobol' + crossed_4color) and reuse disk/lshape JSON data",
+    )
+    parser.add_argument(
+        "--lshape-only",
+        action="store_true",
+        help="Re-run only the L-shape refinement and reuse existing rect/disk JSON data",
     )
     args = parser.parse_args()
 
@@ -584,6 +594,15 @@ def main():
         rect_data = run_cavity_refinement("rect", rect_levels, rect_strategies, seeds, s_div=s_div_rect)
         elapsed = time.perf_counter() - t0
         _print_cavity_table(rect_data, f"SQUARE PEC CAVITY EXTENDED h-REFINEMENT ([0, pi]^2, s_div = {s_div_rect:.1f}, 8 modes)")
+    elif args.lshape_only:
+        with open(json_path, "r") as f:
+            prev = json.load(f)
+        rect_data = prev["rect"]
+        disk_data = prev["disk"]
+        lshape_levels = [(1.40, 10), (1.05, 12), (0.80, 16), (0.60, 20)]
+        lshape_data = run_lshape_refinement(lshape_levels, seeds)
+        elapsed = time.perf_counter() - t0
+        _print_lshape_table(lshape_data)
     else:
         rect_data = run_cavity_refinement("rect", rect_levels, rect_strategies, seeds, s_div=s_div_rect)
 

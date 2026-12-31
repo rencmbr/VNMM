@@ -47,6 +47,33 @@ def _normalize_rows(vecs: np.ndarray) -> np.ndarray:
     return vecs / np.where(norms > 0.0, norms, 1.0)
 
 
+def _boundary_4rosy_angle(
+    vectors: np.ndarray,
+    is_boundary: np.ndarray,
+    min_coherence: float = 0.25,
+) -> float:
+    """Compute dominant 4-RoSy (cross-field) boundary orientation in [0, pi/2).
+
+    Evaluates z_4 = sum_{j in V_bnd} exp(i * 4 * theta_j). Orthogonal rectilinear
+    walls at theta_0 and theta_0 + pi/2 add constructively, recovering
+    theta_ref = (1/4) atan2(Im z_4, Re z_4) (mod pi/2). For isotropic curved
+    boundaries with |z_4| / |V_bnd| < min_coherence, returns 0.0.
+    """
+    bnd_vecs = vectors[is_boundary]
+    if len(bnd_vecs) == 0:
+        return 0.0
+    thetas = np.arctan2(bnd_vecs[:, 1], bnd_vecs[:, 0])
+    z4_re = float(np.sum(np.cos(4.0 * thetas)))
+    z4_im = float(np.sum(np.sin(4.0 * thetas)))
+    coherence = math.hypot(z4_re, z4_im) / float(len(bnd_vecs))
+    if coherence < min_coherence:
+        return 0.0
+    theta_ref = (0.25 * math.atan2(z4_im, z4_re)) % (0.5 * math.pi)
+    if abs(theta_ref - 0.5 * math.pi) < 1e-12 or abs(theta_ref) < 1e-12:
+        theta_ref = 0.0
+    return theta_ref
+
+
 def _bfs_interior_order(coords: np.ndarray, is_boundary: np.ndarray, k_nn: int = 6, seed: int = 42) -> List[int]:
     """Return a connected spatial traversal order over interior node indices."""
     int_idx = np.where(~is_boundary)[0]
@@ -376,6 +403,7 @@ def assign_directors(
     seed: int = 42,
     k_nn: int = 6,
     n_iter: Optional[int] = None,
+    align_boundary_frame: bool = False,
 ) -> np.ndarray:
     """
     Assign unit vector directors to interior nodes while strictly preserving
@@ -393,6 +421,11 @@ def assign_directors(
         Used by ``sdf_alternating`` for SDF gradient normals.
     seed : int
         Random seed for stochastic initialization/tie-breaking.
+    align_boundary_frame : bool, optional
+        If True, rotate discrete palettes (``binary_2color``, ``crossed_4color``,
+        and warm-started hybrids) by the dominant 4-RoSy boundary-tangent angle
+        theta_ref to guarantee rotational equivariance on rotated rectilinear
+        geometries (default False).
     """
     coords = np.asarray(coords, dtype=float)
     is_boundary = np.asarray(is_boundary, dtype=bool)
@@ -415,12 +448,22 @@ def assign_directors(
         vectors[int_idx] = np.column_stack([np.cos(theta), np.sin(theta)])
         return _normalize_rows(vectors)
 
+    theta_ref = _boundary_4rosy_angle(vectors, is_boundary) if align_boundary_frame else 0.0
+
     if st == "binary_2color":
-        pal = np.deg2rad([45.0, 135.0])
+        pal = np.deg2rad([45.0, 135.0]) + theta_ref
         return _normalize_rows(_greedy_palette_coloring(coords, vectors, is_boundary, pal, k_nn=k_nn, seed=seed))
 
     if st == "crossed_4color":
-        pal = np.deg2rad([0.0, 45.0, 90.0, 135.0])
+        pal = np.deg2rad([0.0, 45.0, 90.0, 135.0]) + theta_ref
+        return _normalize_rows(_greedy_palette_coloring(coords, vectors, is_boundary, pal, k_nn=k_nn, seed=seed))
+
+    if st == "palette_6color":
+        pal = np.linspace(0.0, math.pi, 6, endpoint=False) + theta_ref
+        return _normalize_rows(_greedy_palette_coloring(coords, vectors, is_boundary, pal, k_nn=k_nn, seed=seed))
+
+    if st == "palette_8color":
+        pal = np.linspace(0.0, math.pi, 8, endpoint=False) + theta_ref
         return _normalize_rows(_greedy_palette_coloring(coords, vectors, is_boundary, pal, k_nn=k_nn, seed=seed))
 
     if st == "golden_angle":
@@ -447,13 +490,13 @@ def assign_directors(
         return _normalize_rows(_assign_det_greedy(coords, vectors, is_boundary, n_sweeps=sweeps, seed=seed))
 
     if st == "crossed4_nematic":
-        pal = np.deg2rad([0.0, 45.0, 90.0, 135.0])
+        pal = np.deg2rad([0.0, 45.0, 90.0, 135.0]) + theta_ref
         v0 = _greedy_palette_coloring(coords, vectors.copy(), is_boundary, pal, k_nn=k_nn, seed=seed)
         iters = 8 if n_iter is None else int(n_iter)
         return _normalize_rows(_assign_nematic_relax(coords, vectors, is_boundary, k_nn=k_nn, n_iter=iters, seed=seed, init_vectors=v0))
 
     if st == "crossed4_det_greedy":
-        pal = np.deg2rad([0.0, 45.0, 90.0, 135.0])
+        pal = np.deg2rad([0.0, 45.0, 90.0, 135.0]) + theta_ref
         v0 = _greedy_palette_coloring(coords, vectors.copy(), is_boundary, pal, k_nn=k_nn, seed=seed)
         sweeps = 3 if n_iter is None else int(n_iter)
         return _normalize_rows(_assign_det_greedy(coords, vectors, is_boundary, n_sweeps=sweeps, seed=seed, init_vectors=v0))

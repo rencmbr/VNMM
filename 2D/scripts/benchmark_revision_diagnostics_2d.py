@@ -407,7 +407,16 @@ def run_m3_coax_refinement(seeds: List[int]) -> Dict:
         ("Level 2 (medium)",   0.032, 0.082, 32, 160),
         ("Level 3 (fine)",     0.022, 0.058, 40, 200),
     ]
-    strategies = ["random", "binary_2color", "crossed_4color", "sdf_alternating", "nematic_relax", "crossed4_nematic"]
+    strategies = [
+        "random",
+        "binary_2color",
+        "crossed_4color",
+        "palette_6color",
+        "palette_8color",
+        "sdf_alternating",
+        "nematic_relax",
+        "crossed4_nematic",
+    ]
     level_results = []
 
     for lbl, h_min, h_max, n_r, n_th in levels:

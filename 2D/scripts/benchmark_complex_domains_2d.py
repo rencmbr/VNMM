@@ -705,6 +705,126 @@ def _render_1x3_field_figure(
     plt.close(fig)
 
 
+def _render_2x2_coax_field_figure(
+    coords: np.ndarray,
+    vecs: np.ndarray,
+    is_b: np.ndarray,
+    bnd_curves: List[Tuple[np.ndarray, np.ndarray]],
+    X_ex_w: np.ndarray,
+    Y_ex_w: np.ndarray,
+    mag_ex_w: np.ndarray,
+    X_l1_w: np.ndarray,
+    Y_l1_w: np.ndarray,
+    mag_l1_w: np.ndarray,
+    X_l3_w: np.ndarray,
+    Y_l3_w: np.ndarray,
+    mag_l3_w: np.ndarray,
+    gp_q_ex: np.ndarray,
+    E_ex_q: np.ndarray,
+    gp_q_l1: np.ndarray,
+    E_l1_q: np.ndarray,
+    gp_q_l3: np.ndarray,
+    E_l3_q: np.ndarray,
+    quiver_min_dist: float,
+    quiver_scale: float,
+    xlim: Tuple[float, float],
+    ylim: Tuple[float, float],
+    mag_label: str,
+    out_path: str,
+) -> None:
+    import colorsys
+    from matplotlib.cm import ScalarMappable
+    from matplotlib.collections import LineCollection
+    from matplotlib.colors import ListedColormap, Normalize
+    from scipy.spatial import cKDTree
+
+    n_colors = 256
+    hsv_rgb = [colorsys.hsv_to_rgb(i / n_colors, 0.88, 0.76) for i in range(n_colors)]
+    cmap_dir = ListedColormap(hsv_rgb, name="nematic_cyclic_dark")
+    norm_dir = Normalize(vmin=0.0, vmax=1.0)
+
+    vmin = 0.0
+    vmax = float(np.percentile(mag_ex_w, 99.5))
+
+    tree = cKDTree(coords)
+    d_nn = tree.query(coords, k=2)[0][:, 1]
+    half_len = 0.34 * d_nn
+
+    fig, axes = plt.subplots(2, 2, figsize=(9.2, 8.9))
+    fig.subplots_adjust(left=0.03, right=0.97, top=0.95, bottom=0.12, wspace=0.08, hspace=0.14)
+
+    # Panel (a): Level-1 graded cloud + bidirectional vector directors
+    ax = axes[0, 0]
+    for bx, by in bnd_curves:
+        ax.plot(bx, by, color="#333333", lw=0.95, zorder=1)
+    ax.fill(bnd_curves[0][0], bnd_curves[0][1], facecolor="#FAFAFC", zorder=0)
+    ax.fill(bnd_curves[1][0], bnd_curves[1][1], facecolor="#FFFFFF", zorder=0)
+
+    int_mask = ~is_b
+    bnd_mask = is_b
+    p_int, v_int, hl_int = coords[int_mask], vecs[int_mask], half_len[int_mask, None]
+    ang = np.mod(np.arctan2(v_int[:, 1], v_int[:, 0]), np.pi) / np.pi
+    segs_int = np.stack([p_int - hl_int * v_int, p_int + hl_int * v_int], axis=1)
+    ax.add_collection(LineCollection(segs_int, colors=cmap_dir(norm_dir(ang)), linewidths=1.6, capstyle="round", zorder=2))
+    ax.scatter(p_int[:, 0], p_int[:, 1], s=3.5, c="#222222", linewidths=0, zorder=3)
+
+    p_bnd, v_bnd, hl_bnd = coords[bnd_mask], vecs[bnd_mask], half_len[bnd_mask, None]
+    segs_bnd = np.stack([p_bnd - hl_bnd * v_bnd, p_bnd + hl_bnd * v_bnd], axis=1)
+    ax.add_collection(LineCollection(segs_bnd, colors="#111111", linewidths=1.7, capstyle="round", zorder=2))
+    ax.scatter(p_bnd[:, 0], p_bnd[:, 1], s=9, marker="s", c="#C62828", linewidths=0, zorder=4)
+
+    ax.set_title("(a) Level-1 graded cloud + crossed_4color", fontsize=10.5, fontweight="bold", pad=6)
+    ax.set_aspect("equal")
+    ax.set_xlim(*xlim)
+    ax.set_ylim(*ylim)
+    ax.axis("off")
+
+    field_panels = [
+        (axes[0, 1], X_ex_w, Y_ex_w, mag_ex_w, gp_q_ex, E_ex_q, "(b) Analytical TEM field"),
+        (axes[1, 0], X_l1_w, Y_l1_w, mag_l1_w, gp_q_l1, E_l1_q, "(c) VNMM Level 1 (crossed_4color)"),
+        (axes[1, 1], X_l3_w, Y_l3_w, mag_l3_w, gp_q_l3, E_l3_q, "(d) VNMM Level 3 (nematic_relax)"),
+    ]
+    pcm = None
+    for ax_f, Xw, Yw, mag_w, gpq, Eq, title in field_panels:
+        q_idx = _select_quiver_points(gpq, quiver_min_dist)
+        qp = gpq[q_idx]
+        ue = Eq[q_idx] / np.maximum(np.linalg.norm(Eq[q_idx], axis=1, keepdims=True), 1e-12)
+        pcm = ax_f.pcolormesh(Xw, Yw, mag_w, shading="gouraud", cmap="viridis", vmin=vmin, vmax=vmax, zorder=0)
+        for bx, by in bnd_curves:
+            ax_f.plot(bx, by, color="#111111", lw=1.0, zorder=2)
+        ax_f.fill(bnd_curves[1][0], bnd_curves[1][1], facecolor="#FFFFFF", zorder=1)
+        ax_f.quiver(
+            qp[:, 0], qp[:, 1], ue[:, 0], ue[:, 1],
+            color="#FFFFFF", alpha=0.90, pivot="mid",
+            scale=quiver_scale, width=0.0052, headwidth=3.6, headlength=4.2, headaxislength=3.6,
+            edgecolor="#222222", linewidth=0.35, zorder=3,
+        )
+        ax_f.set_title(title, fontsize=10.5, fontweight="bold", pad=6)
+        ax_f.set_aspect("equal")
+        ax_f.set_xlim(*xlim)
+        ax_f.set_ylim(*ylim)
+        ax_f.axis("off")
+
+    # Two side-by-side colorbars at the bottom
+    cax_dir = fig.add_axes([0.07, 0.055, 0.36, 0.022])
+    sm_dir = ScalarMappable(norm=norm_dir, cmap=cmap_dir)
+    sm_dir.set_array([])
+    cb_dir = fig.colorbar(sm_dir, cax=cax_dir, orientation="horizontal")
+    cb_dir.set_ticks([0.0, 0.25, 0.5, 0.75, 1.0])
+    cb_dir.set_ticklabels(["0°", "45°", "90°", "135°", "180°"])
+    cb_dir.ax.tick_params(labelsize=8.8)
+    cb_dir.set_label(r"Director angle $\theta_i$ (mod $180^\circ$)", fontsize=9.8, labelpad=4)
+
+    cax_mag = fig.add_axes([0.55, 0.055, 0.38, 0.022])
+    cb_mag = fig.colorbar(pcm, cax=cax_mag, orientation="horizontal")
+    cb_mag.ax.tick_params(labelsize=8.8)
+    cb_mag.set_label(mag_label, fontsize=9.8, labelpad=4)
+
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    fig.savefig(out_path, dpi=300, bbox_inches="tight")
+    plt.close(fig)
+
+
 def plot_complex_domain_fields(
     out_starfish: str,
     out_coax: str,
@@ -760,48 +880,61 @@ def plot_complex_domain_fields(
         out_path=out_starfish,
     )
 
-    # --- 2. Eccentric Coaxial Cable (bipolar TEM eigenmode) ---
+    # --- 2. Eccentric Coaxial Cable (bipolar TEM eigenmode: Level 1 + Level 3) ---
     dom_cx = EccentricCoaxDomain2D(r_outer=1.0, r_inner=0.35, offset=0.40)
-    h_func = make_corner_spacing_func((0.875, 0.0), h_min=0.048, h_max=0.118, r_grad=0.90, power=1.2)
-    n_r_cx, n_th_cx = 24, 120
-    gp_cx, gw_cx = generate_eccentric_coax_gauss_points(dom_cx, n_r=n_r_cx, n_theta=n_th_cx)
-    c_cx, v_cx, b_cx = generate_pds_repulsion_cloud(dom_cx, h=0.118, h_func=h_func, n_relax=12, director_mode="random", seed=seed)
-    v_cx = assign_directors(c_cx, b_cx, v_cx, strategy="crossed_4color", domain=dom_cx, seed=seed)
 
-    _, Kc_cx, Kd_cx, M_cx, _, gd_cx = assemble_vnmm_dimensionless_fast(
-        coords=c_cx, vectors=v_cx, basis="P1", tol_hat=tol_hat, s_div=1.0,
-        lx=2.0, ly=2.0, gauss_pts=gp_cx, gauss_weights=gw_cx, max_k=max_k, return_gauss_data=True,
-    )
-    Kr_cx, Mr_cx, ii_cx = apply_pec_boundary_conditions((Kc_cx + Kd_cx).tocsr(), M_cx, b_cx)
-    evals_cx, evecs_cx = eigsh(Kr_cx.tocsc(), k=2, M=Mr_cx.tocsc(), sigma=0.0, which="LM")
-    ord_cx = np.argsort(np.real(evals_cx))
-    e_full_cx = np.zeros(len(c_cx), dtype=float)
-    e_full_cx[ii_cx] = np.real(evecs_cx[:, ord_cx[0]])
-    E_h_raw_cx, _, _ = evaluate_discrete_field_at_gauss(e_full_cx, gd_cx)
-    E_ex_cx = eval_eccentric_coax_tem_field(gp_cx, dom_cx)
-    norm_ex = math.sqrt(float(np.sum(gw_cx * np.sum(E_ex_cx ** 2, axis=1))))
-    norm_h = math.sqrt(float(np.sum(gw_cx * np.sum(E_h_raw_cx ** 2, axis=1))))
-    inner = float(np.sum(gw_cx * np.sum(E_h_raw_cx * E_ex_cx, axis=1)))
-    sgn = 1.0 if inner >= 0.0 else -1.0
-    E_h_cx = E_h_raw_cx * (sgn * norm_ex / max(norm_h, 1e-30))
-    diff2 = np.sum((E_h_cx - E_ex_cx) ** 2, axis=1)
-    ex2 = np.sum(E_ex_cx ** 2, axis=1)
-    err_cx_glb = float(math.sqrt(np.sum(gw_cx * diff2)) / math.sqrt(np.sum(gw_cx * ex2)))
-    gap_mask = (gp_cx[:, 0] > 0.55) & (np.abs(gp_cx[:, 1]) < 0.40)
-    err_cx_gap = float(math.sqrt(np.sum(gw_cx[gap_mask] * diff2[gap_mask])) / math.sqrt(np.sum(gw_cx[gap_mask] * ex2[gap_mask])))
+    def _solve_coax_level(h_min_l, h_max_l, n_r_l, n_th_l, strat_l):
+        hf = make_corner_spacing_func((0.875, 0.0), h_min=h_min_l, h_max=h_max_l, r_grad=0.90, power=1.2)
+        gp_l, gw_l = generate_eccentric_coax_gauss_points(dom_cx, n_r=n_r_l, n_theta=n_th_l)
+        c_l, v_l, b_l = generate_pds_repulsion_cloud(dom_cx, h=h_max_l, h_func=hf, n_relax=12, director_mode="random", seed=seed)
+        v_l = assign_directors(c_l, b_l, v_l, strategy=strat_l, domain=dom_cx, seed=seed)
+        _, Kc_l, Kd_l, M_l, _, gd_l = assemble_vnmm_dimensionless_fast(
+            coords=c_l, vectors=v_l, basis="P1", tol_hat=tol_hat, s_div=1.0,
+            lx=2.0, ly=2.0, gauss_pts=gp_l, gauss_weights=gw_l, max_k=max_k, return_gauss_data=True,
+        )
+        Kr_l, Mr_l, ii_l = apply_pec_boundary_conditions((Kc_l + Kd_l).tocsr(), M_l, b_l)
+        ev_l, ec_l = eigsh(Kr_l.tocsc(), k=2, M=Mr_l.tocsc(), sigma=0.0, which="LM")
+        ord_l = np.argsort(np.real(ev_l))
+        e_full_l = np.zeros(len(c_l), dtype=float)
+        e_full_l[ii_l] = np.real(ec_l[:, ord_l[0]])
+        E_raw_l, _, _ = evaluate_discrete_field_at_gauss(e_full_l, gd_l)
+        E_ex_l = eval_eccentric_coax_tem_field(gp_l, dom_cx)
+        n_ex = math.sqrt(float(np.sum(gw_l * np.sum(E_ex_l ** 2, axis=1))))
+        n_h = math.sqrt(float(np.sum(gw_l * np.sum(E_raw_l ** 2, axis=1))))
+        inn = float(np.sum(gw_l * np.sum(E_raw_l * E_ex_l, axis=1)))
+        sgn = 1.0 if inn >= 0.0 else -1.0
+        E_h_l = E_raw_l * (sgn * n_ex / max(n_h, 1e-30))
+        d2 = np.sum((E_h_l - E_ex_l) ** 2, axis=1)
+        e2 = np.sum(E_ex_l ** 2, axis=1)
+        err_g = float(math.sqrt(np.sum(gw_l * d2)) / math.sqrt(np.sum(gw_l * e2)))
+        gm = (gp_l[:, 0] > 0.55) & (np.abs(gp_l[:, 1]) < 0.40)
+        err_gp = float(math.sqrt(np.sum(gw_l[gm] * d2[gm])) / math.sqrt(np.sum(gw_l[gm] * e2[gm])))
+        Xw = _wrap(gp_l[:, 0].reshape(n_r_l, n_th_l))
+        Yw = _wrap(gp_l[:, 1].reshape(n_r_l, n_th_l))
+        mag_ex_w = _wrap(np.linalg.norm(E_ex_l, axis=1).reshape(n_r_l, n_th_l))
+        mag_h_w = _wrap(np.linalg.norm(E_h_l, axis=1).reshape(n_r_l, n_th_l))
+        qmask = dom_cx.signed_distance(gp_l) < -0.075
+        return {
+            "coords": c_l, "vecs": v_l, "is_b": b_l, "N": len(c_l),
+            "err_global": err_g, "err_gap": err_gp,
+            "Xw": Xw, "Yw": Yw, "mag_ex_w": mag_ex_w, "mag_h_w": mag_h_w,
+            "gp_q": gp_l[qmask], "E_ex_q": E_ex_l[qmask], "E_h_q": E_h_l[qmask],
+        }
 
-    X_cx = _wrap(gp_cx[:, 0].reshape(n_r_cx, n_th_cx))
-    Y_cx = _wrap(gp_cx[:, 1].reshape(n_r_cx, n_th_cx))
-    mag_ex_cx = _wrap(np.linalg.norm(E_ex_cx, axis=1).reshape(n_r_cx, n_th_cx))
-    mag_h_cx = _wrap(np.linalg.norm(E_h_cx, axis=1).reshape(n_r_cx, n_th_cx))
-    qmask_cx = dom_cx.signed_distance(gp_cx) < -0.075
-    _render_1x3_field_figure(
-        c_cx, v_cx, b_cx,
+    cx_l1 = _solve_coax_level(0.048, 0.118, 24, 120, "crossed_4color")
+    cx_l3 = _solve_coax_level(0.022, 0.058, 40, 200, "nematic_relax")
+    _render_2x2_coax_field_figure(
+        cx_l1["coords"], cx_l1["vecs"], cx_l1["is_b"],
         [
             (dom_cx.r_outer * np.cos(th), dom_cx.r_outer * np.sin(th)),
             (dom_cx.offset + dom_cx.r_inner * np.cos(th), dom_cx.r_inner * np.sin(th)),
         ],
-        X_cx, Y_cx, mag_ex_cx, mag_h_cx, gp_cx[qmask_cx], E_ex_cx[qmask_cx], E_h_cx[qmask_cx],
+        cx_l3["Xw"], cx_l3["Yw"], cx_l3["mag_ex_w"],
+        cx_l1["Xw"], cx_l1["Yw"], cx_l1["mag_h_w"],
+        cx_l3["Xw"], cx_l3["Yw"], cx_l3["mag_h_w"],
+        cx_l3["gp_q"], cx_l3["E_ex_q"],
+        cx_l1["gp_q"], cx_l1["E_h_q"],
+        cx_l3["gp_q"], cx_l3["E_h_q"],
         quiver_min_dist=0.19, quiver_scale=15.0,
         xlim=(-1.08, 1.08), ylim=(-1.08, 1.08),
         mag_label=r"$|\vec{E}_{\mathrm{TEM}}|$",
@@ -810,7 +943,10 @@ def plot_complex_domain_fields(
 
     return {
         "starfish": {"N": len(c_sf), "err_L2": err_sf},
-        "eccentric_coax": {"N": len(c_cx), "err_global": err_cx_glb, "err_gap": err_cx_gap},
+        "eccentric_coax": {
+            "N_l1": cx_l1["N"], "err_global_l1": cx_l1["err_global"], "err_gap_l1": cx_l1["err_gap"],
+            "N_l3": cx_l3["N"], "err_global_l3": cx_l3["err_global"], "err_gap_l3": cx_l3["err_gap"],
+        },
     }
 
 
