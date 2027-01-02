@@ -2,8 +2,74 @@ import os
 import sys
 import numpy as np
 from dataclasses import dataclass
-from typing import List, Tuple, Optional
+from typing import Callable, Dict, List, Tuple, Optional
 from scipy.spatial import KDTree
+
+_POLAR_GL_CACHE: Dict[Tuple[int, int], Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]] = {}
+
+
+def _get_unit_disk_polar_quadrature(
+    n_r: int, n_theta: int
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Cached unit-disk polar quadrature: Gauss-Legendre in r, midpoint in theta."""
+    key = (int(n_r), int(n_theta))
+    if key not in _POLAR_GL_CACHE:
+        r_gl, w_r_gl = np.polynomial.legendre.leggauss(key[0])
+        r_u = 0.5 * (r_gl + 1.0)
+        w_r_u = 0.5 * w_r_gl
+        th = (np.arange(key[1], dtype=float) + 0.5) * (2.0 * np.pi / float(key[1]))
+        w_th = 2.0 * np.pi / float(key[1])
+        rr, tt = np.meshgrid(r_u, th, indexing="ij")
+        ww = (w_r_u * r_u)[:, None] * w_th
+        ww = np.broadcast_to(ww, rr.shape).ravel().copy()
+        dx_u = (rr * np.cos(tt)).ravel().copy()
+        dy_u = (rr * np.sin(tt)).ravel().copy()
+        _POLAR_GL_CACHE[key] = (dx_u, dy_u, ww, np.array([1.0]))
+    return _POLAR_GL_CACHE[key]
+
+
+def compute_disk_domain_moments_sdf(
+    center: np.ndarray,
+    radius_s: float,
+    domain: object,
+    n_r: int = 16,
+    n_theta: int = 64,
+) -> Tuple[float, float, float, float, float, float]:
+    """
+    Compute geometric moments ``(S0, Sx, Sy, Sxx, Syy, Sxy)`` of the disk
+    ``B(center, radius_s)`` intersected with an arbitrary 2D domain defined by
+    ``domain.signed_distance(pts) <= 0``.
+
+    Fast-paths strictly interior disks using the exact Euclidean signed distance.
+    """
+    r_s = float(radius_s)
+    c = np.asarray(center, dtype=float)
+    full_area = float(np.pi * (r_s ** 2))
+    i2_full = float(0.25 * np.pi * (r_s ** 4))
+
+    sdf_c = float(domain.signed_distance(c))
+    if -sdf_c >= r_s + 1e-12:
+        return full_area, 0.0, 0.0, i2_full, i2_full, 0.0
+
+    dx_u, dy_u, w_u, _ = _get_unit_disk_polar_quadrature(n_r, n_theta)
+    dx = r_s * dx_u
+    dy = r_s * dy_u
+    pts = np.column_stack([c[0] + dx, c[1] + dy])
+    inside = np.asarray(domain.signed_distance(pts), dtype=float) <= 1e-13
+    if not np.any(inside):
+        return 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
+
+    w = (r_s ** 2) * w_u[inside]
+    dx_in = dx[inside]
+    dy_in = dy[inside]
+
+    S0 = float(np.sum(w))
+    Sx = float(np.sum(w * dx_in))
+    Sy = float(np.sum(w * dy_in))
+    Sxx = float(np.sum(w * dx_in * dx_in))
+    Syy = float(np.sum(w * dy_in * dy_in))
+    Sxy = float(np.sum(w * dx_in * dy_in))
+    return S0, Sx, Sy, Sxx, Syy, Sxy
 
 # Ensure 2D root and scripts directories are accessible
 SRC_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -266,6 +332,8 @@ class MLPGSubdomain2D:
     area_active: float = 0.0
     area_fraction: float = 1.0
     domain_bounds: Optional[Tuple[float, float, float, float]] = None
+    domain: Optional[object] = None
+    moments: Optional[Tuple[float, float, float, float, float, float]] = None
 
     def __post_init__(self):
         if self.area_active <= 0.0:
@@ -336,6 +404,83 @@ class MLPGSubdomain2D:
         return self.beta[2, :] + self.beta[5, :]
 
 
+def build_single_mlpg_subdomain_2d(
+    i: int,
+    coords: np.ndarray,
+    vectors: np.ndarray,
+    is_boundary: np.ndarray,
+    search_tree: KDTree,
+    local_h_i: float,
+    alpha_s: float,
+    tol_det_i: float,
+    K: int = 12,
+    step_K: int = 4,
+    K_max: Optional[int] = None,
+    domain_bounds: Optional[Tuple[float, float, float, float]] = None,
+    truncate_subdomains: bool = True,
+    domain: Optional[object] = None,
+) -> MLPGSubdomain2D:
+    """Construct a single ``MLPGSubdomain2D`` centered at node ``i``."""
+    center_i = coords[i]
+    vector_i = vectors[i]
+    bnd_i = bool(is_boundary[i])
+    r_s = float(alpha_s) * float(local_h_i)
+
+    best_sextet, best_det, best_A, _ = support_nodes_vnmm_2d_6_p1(
+        P=center_i,
+        nodes_coords=coords,
+        nodes_vectors=vectors,
+        search_tree=search_tree,
+        K=K,
+        Tol_det=tol_det_i,
+        adaptive=True,
+        step_K=step_K,
+        K_max=K_max,
+        center_node_idx=i,
+    )
+
+    if best_sextet is None or best_A is None:
+        raise RuntimeError(
+            f"Failed to find non-singular 6-node stencil for node {i} at {center_i}."
+        )
+
+    beta_i = np.linalg.inv(best_A)
+    stencil_coords = coords[best_sextet]
+    dists_to_stencil = np.linalg.norm(stencil_coords - center_i, axis=1)
+    r_u = float(np.max(dists_to_stencil))
+
+    moments_i: Optional[Tuple[float, float, float, float, float, float]] = None
+    full_area = float(np.pi * (r_s ** 2))
+    if truncate_subdomains and domain is not None and hasattr(domain, "signed_distance"):
+        moments_i = compute_disk_domain_moments_sdf(center_i, r_s, domain)
+        a_act = moments_i[0]
+        a_frac = float(np.clip(a_act / max(full_area, 1e-30), 0.0, 1.0))
+    elif truncate_subdomains and domain_bounds is not None:
+        a_act, a_frac = compute_disk_box_intersection_geometry(center_i, r_s, domain_bounds)
+    else:
+        a_act = full_area
+        a_frac = 1.0
+
+    return MLPGSubdomain2D(
+        node_idx=i,
+        center=center_i,
+        director=vector_i,
+        radius_s=r_s,
+        radius_u=r_u,
+        stencil_nodes=np.array(best_sextet, dtype=int),
+        matrix_a=best_A,
+        beta=beta_i,
+        det_a=float(best_det),
+        is_boundary=bnd_i,
+        is_pec=bnd_i,
+        area_active=a_act,
+        area_fraction=a_frac,
+        domain_bounds=domain_bounds,
+        domain=domain,
+        moments=moments_i,
+    )
+
+
 def build_mlpg_subdomains_2d(
     coords: np.ndarray,
     vectors: np.ndarray,
@@ -351,7 +496,10 @@ def build_mlpg_subdomains_2d(
     step_K: int = 4,
     K_max: Optional[int] = None,
     domain_bounds: Optional[Tuple[float, float, float, float]] = None,
-    truncate_subdomains: bool = True
+    truncate_subdomains: bool = True,
+    h_func: Optional[Callable[[np.ndarray], float]] = None,
+    local_det_scaling: bool = False,
+    domain: Optional[object] = None,
 ) -> List[MLPGSubdomain2D]:
     r"""
     Constructs the collection of MLPG local subdomains Omega_s^I for all nodes in the cloud.
@@ -418,9 +566,12 @@ def build_mlpg_subdomains_2d(
                 float(np.min(coords[:, 1])), float(np.max(coords[:, 1]))
             )
 
-    # Compute distances to nearest neighbor (k=2: index 0 is self, index 1 is closest neighbor)
-    nn_dists, _ = search_tree.query(coords, k=2)
-    local_h = nn_dists[:, 1]
+    # Compute local spacing h_I (from h_func if provided, else 1st nearest neighbor)
+    if h_func is not None:
+        local_h = np.array([max(float(h_func(p)), 1e-12) for p in coords], dtype=float)
+    else:
+        nn_dists, _ = search_tree.query(coords, k=2)
+        local_h = nn_dists[:, 1]
     mean_h = float(np.mean(local_h))
 
     # Scale-invariant determinant tolerance: |det(A)| >= Tol_hat * h^4 (or via tol_ref)
@@ -434,65 +585,27 @@ def build_mlpg_subdomains_2d(
     subdomains: List[MLPGSubdomain2D] = []
 
     for i in range(N):
-        center_i = coords[i]
-        vector_i = vectors[i]
-        bnd_i = bool(is_boundary[i])
-
-        # Subdomain radius r_s
-        if r_s_mode == "adaptive":
-            r_s = alpha_s * local_h[i]
+        h_i = float(local_h[i]) if r_s_mode == "adaptive" else mean_h
+        if local_det_scaling and det_tolerance is None:
+            tol_det_i = float(tol_hat) * (float(local_h[i]) ** 4)
         else:
-            r_s = alpha_s * mean_h
+            tol_det_i = tol_det_effective
 
-        # Select admissible 6-node stencil using P1 basis
-        best_sextet, best_det, best_A, _ = support_nodes_vnmm_2d_6_p1(
-            P=center_i,
-            nodes_coords=coords,
-            nodes_vectors=vectors,
+        subdomain = build_single_mlpg_subdomain_2d(
+            i=i,
+            coords=coords,
+            vectors=vectors,
+            is_boundary=is_boundary,
             search_tree=search_tree,
+            local_h_i=h_i,
+            alpha_s=alpha_s,
+            tol_det_i=tol_det_i,
             K=K,
-            Tol_det=tol_det_effective,
-            adaptive=True,
             step_K=step_K,
             K_max=K_max,
-            center_node_idx=i
-        )
-
-        if best_sextet is None or best_A is None:
-            raise RuntimeError(
-                f"Failed to find non-singular 6-node stencil for node {i} at {center_i}."
-            )
-
-        # Invert collocation matrix to get shape function expansion coefficients
-        beta_i = np.linalg.inv(best_A)
-
-        # Interpolation support radius r_u
-        stencil_coords = coords[best_sextet]
-        dists_to_stencil = np.linalg.norm(stencil_coords - center_i, axis=1)
-        r_u = float(np.max(dists_to_stencil))
-
-        # Truncated active area calculation (Case 1, Case 2, and Case 3)
-        if truncate_subdomains and domain_bounds is not None:
-            a_act, a_frac = compute_disk_box_intersection_geometry(center_i, float(r_s), domain_bounds)
-        else:
-            a_act = np.pi * (float(r_s) ** 2)
-            a_frac = 1.0
-
-        subdomain = MLPGSubdomain2D(
-            node_idx=i,
-            center=center_i,
-            director=vector_i,
-            radius_s=float(r_s),
-            radius_u=r_u,
-            stencil_nodes=np.array(best_sextet, dtype=int),
-            matrix_a=best_A,
-            beta=beta_i,
-            det_a=float(best_det),
-            is_boundary=bnd_i,
-            is_pec=bnd_i,
-            area_active=a_act,
-            area_fraction=a_frac,
-            domain_bounds=domain_bounds
+            domain_bounds=domain_bounds,
+            truncate_subdomains=truncate_subdomains,
+            domain=domain,
         )
         subdomains.append(subdomain)
 

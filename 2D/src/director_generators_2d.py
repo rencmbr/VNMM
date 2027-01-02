@@ -550,8 +550,109 @@ def compute_director_metrics(
     }
 
 
+def assign_directors_incremental(
+    coords: np.ndarray,
+    vectors: np.ndarray,
+    is_boundary: np.ndarray,
+    is_new_interior: np.ndarray,
+    strategy: str = "crossed_4color",
+    domain=None,
+    k_nn: int = 6,
+    seed: int = 42,
+) -> np.ndarray:
+    """Assign directors only to newly inserted interior nodes while keeping all
+    existing interior and boundary node directors strictly unchanged.
+
+    Uses the same 4-RoSy boundary-aligned palette as ``crossed_4color`` (or
+    ``binary_2color``) and propagates greedily via BFS seeded at the new nodes
+    closest to already-assigned nodes to minimize weighted nematic overlap
+    ``(t_i . t_j)^2 / d_ij^2``.
+    """
+    coords = np.asarray(coords, dtype=float)
+    vectors_out = _normalize_rows(np.asarray(vectors, dtype=float).copy())
+    is_boundary = np.asarray(is_boundary, dtype=bool)
+    is_new_interior = np.asarray(is_new_interior, dtype=bool) & (~is_boundary)
+
+    new_idx = np.where(is_new_interior)[0]
+    if len(new_idx) == 0:
+        return vectors_out
+
+    st = strategy.lower()
+    if st not in ("crossed_4color", "binary_2color", "crossed4_nematic", "nematic_relax"):
+        raise ValueError(
+            f"Unsupported incremental director strategy '{strategy}'. "
+            "Use 'crossed_4color', 'binary_2color', 'crossed4_nematic', or 'nematic_relax'."
+        )
+
+    theta_ref = _boundary_4rosy_angle(vectors_out, is_boundary)
+    if st == "binary_2color":
+        pal = np.deg2rad([0.0, 90.0]) + theta_ref
+    else:
+        pal = np.deg2rad([0.0, 45.0, 90.0, 135.0]) + theta_ref
+    palette_vecs = np.column_stack([np.cos(pal), np.sin(pal)])
+
+    n = len(coords)
+    assigned = ~is_new_interior
+    tree = cKDTree(coords)
+    k_q = min(k_nn + 1, n)
+    dists, nbrs = tree.query(coords, k=k_q)
+    if k_q == 1:
+        dists = dists[:, None]
+        nbrs = nbrs[:, None]
+
+    # Seed BFS from the new interior node(s) closest to already-assigned nodes
+    assigned_idx = np.where(assigned)[0]
+    if len(assigned_idx) > 0:
+        a_tree = cKDTree(coords[assigned_idx])
+        d_to_old, _ = a_tree.query(coords[new_idx], k=1)
+        start_order = new_idx[np.argsort(d_to_old)]
+    else:
+        rng = np.random.default_rng(seed)
+        start_order = new_idx.copy()
+        rng.shuffle(start_order)
+
+    # Connected BFS traversal over new interior nodes only
+    visited = assigned.copy()
+    order: List[int] = []
+    q: deque = deque()
+    for root in start_order:
+        ri = int(root)
+        if visited[ri]:
+            continue
+        visited[ri] = True
+        q.append(ri)
+        while q:
+            u = q.popleft()
+            order.append(u)
+            for v in nbrs[u, 1:]:
+                vi = int(v)
+                if not visited[vi]:
+                    visited[vi] = True
+                    q.append(vi)
+
+    for i in order:
+        neigh_idx = nbrs[i, 1:]
+        neigh_d = dists[i, 1:]
+        mask = assigned[neigh_idx]
+        if not np.any(mask):
+            vectors_out[i] = palette_vecs[0]
+            assigned[i] = True
+            continue
+        act_j = neigh_idx[mask]
+        w = 1.0 / np.maximum(neigh_d[mask] ** 2, 1e-12)
+        t_j = vectors_out[act_j]
+        dots = palette_vecs @ t_j.T
+        energies = (dots * dots) @ w
+        best = int(np.argmin(energies))
+        vectors_out[i] = palette_vecs[best]
+        assigned[i] = True
+
+    return _normalize_rows(vectors_out)
+
+
 __all__ = [
     "DIRECTOR_STRATEGIES",
     "assign_directors",
+    "assign_directors_incremental",
     "compute_director_metrics",
 ]

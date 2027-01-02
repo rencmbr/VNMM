@@ -13,7 +13,11 @@ for p in [DIR_2D, ROOT_DIR, SCRIPTS_DIR]:
     if p not in sys.path:
         sys.path.insert(0, p)
 
-from src.mlpg_subdomains import MLPGSubdomain2D, build_mlpg_subdomains_2d
+from src.mlpg_subdomains import (
+    MLPGSubdomain2D,
+    build_mlpg_subdomains_2d,
+    compute_disk_domain_moments_sdf,
+)
 from src.gauss_quadrature_2d import get_gauss_points_weights_1d
 
 
@@ -22,12 +26,13 @@ def get_disk_quadrature_points_2d(
     radius: float,
     n_r: int = 4,
     n_theta: int = 12,
-    domain_bounds: Optional[Tuple[float, float, float, float]] = None
+    domain_bounds: Optional[Tuple[float, float, float, float]] = None,
+    domain: Optional[object] = None,
 ) -> Tuple[np.ndarray, np.ndarray]:
     r"""
     Generates polar Gauss-Legendre / trapezoidal quadrature points and weights
     for integrating over a circular disk Omega_s of given center and radius
-    (or truncated subdomain Omega_s \cap Omega if domain_bounds is provided):
+    (or truncated subdomain Omega_s \cap Omega if domain_bounds or domain is provided):
         integral_{Omega_s \cap Omega} f(x, y) dA = sum_{q} w_q * f(x_q, y_q)
 
     Parameters:
@@ -36,6 +41,7 @@ def get_disk_quadrature_points_2d(
     - n_r: Number of radial Gauss-Legendre points in [0, r_s].
     - n_theta: Number of uniformly spaced angular points in [0, 2*pi).
     - domain_bounds: Optional bounding box (xmin, xmax, ymin, ymax) to truncate points.
+    - domain: Optional Domain2D with signed_distance(pts) to truncate points.
 
     Returns:
     - points: Array (M, 2) of Cartesian quadrature coordinates.
@@ -50,6 +56,17 @@ def get_disk_quadrature_points_2d(
     # Uniform midpoint angular points in [0, 2*pi) (avoids placing points on coordinate axes)
     theta_vals = (np.arange(n_theta) + 0.5) * (2.0 * np.pi / float(n_theta))
     w_theta = (2.0 * np.pi) / float(n_theta)
+
+    if domain is not None and hasattr(domain, "signed_distance"):
+        rr, tt = np.meshgrid(r_vals, theta_vals, indexing="ij")
+        ww = (w_r * r_vals)[:, None] * w_theta
+        ww = np.broadcast_to(ww, rr.shape).ravel()
+        pts = np.column_stack([
+            (center[0] + rr * np.cos(tt)).ravel(),
+            (center[1] + rr * np.sin(tt)).ravel(),
+        ])
+        inside = np.asarray(domain.signed_distance(pts), dtype=float) <= 1e-13
+        return pts[inside].astype(float), ww[inside].astype(float)
 
     points = []
     weights = []
@@ -83,6 +100,16 @@ def compute_subdomain_geometric_moments(
         S_yy = \iint (y - y_I)^2 d\Omega
         S_xy = \iint (x - x_I)(y - y_I) d\Omega
     """
+    cached_moments = getattr(subdomain, "moments", None)
+    if cached_moments is not None:
+        return cached_moments
+
+    dom = getattr(subdomain, "domain", None)
+    if dom is not None and hasattr(dom, "signed_distance"):
+        return compute_disk_domain_moments_sdf(
+            subdomain.center, float(subdomain.radius_s), dom
+        )
+
     r_s = float(subdomain.radius_s)
     xc, yc = float(subdomain.center[0]), float(subdomain.center[1])
     full_area = np.pi * (r_s ** 2)
@@ -308,7 +335,8 @@ def compute_subdomain_matrices_numeric(
         subdomain.radius_s,
         n_r=n_r,
         n_theta=n_theta,
-        domain_bounds=getattr(subdomain, 'domain_bounds', None)
+        domain_bounds=getattr(subdomain, 'domain_bounds', None),
+        domain=getattr(subdomain, 'domain', None),
     )
 
     stencil = subdomain.stencil_nodes
@@ -359,7 +387,8 @@ def compute_subdomain_source_vector(
         subdomain.radius_s,
         n_r=n_r,
         n_theta=n_theta,
-        domain_bounds=getattr(subdomain, 'domain_bounds', None)
+        domain_bounds=getattr(subdomain, 'domain_bounds', None),
+        domain=getattr(subdomain, 'domain', None),
     )
 
     stencil = subdomain.stencil_nodes
@@ -474,7 +503,8 @@ def assemble_mlpg_matrices_2d(
                     sub.radius_s,
                     n_r=n_r,
                     n_theta=n_theta,
-                    domain_bounds=getattr(sub, 'domain_bounds', None)
+                    domain_bounds=getattr(sub, 'domain_bounds', None),
+                    domain=getattr(sub, 'domain', None),
                 )
                 N_all = sub.eval_shape_functions(pts)
                 J_vals = np.asarray(source_func(pts), dtype=float)

@@ -1,0 +1,788 @@
+\documentclass[preprint,12pt]{elsarticle}
+
+\usepackage{amsmath,amssymb,amsfonts,amsthm}
+\usepackage{bm}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage[pdfpagelabels=false]{hyperref}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    citecolor=blue,
+    urlcolor=blue,
+    bookmarksdepth=3,
+    pdfencoding=auto,
+    hypertexnames=false
+}
+
+\pdfstringdefDisableCommands{%
+  \def\corref#1{}%
+  \def\cnotenum#1{}%
+}
+
+\renewcommand{\topfraction}{0.88}
+\renewcommand{\bottomfraction}{0.80}
+\renewcommand{\textfraction}{0.12}
+\renewcommand{\floatpagefraction}{0.75}
+\setlength{\emergencystretch}{2em}
+\hbadness=3000
+
+\newtheorem{remark}{Remark}
+
+\newcommand{\curl}{\nabla \times}
+\newcommand{\divg}{\nabla \cdot}
+\newcommand{\Hcurl}{H(\mathbf{curl})}
+\newcommand{\jump}[1]{[\![#1]\!]}
+\newcommand{\te}[1]{\mathrm{TE}_{#1}}
+
+\journal{Engineering Analysis with Boundary Elements}
+
+\begin{document}
+
+\begin{frontmatter}
+
+\title{A Posteriori Error Estimation and Adaptive Node-Cloud Generation for the Two-Dimensional Vector Nodal Meshless Method}
+
+\author[ufmg]{Renato C. Mesquita\corref{cor1}}
+\ead{renato@ufmg.br}
+\author[ifmg]{B\'arbara M. F. Gon\c{c}alves}
+\ead{barbara.goncalves@ifmg.edu.br}
+\author[ufop]{Luilly A. G. Ortiz}
+\ead{luilly.a.g.o@gmail.com}
+
+\cortext[cor1]{Corresponding author.}
+
+\affiliation[ufmg]{organization={Department of Electrical Engineering, Federal University of Minas Gerais (UFMG)},
+    addressline={Av. Ant\^onio Carlos, 6627},
+    city={Belo Horizonte},
+    postcode={31270-901},
+    state={MG},
+    country={Brazil}}
+
+\affiliation[ifmg]{organization={Mechanical Department, Federal Institute of Minas Gerais (IFMG), Campus Congonhas},
+    addressline={Av. Michael Pereira de Souza, 3007, Campinho},
+    city={Congonhas},
+    postcode={36415-000},
+    state={MG},
+    country={Brazil}}
+
+\affiliation[ufop]{organization={Department of Computing and Systems (DECSI), Institute of Exact and Applied Sciences (ICEA), Federal University of Ouro Preto (UFOP)},
+    addressline={Rua 36, 115, Loanda},
+    city={Jo\~ao Monlevade},
+    postcode={35931-008},
+    state={MG},
+    country={Brazil}}
+
+\begin{abstract}
+Automatic preprocessing pipelines for the two-dimensional Vector Nodal Meshless Method (VNMM) enable fallback-free variable-density point clouds and well-conditioned unit vector directors when a target spacing function $h(\mathbf{x})$ is known \emph{a priori}. In practical electromagnetic simulations, however, regions of large approximation error---such as competing singularities, localized interior excitations, or non-obvious field concentrations along curved conductors---are generally unknown beforehand. This paper develops and validates the core building blocks for \emph{a posteriori}-driven adaptive node-cloud generation in the 2D complete linear ($\mathcal{P}^1$) VNMM. Four estimator families are formulated for single-degree-of-freedom directional nodal clouds: (i) a nodal-radius Zienkiewicz--Zhu / moving least-squares (ZZ/MLS) gradient and curl--divergence recovery estimator; (ii) an explicit strong PDE residual combined with divergence and inter-stencil switching-jump indicators; (iii) a purely meshless local $\mathcal{P}^2$--$\mathcal{P}^1$ hierarchical enrichment and scaled Hessian estimator; and (iv) a hybrid physical--conditioning indicator incorporating $\kappa(\widehat{\mathbf{A}})$. Controlled ablation demonstrates that fixed-$k$ Gauss-point neighborhoods suffer from single-stencil collapse under dense quadrature, whereas scaling the ZZ/MLS recovery patch to a physical radius $R_g = 1.5\,h_{\mathrm{node},g}$ restores high correlation ($\rho_S = 0.71$--$0.80$, Pearson $\log r = 0.66$--$0.79$) across regular, curved, and non-harmonic eigenmode problems. Coupled to conservative Voronoi nodal projection, D\"orfler marking, Lipschitz-graded bilinear spacing updates, and exact-area quadtree quadrature, both explicit residual-jump and nodal-radius ZZ recovery achieve substantially steeper convergence than uniform refinement across an L-shaped corner mode ($\alpha = 4/3$, up to $3\times$ lower corner error with $3.2\times$ fewer nodes), an eccentric coaxial TEM eigenmode ($1.72\times$ lower $L^2$ error at matched $N=434$), and a blind interior Gaussian-peak manufactured solution ($2.1\times$ fewer nodes than uniform refinement). Furthermore, a local incremental insertion mode that strictly preserves prior nodal coordinates and vector directors retains $81.9\%$--$88.1\%$ of existing nodes per step with zero fallback events, accelerates cloud-and-director preprocessing by $2.6\times$--$3.1\times$, and matches or surpasses global regeneration across all three benchmarks. Finally, the adaptive pipeline is extended to the symmetric $6\times 6$ subdomain Galerkin VNMM-MLPG formulation using per-node quartic determinant scaling, Voronoi area-partition weighting, signed-distance subdomain truncation, direct nodal error evaluation, and an exact incremental $6\times 6$ block cache ($<10^{-12}$ equivalence, $20.5\%$--$35.2\%$ average and up to $83.3\%$ step-1 block reuse), achieving $3.19\times$ ($L^2$) and $2.12\times$ (grad) reductions at matched $N=147$ on the L-shape mode and cutting node counts by $2.1\times$ on the blind MMS peak without a background quadrature grid.
+\end{abstract}
+
+\begin{keyword}
+Vector Nodal Meshless Method (VNMM) \sep A posteriori error estimation \sep Adaptive node-cloud generation \sep Zienkiewicz--Zhu recovery \sep Residual-jump estimator \sep Computational electromagnetics
+\end{keyword}
+
+\end{frontmatter}
+
+%% ============================================================================
+\section{Introduction}
+\label{sec:intro}
+
+The Vector Nodal Meshless Method (VNMM)~\cite{ortiz2021nodal, goncalves2023vector, stable_vnmm2d_2026}, derived from the Edge Meshless Method (EMM)~\cite{lima2017edge, silva2018new}, provides a node-based, locally $\Hcurl$-regular discretization of electromagnetic vector fields directly on scattered point clouds. Rather than associating degrees of freedom (DOFs) with topological edges of a conforming simplicial mesh, each node $\mathbf{x}_i \in \overline{\Omega} \subset \mathbb{R}^2$ carries a single scalar directional projection $e_i = \mathbf{E}(\mathbf{x}_i)\cdot\mathbf{t}_i$ of the electric field $\mathbf{E}$ along a prescribed unit director $\mathbf{t}_i$. This representation preserves exact tangential boundary enforcement along complex and curved perfect electric conductor (PEC) walls while avoiding the topological burden of remeshing.
+
+\subsection{Brief Overview of the 2D VNMM Formulation}
+\label{subsec:vnmm_overview}
+
+In the two-dimensional complete linear vector basis $\mathcal{P}^1 = \mathcal{P}_1 \times \mathcal{P}_1$~\cite{stable_vnmm2d_2026}, the electric field at any evaluation point $\mathbf{x}_q = (x_q, y_q) \in \Omega$ is reconstructed from a local support stencil $\mathcal{I}(\mathbf{x}_q)$ of $M_{\mathrm{supp}} = 6$ nodes via
+\begin{equation}
+    \mathbf{E}^h(\mathbf{x}) = \sum_{i \in \mathcal{I}(\mathbf{x}_q)} \mathbf{N}_i(\mathbf{x})\, e_i,
+    \qquad
+    \mathbf{N}_i(\mathbf{x}_k)\cdot\mathbf{t}_k = \delta_{ik},
+    \quad \forall\, i, k \in \mathcal{I}(\mathbf{x}_q),
+    \label{eq:vnmm_interp}
+\end{equation}
+where $\delta_{ik}$ is the Kronecker delta and each shape function expands in local coordinates $(\Delta x, \Delta y) = (x - x_q, y - y_q)$ as
+\begin{equation}
+    \mathbf{N}_i(x, y) =
+    \begin{bmatrix}
+        \beta_{1i} + \beta_{3i}\Delta x + \beta_{4i}\Delta y \\
+        \beta_{2i} + \beta_{5i}\Delta x + \beta_{6i}\Delta y
+    \end{bmatrix},
+    \qquad i = 1, \dots, 6.
+    \label{eq:vnmm_shape}
+\end{equation}
+To obtain scale-invariant stencil selection independent of the nodal spacing $h$, local offsets are normalized by $h_{\mathrm{loc}} = \frac{1}{6}\sum_{r=1}^{6}\|\mathbf{x}_{(r)} - \mathbf{x}_q\|_2$, the mean Euclidean distance from $\mathbf{x}_q$ to its six nearest nodes, yielding $(\hat{x}_k, \hat{y}_k) = (\Delta x_k, \Delta y_k)/h_{\mathrm{loc}}$ and the dimensionless $6\times 6$ placement matrix $\widehat{\mathbf{A}}$ with rows
+\begin{equation}
+    \operatorname{Row}_k(\widehat{\mathbf{A}}) =
+    \begin{bmatrix}
+        t_{kx} & t_{ky} & \hat{x}_k t_{kx} & \hat{y}_k t_{kx} & \hat{x}_k t_{ky} & \hat{y}_k t_{ky}
+    \end{bmatrix},
+    \qquad k = 1, \dots, 6.
+    \label{eq:ahat}
+\end{equation}
+Using a $k$-d tree, the selector retrieves an initial candidate pool of $K_{\mathrm{cur}} = 12$ nearest nodes and accepts the first lexicographic sextet satisfying $|\det(\widehat{\mathbf{A}})| \ge \widehat{\mathrm{Tol}} = 0.80$, expanding the pool by $\Delta K = 4$ up to $K_{\max} = 24$ if needed (recording a fallback event only if no admissible sextet exists).
+
+For electromagnetic boundary-value and eigenvalue problems, the weak form combines the curl--curl operator with a divergence penalty parameter $s_{\mathrm{div}}$ that shifts spurious gradient modes out of the physical spectrum~\cite{stable_vnmm2d_2026}:
+\begin{equation}
+    \mathbf{K} = \mathbf{K}_{\mathrm{curl}} + s_{\mathrm{div}}\,\mathbf{K}_{\mathrm{div}},
+    \label{eq:vnmm_weak}
+\end{equation}
+where $(\mathbf{K}_{\mathrm{curl}})_{ij} = \int_{\Omega} \mu_r^{-1} (\curl \mathbf{N}_i)_z (\curl \mathbf{N}_j)_z \, d\Omega$, $(\mathbf{K}_{\mathrm{div}})_{ij} = \int_{\Omega} \mu_r^{-1} (\divg \mathbf{N}_i)(\divg \mathbf{N}_j) \, d\Omega$, and the mass matrix is $\mathbf{M}_{ij} = \int_{\Omega} \varepsilon_r\, \mathbf{N}_i \cdot \mathbf{N}_j \, d\Omega$. Unit-weight div--curl least squares corresponds to $s_{\mathrm{div}} = 1$, whereas homogeneous cavity eigenvalue problems typically adopt $s_{\mathrm{div}} \in [4, 6]$.
+
+\subsection{Summary of \emph{A Priori} Node-Cloud and Vector-Director Generation}
+\label{subsec:ewc_summary}
+
+Unlike scalar meshless discretizations governed solely by fill distance $h_X$, separation distance $q_X$, and mesh ratio $\rho_X = h_X/q_X$~\cite{wendland2005scattered, fornberg2015fast, shankar2018robust, slak2019generation}, Eq.~\eqref{eq:ahat} shows that VNMM stencil conditioning depends jointly on \emph{spatial coordinates} and \emph{nodal director orientations}. In a companion study~\cite{mesquita2026nodecloud}, we systematically benchmarked seven spatial generators and nine interior vector-director strategies across convex, curved, non-convex, and multiply connected 2D domains. Its main findings are summarized as follows:
+\begin{enumerate}
+    \item \textbf{Spatial backbone:} Boundary-seeded variable-density Poisson-disk sampling (PDS) following Slak and Kosec~\cite{slak2019generation} combined with lightweight local repulsion (\texttt{PDS + Repulsion}, analogous to bubble packing~\cite{persson2004simple}) provides the most consistent purely meshless nodal backbone, yielding fallback-free stencils, low mesh ratios, strong boundary conformity on curved walls, and substantial error reductions when graded near corners or narrow gaps. Under very steep spacing gradients, unrelaxed graded PDS better preserves peak local density at lower preprocessing cost.
+    \item \textbf{Guided vector directors on $\mathbb{RP}^1$:} Formulating interior orientation assignment on the real projective line $\mathbb{RP}^1$ via an antiferromagnetic nematic structure tensor---drawing on directional-field concepts~\cite{vaxman2016directional}---consistently outperforms random orientations across every domain--generator pair. Centroid-rooted greedy four-color palette coloring (\texttt{crossed\_4color}) offers a fast, geometry-adaptive default on both axis-aligned and curved boundaries, while continuous nematic relaxation prevents directional locking on doubly-curved transverse electromagnetic (TEM) modes.
+    \item \textbf{Scale-invariant conditioning:} With dimensionless $|\det(\widehat{\mathbf{A}})| \ge 0.80$ and guided directors, median stencil conditioning $\kappa(\widehat{\mathbf{A}})$ remains nearly independent of $h$ throughout $h$-refinement, enabling monotonic convergence and near-linear preprocessing scaling.
+\end{enumerate}
+
+\subsection{Limitations of \emph{A Priori} Grading and Motivation for Adaptivity}
+\label{subsec:motivation}
+
+While variable-density PDS readily accepts an arbitrary target spacing function $h(\mathbf{x})$, the study in~\cite{mesquita2026nodecloud} assumes that $h(\mathbf{x})$ is specified \emph{a priori} from geometric intuition---for example, placing fine nodes around the re-entrant corner $(0,0)$ of an L-shaped domain~\cite{grisvard2011elliptic} or in the narrow gap of an eccentric coaxial cable. That assumption breaks down in three common situations:
+\begin{itemize}
+    \item \textbf{Unknown interior features:} Localized sources, steep internal boundary layers, or resonant hot spots may occur entirely inside smooth regions of $\Omega$ with no geometric cue.
+    \item \textbf{Non-obvious multi-scale concentrations:} Even in simple eccentric geometries, the steepest field gradients do not necessarily coincide solely with the narrowest geometric gap; in a bipolar TEM coaxial cable, the image-charge pole near the opposite face of the inner conductor also induces rapid spatial variation.
+    \item \textbf{Competing singularities and eigenmodes:} Multi-corner domains, curved dielectric inclusions, and high-order cavity modes exhibit solution-dependent error distributions whose optimal spacing profile changes with frequency or mode index.
+\end{itemize}
+Under uniform refinement, resolving such localized features forces global node counts $N$ to grow wastefully across smooth regions where the $\mathcal{P}^1$ approximation is already accurate. Automated \emph{a posteriori} adaptivity closes this gap by letting the computed VNMM field itself dictate where nodal density must increase.
+
+The remainder of this paper is organized as follows. Section~\ref{sec:architecture} frames the adaptive VNMM node-cloud architecture and its required components. Section~\ref{sec:lit_review} reviews \emph{a posteriori} error estimation and adaptivity across finite elements, computational electromagnetics, discontinuous Galerkin methods, and meshless discretizations. Section~\ref{sec:estimators} formulates four local error estimators tailored to the 2D $\mathcal{P}^1$ VNMM. Section~\ref{sec:validation_estimators} verifies these estimators and exposes a critical patch-scale phenomenon for ZZ/MLS recovery under dense quadrature. Section~\ref{sec:adaptive_results} couples the best-performing estimators into an automated adaptive refinement loop and benchmarks convergence against uniform refinement. Section~\ref{sec:conclusions} summarizes conclusions and outlines ongoing work.
+
+%% ============================================================================
+\section{Adaptive Node-Cloud Architecture for the 2D VNMM}
+\label{sec:architecture}
+
+Adapting the classical finite element paradigm \texttt{SOLVE} $\to$ \texttt{ESTIMATE} $\to$ \texttt{MARK} $\to$ \texttt{REFINE}~\cite{babuska1978error, verfurth1994posteriori, dorfler1996convergent} to the VNMM introduces specific mathematical and algorithmic requirements beyond scalar mesh refinement. Specifically, given an iterate $(X^{(m)}, T^{(m)})$ with nodal coordinates $X^{(m)} = \{\mathbf{x}_i\}$ and unit directors $T^{(m)} = \{\mathbf{t}_i\}$, a complete adaptive VNMM pipeline requires four coupled modules:
+\begin{enumerate}
+    \item \textbf{Local \emph{a posteriori} error estimation on scalar directional DOFs:} Because the VNMM $\mathcal{P}^1$ approximation represents fields linearly inside each six-node stencil, its gradient $\nabla\mathbf{E}^h$, curl $(\curl\mathbf{E}^h)_z$, and divergence $\divg\mathbf{E}^h$ are piecewise constant per stencil. Furthermore, adjacent quadrature points may select distinct six-node stencils (\emph{stencil switching}), introducing non-conforming jumps in both $\mathbf{E}^h$ and its derivatives. Estimators must quantify both true approximation error (dominated by curvature and singularities) and stencil-switching inconsistency without requiring full global re-solves, and must operate uniformly for source problems, electrostatics, and eigenvalue problems.
+    \item \textbf{Conservative error transfer and marking:} In the VNMM, error indicators are naturally evaluated at quadrature points $\{\mathbf{x}_g, w_g\}_{g=1}^{M}$, whereas refinement acts on cloud nodes $\{\mathbf{x}_i\}_{i=1}^{N}$. Transferring $\eta_g$ to nodal indicators $\eta_i$ via Voronoi binning preserves the total squared error estimate $\sum_i \eta_i^2 = \sum_g \eta_g^2$ identically, enabling standard D\"orfler (bulk) marking~\cite{dorfler1996convergent} to select the minimal node subset accounting for a prescribed fraction $\theta \in (0,1)$ of the estimated energy error.
+    \item \textbf{Graded spacing-field update, node placement, and director reassignment:} Marked nodes cannot simply be duplicated or refined abruptly, because steep jumps in local spacing degrade both PDS quality and the dimensionless conditioning of $\widehat{\mathbf{A}}$. Instead, nodal spacing targets must be converted into a smooth, Lipschitz-bounded spacing field $h^{(m+1)}(\mathbf{x})$ satisfying $|\nabla h| \le L_h$, fed into the variable-density generator (\texttt{PDS + Repulsion} or graded PDS~\cite{slak2019generation, mesquita2026nodecloud}), and followed by guided director reassignment (\texttt{crossed\_4color}). Both global cloud regeneration from $h^{(m+1)}(\mathbf{x})$ and local incremental node insertion (preserving existing coordinates and directors) are implemented and compared directly in Section~\ref{sec:adaptive_results}.
+    \item \textbf{Scale-consistent adaptive quadrature:} Because the VNMM weak form~\eqref{eq:vnmm_weak} uses background integration cells, a fixed coarse quadrature grid eventually under-resolves strongly refined nodal patches near singularities or interior peaks, polluting both the discrete operator and the error indicator. Exact-area quadtree subdivision driven by $h^{(m+1)}(\mathbf{x})$ ensures that quadrature resolution tracks local nodal spacing without geometric approximation errors on rectilinear or L-shaped domains.
+\end{enumerate}
+
+%% ============================================================================
+\section{Literature Review: A Posteriori Error Estimation and Adaptivity}
+\label{sec:lit_review}
+
+\subsection{Classical Finite Element Foundations}
+\label{subsec:lit_fem}
+
+Modern \emph{a posteriori} error analysis began with the seminal residual-based framework of Babu\v{s}ka and Rheinboldt~\cite{babuska1978error}, which established local computable upper and lower bounds for elliptic finite element approximations. Subsequent decades consolidated four primary estimator families, surveyed comprehensively by Verf\"urth~\cite{verfurth1994posteriori}, Ainsworth and Oden~\cite{ainsworth2000posteriori}, and Gr\"atsch and Bathe~\cite{gratsch2005posteriori}:
+\begin{itemize}
+    \item \emph{Explicit residual estimators} evaluate the strong PDE residual inside elements together with flux jumps across inter-element faces, scaled by local mesh size. They are inexpensive and rigorous up to generic stability constants.
+    \item \emph{Recovery-based (ZZ) estimators}, introduced by Zienkiewicz and Zhu~\cite{zienkiewicz1987simple} and strengthened via Superconvergent Patch Recovery (SPR)~\cite{zienkiewicz1992spr1, zienkiewicz1992spr2}, reconstruct a smoother, higher-order derivative field $\mathcal{R}(\nabla u^h)$ over local patches and measure $\|\mathcal{R}(\nabla u^h) - \nabla u^h\|$. Their simplicity, problem-independence, and asymptotic exactness on regular meshes made them ubiquitous in engineering software.
+    \item \emph{Implicit and equilibrated estimators} solve small local Neumann/Dirichlet subproblems on elements or patches~\cite{ainsworth2000posteriori} to produce constant-free guaranteed upper bounds.
+    \item \emph{Hierarchical estimators} enrich the discrete space locally (e.g., $\mathcal{P}^2$ over $\mathcal{P}^1$) to estimate the discretization error without computing strong residuals.
+\end{itemize}
+Convergence theory for adaptive loops was placed on firm ground by D\"orfler~\cite{dorfler1996convergent}, who proved strict error reduction for Poisson's equation using bulk marking: selecting the smallest set of elements whose squared indicators sum to at least $\theta\,\eta^2$.
+
+\subsection{Electromagnetics, \texorpdfstring{$\Hcurl$}{H(curl)} Edge Elements, and Eigenvalue Problems}
+\label{subsec:lit_em}
+
+Extending \emph{a posteriori} analysis to Maxwell's equations poses distinct challenges because the energy space $\Hcurl$ only enforces tangential continuity, leaving normal components discontinuous and permitting non-trivial kernel (gradient) spaces~\cite{costabel2002weighted}. Beck et al.~\cite{beck2000residual} derived reliable and efficient residual-based estimators for N\'ed\'elec edge-element discretizations of eddy-current problems, incorporating element residuals of $\curl\curl\mathbf{E}^h$, divergence residuals $\divg\mathbf{E}^h$, and inter-face jumps of tangential magnetic flux and normal electric flux. Sch\"oberl~\cite{schoberl2008posteriori} generalized the theory via regular decompositions of $\Hcurl$ to handle indefinite Maxwell problems robustly, while Braess and Sch\"oberl~\cite{braess2008equilibrated} constructed equilibrated residual estimators for edge elements yielding guaranteed upper bounds. Implicit local-problem estimators for Maxwell equations were analyzed by Izs\'ak et al.~\cite{izsak2008implicit}.
+
+Recovery-based estimation in electromagnetics was rigorously analyzed by Nicaise~\cite{nicaise2005zz}, who showed under suitable conditions that Zienkiewicz--Zhu indicators remain equivalent to the true error in Maxwell discretizations. In practical photonics and geophysics, adaptive edge-element pipelines proved essential for resolving nanoscale field enhancements~\cite{pomplun2007adaptive} and 3D electromagnetic scattering via goal-oriented dual-weighted residuals~\cite{ren2013goal}. More recently, Boffi et al.~\cite{boffi2019posteriori} and Boffi and Gastaldi~\cite{boffi2019adaptive} established rigorous residual-based \emph{a posteriori} estimates and proven convergence for adaptive finite element discretizations of Maxwell's eigenvalue problem---directly relevant to resonant cavity and waveguide TEM analyses in VNMM.
+
+\subsection{Discontinuous Galerkin and Non-Conforming Methods}
+\label{subsec:lit_dg}
+
+A particularly illuminating parallel for the VNMM comes from discontinuous Galerkin (DG) methods. Because DG spaces relax inter-element continuity, their \emph{a posteriori} estimators must explicitly penalize solution jumps across interior faces alongside strong residuals and flux jumps. Karakashian and Pascal~\cite{karakashian2003posteriori} established reliable and efficient energy-norm estimators for interior-penalty DG discretizations of elliptic equations by introducing a conforming reconstruction operator and explicitly retaining non-conforming jump terms. Houston et al.~\cite{houston2005energy} extended this framework to mixed DG approximations of the Maxwell operator, showing that tangential field jumps $\jump{\mathbf{n}\times\mathbf{E}^h}$ and flux jumps $\jump{\mathbf{n}\times(\mu^{-1}\curl\mathbf{E}^h)}$ govern the non-conformity error, followed by $hp$-adaptive elliptic generalizations~\cite{houston2007hp}. Recently, Zhang et al.~\cite{zhang2024dgmaxwell} derived \emph{a priori} and \emph{a posteriori} estimators for DG discretizations of the Maxwell eigenvalue problem. This structural parallel directly motivates adding an explicit inter-stencil field-jump term to the VNMM residual estimator proposed in Section~\ref{subsec:est_res}.
+
+\subsection{Adaptivity in Meshless and Meshfree Methods}
+\label{subsec:lit_meshless}
+
+Adaptivity in meshfree discretizations has progressed rapidly, yet remains substantially less standardized than in FEM due to the absence of element connectivity and the coupling between node spacing and local stencil stability~\cite{nguyen2008meshless, suchde2023point}. Early $h$-$p$ cloud adaptivity was pioneered by Duarte and Oden~\cite{duarte1996hp}, who used residual-based indicators to enrich overlapping clouds. Chati et al.~\cite{chati2001meshless} developed ZZ-like recovery estimators and adaptive node insertion for 3D boundary node methods. For large-deformation and localized-failure mechanics, Rabczuk and Samaniego~\cite{rabczuk2008discontinuous} adapted particle densities dynamically along evolving shear bands, while Ullah and Augarde~\cite{ullah2013finite} combined recovery-based error estimation with adaptive node refinement in elasto-plastic Element-Free Galerkin (EFG) modeling.
+
+Within Meshless Local Petrov--Galerkin (MLPG) formulations, Mazzia et al.~\cite{mazzia2014mlpg} studied local refinement strategies for 2D/3D diffusion, and Kamranian et al.~\cite{kamranian2017adaptive} coupled residual-type \emph{a posteriori} indicators to boundary-layer problems. In strong-form RBF-FD methods, Davydov and Oanh~\cite{davydov2011adaptive} introduced adaptive center and stencil selection for Poisson's equation, later extended by Oanh et al.~\cite{oanh2017adaptive} to 2D elliptic problems with point singularities using local error indicators and graded insertion. Slak and Kosec~\cite{slak2019adaptive} demonstrated adaptive RBF-FD refinement for contact problems by pairing a recovery-like indicator with their variable-density advancing-front PDS generator~\cite{slak2019generation}.
+
+\subsection{Synthesis and Research Gap}
+\label{subsec:lit_gap}
+
+Table~\ref{tab:lit_gap} contrasts existing adaptive frameworks against the 2D VNMM. While $\Hcurl$ FEM and DG-Maxwell possess mature error-estimation theory and scalar RBF-FD/EFG enjoy flexible node-cloud adaptivity, \emph{no existing study addresses \emph{a posteriori} error estimation and adaptive point-cloud generation for a vector nodal meshless method with a single directional DOF per node, coupled spatial--director placement matrices $\widehat{\mathbf{A}}$, and non-conforming stencil switching}.
+
+\begin{table}[!htbp]
+\centering
+\caption{Comparison of \emph{a posteriori} error estimation and adaptivity paradigms across discretization families.}
+\label{tab:lit_gap}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{l X X X X}
+\toprule
+\textbf{Family} & \textbf{Key Refs.} & \textbf{DOFs / Continuity} & \textbf{Typical Estimators} & \textbf{Refinement Mechanism} \\
+\midrule
+FEM / $\Hcurl$ & \cite{beck2000residual, nicaise2005zz, schoberl2008posteriori, braess2008equilibrated, boffi2019adaptive} & Edge DOFs; tangentially conforming & Residual + $\jump{\mathbf{n}\times\curl\mathbf{E}}$, ZZ, equilibrated & Conforming simplicial bisection / remeshing \\
+DG--Maxwell & \cite{karakashian2003posteriori, houston2005energy, zhang2024dgmaxwell} & Element-wise; discontinuous & Residual + $\jump{\mathbf{n}\times\mathbf{E}}$ + flux jumps & $h$/$p$ element subdivision \\
+Scalar Meshless / RBF-FD & \cite{duarte1996hp, ullah2013finite, kamranian2017adaptive, oanh2017adaptive, slak2019adaptive} & Scalar nodal DOFs; overlapping stencils & ZZ/MLS recovery, residual, hierarchical & Variable-density PDS or local node insertion \\
+\textbf{2D VNMM (this work)} & \cite{stable_vnmm2d_2026, mesquita2026nodecloud} & \textbf{1 scalar dir. DOF/node}; stencil switching & \textbf{Nodal-radius ZZ, residual + NC jumps, $\mathcal{P}^2$--$\mathcal{P}^1$, hybrid $\kappa(\widehat{\mathbf{A}})$} & \textbf{Lipschitz $h(\mathbf{x})$ + PDS+Rep + $\mathbb{RP}^1$ directors} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+%% ============================================================================
+\section{Proposed A Posteriori Error Estimators for the 2D VNMM}
+\label{sec:estimators}
+
+All estimators below operate directly on the nodal solution vector $\mathbf{e} \in \mathbb{R}^N$ and the precomputed quadrature stencil data $\{\mathbf{x}_g, w_g, \mathcal{I}_g\}_{g=1}^{M}$ returned during matrix assembly, with no additional global linear solve.
+
+\subsection{Vectorized Local \texorpdfstring{$\mathcal{P}^1$}{P1} Stencil Reconstruction}
+\label{subsec:recon}
+
+At each quadrature point $\mathbf{x}_g$ with accepted six-node stencil $\mathcal{I}_g$, let $h_{\mathrm{node},g} = \max\big(\frac{1}{6}\sum_{r=1}^{6}\|\mathbf{x}_{(r)} - \mathbf{x}_g\|_2,\, 10^{-14}\big)$ denote the local nodal scale (note that $h_{\mathrm{node},g}$ depends on the point cloud, \emph{not} on the quadrature spacing $\sqrt{w_g}$). Constructing the dimensionless $6\times 6$ matrix $\widehat{\mathbf{A}}_g$ from Eq.~\eqref{eq:ahat} and solving the batched system $\widehat{\mathbf{A}}_g \mathbf{c}_g = \mathbf{e}|_{\mathcal{I}_g}$ directly yields:
+\begin{align}
+    \mathbf{E}_g^h &= \begin{bmatrix} c_{g,0} \\ c_{g,1} \end{bmatrix}, &
+    \nabla\mathbf{E}_g^h &= \frac{1}{h_{\mathrm{node},g}}
+    \begin{bmatrix}
+        c_{g,2} & c_{g,3} \\
+        c_{g,4} & c_{g,5}
+    \end{bmatrix}, \\
+    \mathrm{curl}_g^h &= (\nabla\mathbf{E}_g^h)_{21} - (\nabla\mathbf{E}_g^h)_{12}, &
+    \mathrm{div}_g^h &= (\nabla\mathbf{E}_g^h)_{11} + (\nabla\mathbf{E}_g^h)_{22},
+    \label{eq:stencil_recon}
+\end{align}
+together with the stencil conditioning $\kappa_g = \kappa(\widehat{\mathbf{A}}_g)$ and determinant $|\det(\widehat{\mathbf{A}}_g)|$. Throughout, per-point indicators are weighted by $\sqrt{w_g}$ so that the global estimate satisfies $\eta_{\mathrm{total}} = \big(\sum_{g=1}^{M} \eta_g^2\big)^{1/2}$.
+
+\subsection{Nodal-Radius Zienkiewicz--Zhu / MLS Recovery (\texttt{ZZ\_grad} and \texttt{ZZ\_curldiv})}
+\label{subsec:est_zz}
+
+Since $\nabla\mathbf{E}_g^h$ is constant within each six-node stencil, we recover a smooth gradient field $\mathcal{R}(\nabla\mathbf{E}^h)_g$ via local linear weighted least squares (MLS) using the polynomial basis $\{1, (x-x_g)/S_g, (y-y_g)/S_g\}$ over a neighborhood $\mathcal{P}_g$ of Gauss points.
+
+A critical meshless subtlety arises here: when quadrature density is high relative to nodal density (typically $\sim 15$--$25$ Gauss points per node), selecting a fixed small count of nearest Gauss points (e.g., $k = 12$) traps $\mathcal{P}_g$ \emph{inside a single six-node stencil}, where $\nabla\mathbf{E}_j^h \equiv \nabla\mathbf{E}_g^h$ identically. This \emph{single-stencil collapse} produces spurious zero-error holes precisely in the interior of high-error patches. To guarantee that every recovery patch spans multiple stencils, we define a \emph{physical patch radius} tied to the nodal scale:
+\begin{equation}
+    R_g = \alpha_R\, h_{\mathrm{node},g}, \qquad \alpha_R = 1.5,
+    \label{eq:zz_radius}
+\end{equation}
+retrieve all Gauss points within $\|\mathbf{x}_j - \mathbf{x}_g\|_2 \le R_g$ (falling back to $k = 12$ nearest points only near sparse edges), reject any neighbor whose segment midpoint $\frac{1}{2}(\mathbf{x}_g + \mathbf{x}_j)$ lies outside $\Omega$ (preventing leakage across the L-shape re-entrant corner or the coaxial inner hole, provided at least $6$ valid points remain), and cap cost via evenly strided distance sampling at $M_{\mathrm{patch}} = 80$ points to preserve the full physical radius $R_g$. Letting $S_g = \max(R_g, \max_{j \in \mathcal{P}_g} d_{gj})$ and $\sigma_w = 0.75$, each neighbor receives weight
+\begin{equation}
+    \omega_{gj} = w_j \exp\!\left(-\frac{d_{gj}^2}{2\,\sigma_w^2 S_g^2}\right).
+    \label{eq:zz_weight}
+\end{equation}
+To guarantee exact machine-zero error on global affine fields $\mathbf{E} \in \mathcal{P}^1$, we fit the shifted difference $\nabla\mathbf{E}_j^h - \nabla\mathbf{E}_g^h$ and recover $\mathcal{R}(\nabla\mathbf{E}^h)_g = \nabla\mathbf{E}_g^h + \Delta\mathbf{c}_0$. The full-gradient and curl--divergence recovery indicators are then
+\begin{align}
+    \eta_g^{\mathrm{ZZ}} &= \sqrt{w_g}\, \big\|\mathcal{R}(\nabla\mathbf{E}^h)_g - \nabla\mathbf{E}_g^h\big\|_F, \label{eq:eta_zz_grad} \\
+    \eta_g^{\mathrm{ZZ,cd}} &= \sqrt{w_g \Big[\big(\mathcal{R}(\mathrm{curl}^h)_g - \mathrm{curl}_g^h\big)^2 + s_{\mathrm{div}}\big(\mathcal{R}(\mathrm{div}^h)_g - \mathrm{div}_g^h\big)^2\Big]}. \label{eq:eta_zz_cd}
+\end{align}
+
+\subsection{Explicit Residual and Inter-Stencil Jump Estimator (\texttt{Residual\_Jump})}
+\label{subsec:est_res}
+
+Inspired by Maxwell edge-element residual estimators~\cite{beck2000residual, boffi2019posteriori} and DG non-conforming jump estimators~\cite{karakashian2003posteriori, houston2005energy}, we construct an explicit energy-norm indicator combining five physically distinct contributions:
+\begin{enumerate}
+    \item \textbf{Strong PDE residual:} Within each $\mathcal{P}^1$ stencil, $\curl\curl\mathbf{E}_g^h \equiv \mathbf{0}$. For $\curl\curl\mathbf{E} - \lambda\mathbf{E} = \mathbf{f}$ (covering electrostatics with $\lambda = 0$, eigenmodes with $\mathbf{f} = \mathbf{0}$, and SPD Maxwell source problems with $\lambda = -1$), the cell residual is $\mathbf{R}_g = \mathbf{f}(\mathbf{x}_g) + \lambda\mathbf{E}_g^h$, contributing $c_{\mathrm{res}} h_{\mathrm{node},g}^2 \|\mathbf{R}_g\|_2^2$.
+    \item \textbf{Divergence residual:} For charge-free electrostatics and homogeneous TE cavities ($\divg\mathbf{E} = 0$), non-zero divergence directly signals unresolved approximation error or spurious content, contributing $c_{\mathrm{div}} s_{\mathrm{div}} (\mathrm{div}_g^h)^2$.
+    \item \textbf{Curl jump:} Across the $k_q = 6$ nearest domain-connected neighbor Gauss points $j \in \mathcal{N}_q(g)$ (excluding $g$ and filtering midpoints outside $\Omega$), we average $c_{\mathrm{curl}}\,(\mathrm{curl}_g^h - \mathrm{curl}_j^h)^2$.
+    \item \textbf{Full gradient jump:} Similarly, $c_{\mathrm{grad}}\,\|\nabla\mathbf{E}_g^h - \nabla\mathbf{E}_j^h\|_F^2$ captures jumps in normal/shear derivatives even when $\mathrm{curl}\,\mathbf{E} = 0$.
+    \item \textbf{Non-conforming stencil-switching jump:} Evaluating neighbor $j$'s linear stencil polynomial at $\mathbf{x}_g$ gives $\mathbf{E}_j^h(\mathbf{x}_g) = \mathbf{E}_j^h + \nabla\mathbf{E}_j^h (\mathbf{x}_g - \mathbf{x}_j)$. The normalized discrepancy
+    \begin{equation}
+        \Delta\mathbf{E}_{gj} = \frac{\mathbf{E}_g^h - \mathbf{E}_j^h(\mathbf{x}_g)}{h_{\mathrm{node},g}}
+        \label{eq:nc_jump}
+    \end{equation}
+    has energy-norm dimensions, directly measures inter-stencil discontinuity, and vanishes identically to machine precision for any exact global affine field $\mathbf{E} \in \mathcal{P}^1$.
+\end{enumerate}
+With unit baseline weights $(c_{\mathrm{res}}, c_{\mathrm{div}}, c_{\mathrm{curl}}, c_{\mathrm{grad}}, c_{\mathrm{nc}}) = (1.0, 1.0, 1.0, 0.5, 1.0)$, the total residual-jump indicator is
+\begin{equation}
+\begin{aligned}
+    \eta_g^{\mathrm{res}} = \sqrt{w_g}\;\Bigg[
+        & c_{\mathrm{res}} h_{\mathrm{node},g}^2 \|\mathbf{R}_g\|_2^2
+        + c_{\mathrm{div}} s_{\mathrm{div}} (\mathrm{div}_g^h)^2 \\
+        & + \frac{1}{|\mathcal{N}_q(g)|}\sum_{j \in \mathcal{N}_q(g)} \Big(
+            c_{\mathrm{curl}} |\mathrm{curl}_g^h - \mathrm{curl}_j^h|^2 \\
+        & \qquad\quad + c_{\mathrm{grad}} \|\nabla\mathbf{E}_g^h - \nabla\mathbf{E}_j^h\|_F^2
+            + c_{\mathrm{nc}} \|\Delta\mathbf{E}_{gj}\|_2^2
+        \Big)
+    \Bigg]^{1/2}.
+\end{aligned}
+    \label{eq:eta_res}
+\end{equation}
+
+\subsection{Local \texorpdfstring{$\mathcal{P}^2$--$\mathcal{P}^1$}{P2-P1} Hierarchical Enrichment (\texttt{P2\_Hierarchy} and \texttt{P2\_Hessian})}
+\label{subsec:est_p2}
+
+A purely meshless alternative avoids quadrature-grid neighbors altogether by fitting a local complete quadratic vector field $\mathbf{E}_g^{(2)} \in \mathcal{P}^2 = \mathcal{P}_2 \times \mathcal{P}_2$ (12 parameters: $\{1, \hat{x}, \hat{y}, \hat{x}^2, \hat{x}\hat{y}, \hat{y}^2\}$ for both $E_x$ and $E_y$) directly to the scalar nodal DOFs $e_j$ of the $k_2 = 20$ nearest domain-connected nodes via Gaussian-weighted least squares (weight scale $1.5\,h_{\mathrm{node},g}$, truncated SVD threshold $10^{-6}$). Evaluating $\mathbf{E}_g^{(2)}$ and $\nabla\mathbf{E}_g^{(2)}$ at $(\hat{x},\hat{y}) = (0,0)$ yields three indicators:
+\begin{align}
+    \eta_g^{\mathrm{P2,grad}} &= \sqrt{w_g}\,\big\|\nabla\mathbf{E}_g^{(2)} - \nabla\mathbf{E}_g^h\big\|_F, \label{eq:eta_p2_grad} \\
+    \eta_g^{\mathrm{P2},L^2} &= \sqrt{w_g}\,\big\|\mathbf{E}_g^{(2)} - \mathbf{E}_g^h\big\|_2, \label{eq:eta_p2_l2} \\
+    \eta_g^{\mathrm{Hess}} &= \sqrt{w_g}\, h_{\mathrm{node},g}\,\big\|D^2\mathbf{E}_g^{(2)}\big\|_F, \label{eq:eta_p2_hess}
+\end{align}
+where $\|D^2\mathbf{E}_g^{(2)}\|_F$ is the Frobenius norm of the quadratic Hessian components. Exact affine fields have vanishing quadratic coefficients, so all three indicators vanish to machine precision on the patch test.
+
+\subsection{Hybrid Physical--Conditioning Indicator (\texttt{Hybrid\_ZZ})}
+\label{subsec:est_hybrid}
+
+In meshless discretizations, large local errors can arise either from inadequate spatial resolution or from poorly conditioned stencils. To safeguard against the latter, we define a multiplicative conditioning factor anchored at the median condition number $\kappa_{\mathrm{ref}} = \operatorname{median}(\kappa_g)$:
+\begin{equation}
+    \eta_g^{\mathrm{hyb}} = \eta_g^{\mathrm{ZZ}} \sqrt{1 + \gamma_{\kappa}\max\!\left(0,\, \frac{\kappa_g}{\max(\kappa_{\mathrm{ref}}, 1)} - 1\right)},
+    \qquad \gamma_{\kappa} = 0.10,
+    \label{eq:eta_hybrid}
+\end{equation}
+while flagging stencils with $\kappa_g > 50$ for diagnostic inspection. On well-conditioned guided clouds, $\eta^{\mathrm{hyb}}$ reduces essentially to $\eta^{\mathrm{ZZ}}$, activating automatically only when local degeneracy emerges.
+
+\subsection{Quantitative Validation Metrics}
+\label{subsec:metrics}
+
+Against exact integrated pointwise errors $e_g$ (field $L^2$, full gradient Frobenius norm, or div--curl norm), each estimator is evaluated using five complementary metrics:
+\begin{itemize}
+    \item \textbf{Global effectivity index:} $I_{\mathrm{eff}} = \big(\sum_g \eta_g^2\big)^{1/2} / \big(\sum_g e_g^2\big)^{1/2}$ (ideal $I_{\mathrm{eff}} = 1$, though constant-proportional estimators remain optimal for marking).
+    \item \textbf{Density correlations:} Spearman rank correlation $\rho_S$ and Pearson correlation on $\log_{10}$ densities $r_{\log}$ between $\eta_g/\sqrt{w_g}$ and $e_g/\sqrt{w_g}$.
+    \item \textbf{D\"orfler capture efficiency ($\theta = 0.50$):} Marked area fraction $\mathrm{Area}_{50}$, fraction of true squared error captured $\mathrm{Cap}_{50}$, and Jaccard overlap $\mathrm{IoU}_{50}$ between the sets marked by $\eta_g$ and by the oracle $e_g$.
+    \item \textbf{Region contrast ratio:} Mean estimated error density inside a critical subdomain (L-shape corner $r < 0.35$, or coaxial narrow gap $x > 0.55$, $|y| < 0.40$) divided by the mean density outside it.
+\end{itemize}
+
+%% ============================================================================
+\section{Verification and Comparative Validation of the Estimators}
+\label{sec:validation_estimators}
+
+All estimators were implemented in \texttt{2D/src/error\_estimators\_2d.py}, covered by unit tests in \texttt{2D/tests/test\_error\_estimators\_2d.py}, and benchmarked via \texttt{2D/scripts/validate\_error\_estimators\_2d.py} using \texttt{PDS + Repulsion} clouds and centroid-rooted \texttt{crossed\_4color} directors~\cite{mesquita2026nodecloud}. Total benchmark runtime was $8.2\text{ s}$.
+
+\subsection{Affine Patch Test and Analytical Gradient Verification}
+\label{subsec:patch_fd}
+
+All analytical exact gradients required to compute the reference energy error $e_{\mathrm{grad}}$ were first checked against central finite differences ($\Delta s = 10^{-6}$), yielding maximum discrepancies of $1.21\times 10^{-10}$ (L-shape $\alpha = 2/3$), $3.05\times 10^{-10}$ (L-shape $\alpha = 4/3$), $3.07\times 10^{-11}$ (eccentric coaxial TEM), and $1.21\times 10^{-10}$ (rectangular $\te{11}$). Note that computing the L-shape gradient via complex powers requires explicit polar evaluation $r^{\alpha-2}\exp(i(\alpha-2)\phi)$ to avoid branch-cut wrapping for $\phi \in (\pi, 3\pi/2]$.
+
+On the L-shaped domain subjected to the exact harmonic affine field $\mathbf{E}(x,y) = [x, -y]^T$, the reconstructed fields agreed with the assembly shape-function evaluators to $< 10^{-11}$, and \emph{every} proposed estimator (\texttt{ZZ\_grad}, \texttt{ZZ\_curldiv}, \texttt{Residual\_Jump}, \texttt{P2\_Hierarchy\_grad}, \texttt{P2\_Hierarchy\_L2}, and \texttt{P2\_Hessian}) vanished identically below $10^{-10}$ across all quadrature points.
+
+\subsection{Ablation: Eliminating Single-Stencil Collapse in ZZ/MLS Recovery}
+\label{subsec:zz_ablation}
+
+Table~\ref{tab:zz_ablation} documents the dramatic impact of replacing a fixed Gauss-point neighborhood ($k = 12$ nearest Gauss points) with the physical nodal-radius patch $R_g = 1.5\,h_{\mathrm{node},g}$ (Section~\ref{subsec:est_zz}). Under fixed $k = 12$, dense quadrature grids cause recovery patches to lie entirely inside single six-node stencils, driving $r_{\log}$ down to $-0.027$ on the eccentric coaxial cable and causing $\mathrm{Cap}_{50}$ on the singular L-shape mode to collapse to $0.134$. Switching to $R_g = 1.5\,h_{\mathrm{node},g}$ eliminates all artificial zero-error holes with negligible overhead (total suite runtime increased from $8.0\text{ s}$ to $8.2\text{ s}$).
+
+\begin{table}[!htbp]
+\centering
+\caption{Ablation of \texttt{ZZ\_grad} neighborhood definition: fixed $k = 12$ Gauss points vs.\ physical nodal-radius patch $R_g = 1.5\,h_{\mathrm{node},g}$ ($M_{\mathrm{patch}} = 80$, $\sigma_w = 0.75$).}
+\label{tab:zz_ablation}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l cc cc cc cc}
+\toprule
+& \multicolumn{2}{c}{$I_{\mathrm{eff}}$} & \multicolumn{2}{c}{Spearman $\rho_S$} & \multicolumn{2}{c}{Pearson $r_{\log}$} & \multicolumn{2}{c}{$\mathrm{Cap}_{50}$ / $\mathrm{IoU}_{50}$} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9}
+\textbf{Benchmark (Uniform)} & $k{=}12$ & $1.5\,h$ & $k{=}12$ & $1.5\,h$ & $k{=}12$ & $1.5\,h$ & $k{=}12$ & $1.5\,h$ \\
+\midrule
+L-shape ($\alpha = 2/3$) & 0.042 & \textbf{0.074} & 0.452 & \textbf{0.569} & 0.170 & \textbf{0.563} & 0.134 / 0.000 & \textbf{0.919} / 0.014 \\
+L-shape ($\alpha = 4/3$) & 0.363 & \textbf{0.611} & 0.590 & \textbf{0.735} & 0.189 & \textbf{0.788} & 0.360 / \textbf{0.219} & \textbf{0.668} / 0.186 \\
+Eccentric Coax TEM       & 0.367 & \textbf{0.517} & 0.524 & \textbf{0.801} & $-0.027$ & \textbf{0.767} & 0.159 / 0.154 & \textbf{0.204} / \textbf{0.185} \\
+Rect Cavity $\te{11}$    & 0.463 & \textbf{0.778} & 0.483 & \textbf{0.711} & 0.134 & \textbf{0.662} & 0.248 / 0.303 & \textbf{0.408} / \textbf{0.508} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Multi-Benchmark Estimator Comparison}
+\label{subsec:est_comparison}
+
+Table~\ref{tab:est_full} reports exact validation metrics across six test cases spanning three distinct mathematical regimes:
+\begin{enumerate}
+    \item \textbf{Strongly singular electrostatic mode (L-shape $\alpha = 2/3$, $|\mathbf{E}| \sim r^{-1/3}$, $\mathbf{E} \notin H^1(\Omega)^2$):} Both uniform ($N = 178$) and corner-graded ($N = 228$, $h_{\min}=0.055$, $h_{\max}=0.185$) clouds exhibit large global unweighted errors ($50.6\%$--$52.4\%$ in $L^2$, $\approx 102\%$ in gradient norm), reflecting the well-known non-$H^1$ projection barrier of unweighted div--curl formulations~\cite{costabel2002weighted}. Even so, both \texttt{ZZ\_grad} and \texttt{Residual\_Jump} accurately pinpoint the re-entrant corner, capturing $91.9\%$ ($6.2\%$ area) and $89.4\%$ ($2.3\%$ area) of the true squared gradient error on the uniform cloud (Fig.~\ref{fig:est_lshape}). Because $\kappa_g > 50$ occurred at only $0.1\%$--$0.4\%$ of quadrature points across all cases, \texttt{Hybrid\_ZZ} matches \texttt{ZZ\_grad} closely.
+    \item \textbf{$H^1$-regular corner mode and curved TEM eigenmode:} On the L-shape $\alpha = 4/3$ mode ($|\nabla\mathbf{E}| \sim r^{-2/3}$), \texttt{ZZ\_grad} achieves the strongest ranking ($\rho_S = 0.735$, $r_{\log} = 0.788$, $\mathrm{Cap}_{50} = 0.668$ in just $1.7\%$ area), while \texttt{Residual\_Jump} yields $I_{\mathrm{eff}} = 0.914$. On the eccentric coaxial TEM eigenmode (Fig.~\ref{fig:est_coax}), both \texttt{Residual\_Jump} and \texttt{ZZ\_grad} excel on the uniform cloud ($\rho_S = 0.811$ and $0.801$; $I_{\mathrm{eff}} = 0.898$ and $0.517$), and on the gap-graded cloud \texttt{Residual\_Jump} reaches near-ideal calibration ($I_{\mathrm{eff}} = 1.043$, $\rho_S = 0.943$, $r_{\log} = 0.939$, $\mathrm{IoU}_{50} = 0.384$).
+    \item \textbf{Non-harmonic eigenmode control (rectangular PEC cavity $\te{11}$, $\lambda = 2.0$, $\curl\mathbf{E} \neq 0$):} Fig.~\ref{fig:est_rect} confirms that the estimators remain accurate when the curl is non-zero. Here \texttt{ZZ\_grad} ($\rho_S = 0.711$, $I_{\mathrm{eff}} = 0.778$, $\mathrm{IoU}_{50} = 0.508$), \texttt{ZZ\_curldiv} ($I_{\mathrm{eff}} = 0.818$, $\mathrm{IoU}_{50} = 0.541$), and \texttt{P2\_Hierarchy\_grad} ($\rho_S = 0.707$, $I_{\mathrm{eff}} = 1.222$) lead, while \texttt{Residual\_Jump} overestimates the magnitude ($I_{\mathrm{eff}} = 2.092$) because its strong residual term $h^2\|\lambda_h\mathbf{E}^h\|^2$ accounts for $37.9\%$ of its energy share alongside $44.8\%$ from divergence.
+\end{enumerate}
+
+\begin{table}[!htbp]
+\centering
+\caption{Quantitative comparison of all proposed \emph{a posteriori} estimators across the six validation cases (seed 42, \texttt{PDS + Repulsion}, \texttt{crossed\_4color}). Reference error is gradient Frobenius norm unless noted (\texttt{dc} = div--curl, \texttt{L2} = field $L^2$).}
+\label{tab:est_full}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l l l rrrrrrr}
+\toprule
+\textbf{Case ($N$, rel.\ $L^2$ / grad)} & \textbf{Estimator} & \textbf{Ref.} & $I_{\mathrm{eff}}$ & $\rho_S$ & $r_{\log}$ & $\mathrm{Area}_{50}$ & $\mathrm{Cap}_{50}$ & $\mathrm{IoU}_{50}$ & \textbf{Contr.} \\
+\midrule
+\multirow{6}{*}{\shortstack[l]{L-shape $\alpha{=}2/3$ Unif.\\($178$, $50.6\%$ / $101.8\%$\\true contr.\ $6.09$)}}
+ & \texttt{ZZ\_grad}           & grad & 0.074 & \textbf{0.569} & 0.563 & 0.062 & \textbf{0.919} & 0.014 & 3.04 \\
+ & \texttt{ZZ\_curldiv}        & dc   & 0.391 & 0.465 & 0.528 & 0.048 & 0.251 & 0.231 & 3.05 \\
+ & \texttt{Residual\_Jump}     & grad & 0.134 & 0.558 & \textbf{0.572} & 0.023 & 0.894 & 0.038 & \textbf{3.65} \\
+ & \texttt{P2\_Hierarchy\_grad}& grad & 0.135 & 0.451 & 0.505 & 0.010 & 0.065 & 0.000 & 2.89 \\
+ & \texttt{P2\_Hierarchy\_L2}  & L2   & 0.063 & 0.235 & 0.185 & 0.002 & 0.009 & 0.005 & 2.93 \\
+ & \texttt{P2\_Hessian}        & grad & 0.101 & 0.430 & 0.544 & 0.016 & 0.025 & 0.000 & 2.83 \\
+\midrule
+\multirow{5}{*}{\shortstack[l]{L-shape $\alpha{=}2/3$ Grad.\\($228$, $52.4\%$ / $102.5\%$\\true contr.\ $6.03$)}}
+ & \texttt{ZZ\_grad}           & grad & 0.068 & 0.500 & 0.464 & 0.091 & \textbf{0.903} & 0.010 & 2.30 \\
+ & \texttt{ZZ\_curldiv}        & dc   & 0.345 & 0.324 & 0.345 & 0.082 & 0.242 & 0.222 & 2.33 \\
+ & \texttt{Residual\_Jump}     & grad & 0.134 & \textbf{0.536} & 0.533 & 0.047 & 0.900 & 0.019 & \textbf{3.53} \\
+ & \texttt{P2\_Hierarchy\_grad}& grad & 0.107 & 0.385 & 0.441 & 0.020 & 0.843 & 0.043 & 2.65 \\
+ & \texttt{P2\_Hessian}        & grad & 0.089 & 0.422 & \textbf{0.591} & 0.024 & 0.887 & 0.034 & 2.96 \\
+\midrule
+\multirow{6}{*}{\shortstack[l]{L-shape $\alpha{=}4/3$ Unif.\\($178$, $5.78\%$ / $46.0\%$\\true contr.\ $5.83$)}}
+ & \texttt{ZZ\_grad}           & grad & 0.611 & \textbf{0.735} & \textbf{0.788} & 0.017 & \textbf{0.668} & 0.186 & 7.37 \\
+ & \texttt{ZZ\_curldiv}        & dc   & 0.748 & 0.576 & 0.603 & 0.011 & 0.443 & 0.434 & 7.23 \\
+ & \texttt{Residual\_Jump}     & grad & \textbf{0.914} & 0.681 & 0.372 & 0.008 & 0.382 & 0.188 & 7.20 \\
+ & \texttt{P2\_Hierarchy\_grad}& grad & 1.917 & 0.653 & 0.762 & 0.001 & 0.000 & 0.000 & 6.33 \\
+ & \texttt{P2\_Hierarchy\_L2}  & L2   & 0.864 & 0.561 & 0.525 & 0.001 & 0.001 & 0.003 & 6.16 \\
+ & \texttt{P2\_Hessian}        & grad & 1.440 & 0.634 & 0.750 & 0.001 & 0.000 & 0.000 & 5.02 \\
+\midrule
+\multirow{6}{*}{\shortstack[l]{Ecc.\ Coax TEM Unif.\\($361$, $44.8\%$ / $62.8\%$\\true contr.\ $2.45$)}}
+ & \texttt{ZZ\_grad}           & grad & 0.517 & 0.801 & 0.767 & 0.042 & 0.204 & 0.185 & 2.55 \\
+ & \texttt{ZZ\_curldiv}        & dc   & 0.561 & 0.663 & 0.634 & 0.051 & 0.283 & 0.301 & 2.22 \\
+ & \texttt{Residual\_Jump}     & grad & \textbf{0.898} & \textbf{0.811} & \textbf{0.815} & 0.067 & \textbf{0.338} & \textbf{0.327} & 1.83 \\
+ & \texttt{P2\_Hierarchy\_grad}& grad & 0.774 & 0.705 & 0.649 & 0.027 & 0.107 & 0.070 & \textbf{4.06} \\
+ & \texttt{P2\_Hierarchy\_L2}  & L2   & 0.133 & 0.392 & 0.321 & 0.014 & 0.035 & 0.006 & 4.19 \\
+ & \texttt{P2\_Hessian}        & grad & 0.712 & 0.729 & 0.657 & 0.037 & 0.087 & 0.038 & 3.78 \\
+\midrule
+\multirow{5}{*}{\shortstack[l]{Ecc.\ Coax TEM Grad.\\($299$, $21.7\%$ / $63.7\%$\\true contr.\ $2.30$)}}
+ & \texttt{ZZ\_grad}           & grad & 0.552 & 0.784 & 0.783 & 0.024 & 0.200 & 0.163 & 3.37 \\
+ & \texttt{ZZ\_curldiv}        & dc   & 0.583 & 0.674 & 0.676 & 0.023 & 0.234 & 0.259 & 3.43 \\
+ & \texttt{Residual\_Jump}     & grad & \textbf{1.043} & \textbf{0.943} & \textbf{0.939} & 0.059 & \textbf{0.417} & \textbf{0.384} & 2.71 \\
+ & \texttt{P2\_Hierarchy\_grad}& grad & 0.704 & 0.684 & 0.689 & 0.026 & 0.231 & 0.204 & \textbf{3.62} \\
+ & \texttt{P2\_Hessian}        & grad & 0.613 & 0.664 & 0.669 & 0.071 & 0.218 & 0.093 & 3.10 \\
+\midrule
+\multirow{6}{*}{\shortstack[l]{Rect Cavity $\te{11}$\\($164$, $9.28\%$ / $31.4\%$)}}
+ & \texttt{ZZ\_grad}           & grad & 0.778 & \textbf{0.711} & 0.662 & 0.148 & \textbf{0.408} & 0.508 & n/a \\
+ & \texttt{ZZ\_curldiv}        & dc   & \textbf{0.818} & 0.699 & 0.635 & 0.105 & 0.399 & \textbf{0.541} & n/a \\
+ & \texttt{Residual\_Jump}     & grad & 2.092 & 0.614 & 0.615 & 0.216 & 0.395 & 0.322 & n/a \\
+ & \texttt{P2\_Hierarchy\_grad}& grad & 1.222 & 0.707 & \textbf{0.681} & 0.070 & 0.215 & 0.198 & n/a \\
+ & \texttt{P2\_Hierarchy\_L2}  & L2   & 0.679 & 0.010 & $-0.013$ & 0.050 & 0.086 & 0.074 & n/a \\
+ & \texttt{P2\_Hessian}        & grad & 1.453 & 0.505 & 0.513 & 0.223 & 0.375 & 0.272 & n/a \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_error_estimators_lshape.png}
+\caption{Spatial error-density maps (log scale), D\"orfler error-capture efficiency curves, and node cloud conditioning for the L-shaped domain ($\alpha = 2/3$, uniform \texttt{PDS + Repulsion}, $N = 178$). Both nodal-radius \texttt{ZZ\_grad} ($\rho_S = 0.57$) and \texttt{Residual\_Jump} ($\rho_S = 0.56$) closely track the oracle curve near the re-entrant corner.}
+\label{fig:est_lshape}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_error_estimators_coax.png}
+\caption{Spatial error-density maps, D\"orfler efficiency curves, and conditioning diagnostics for the eccentric coaxial cable bipolar TEM eigenmode (uniform \texttt{PDS + Repulsion}, $N = 361$). Both \texttt{Residual\_Jump} ($\rho_S = 0.81$) and nodal-radius \texttt{ZZ\_grad} ($\rho_S = 0.80$) cleanly resolve the error around the inner conductor and narrow gap with zero single-stencil holes.}
+\label{fig:est_coax}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_error_estimators_rect_te11.png}
+\caption{Non-harmonic control benchmark: rectangular PEC cavity $\te{11}$ eigenmode ($N = 164$, $\lambda_h = 2.3039$, $\curl\mathbf{E} \neq 0$). Nodal-radius \texttt{ZZ\_grad} ($\rho_S = 0.71$, $\mathrm{IoU}_{50} = 0.51$) and \texttt{P2\_Hierarchy\_grad} ($\rho_S = 0.71$) reproduce the central low-error region and the four outer high-error lobes faithfully.}
+\label{fig:est_rect}
+\end{figure}
+
+\subsection{Component Breakdown and Practical Selection}
+\label{subsec:est_guidelines}
+
+Decomposing the squared energy of \texttt{Residual\_Jump} reveals that the divergence residual accounts for $44.0\%$--$66.0\%$ across all six cases, curl and gradient jumps together contribute $15.0\%$--$49.6\%$, and the non-conforming stencil-switching jump contributes $2.3\%$--$11.0\%$ (rising to $11.0\%$ on the eccentric coaxial cable, confirming the relevance of inter-stencil inconsistency on curved irregular clouds). Conversely, the field-level \texttt{P2\_Hierarchy\_L2} indicator correlates poorly with true $L^2$ error on graded and non-harmonic problems ($r_{\log} = -0.002$ to $-0.013$), confirming that adaptive VNMM refinement should be driven by \emph{energy/gradient} indicators (\texttt{Residual\_Jump} or \texttt{ZZ\_grad}).
+
+%% ============================================================================
+\section{Adaptive Node-Cloud Strategy and Convergence Results}
+\label{sec:adaptive_results}
+
+\subsection{Implementation of the Adaptive Refinement Loop}
+\label{subsec:adaptive_algo}
+
+The complete adaptive cycle is summarized in Algorithm~\ref{alg:adaptive_vnmm} and implemented in the repository module \nolinkurl{2D/src/adaptive_cloud_2d.py}. At iteration $m$, the Gauss-point indicators $\eta_g$ are projected conservatively onto cloud nodes via Voronoi binning (nearest node), $\eta_i^2 = \sum_{g:\,\mathrm{nn}(g)=i} \eta_g^2$, guaranteeing $\sum_i \eta_i^2 = \sum_g \eta_g^2$. D\"orfler marking selects the minimal node set $\mathcal{M}$ such that $\sum_{i \in \mathcal{M}} \eta_i^2 \ge \theta \sum_i \eta_i^2$ ($\theta = 0.50$). Setting $\eta_{\mathrm{cut}} = \min_{i \in \mathcal{M}} \eta_i$, marked nodes receive updated target spacings
+\begin{equation}
+    h_i^{\mathrm{new}} = h_i^{\mathrm{old}} \cdot \operatorname{clip}\!\left(
+        r_{\mathrm{ref}}\left(\frac{\eta_{\mathrm{cut}}}{\eta_i}\right)^{1/(p+1)},\; r_{\min},\; r_{\mathrm{ref}}
+    \right),
+    \qquad i \in \mathcal{M},
+    \label{eq:h_update}
+\end{equation}
+with $p = 1$, $r_{\mathrm{ref}} \in [0.72, 0.74]$, and $r_{\min} \in [0.50, 0.52]$, while unmarked nodes retain $h_i^{\mathrm{old}}$. Nodal targets are interpolated onto a $72\times 72$ regular grid via inverse-distance weighting ($k = 4$, power $2$) and smoothed by fast forward/backward horizontal, vertical, and diagonal sweeps enforcing the Lipschitz gradation bound $|h(\mathbf{x}) - h(\mathbf{y})| \le L_h \|\mathbf{x} - \mathbf{y}\|_2$ ($L_h = 0.25$--$0.28$) without ever enlarging any target value. The resulting \texttt{AdaptiveSpacingField2D} object supports $O(1)$ scalar bilinear lookup directly inside the existing variable-density PDS generators~\cite{mesquita2026nodecloud}. For box-union domains (L-shape and unit square), background quadrature is adapted simultaneously via an exact-area quadtree splitting any cell whose edge exceeds $1.3\times$ the minimum local $h(\mathbf{x})$ (up to depth $4$, $3\times 3$ Gauss points per leaf).
+
+\begin{algorithm}[!htbp]
+\caption{Adaptive 2D VNMM node-cloud generation loop.}
+\label{alg:adaptive_vnmm}
+\small
+\begin{algorithmic}[1]
+\Require Domain $\Omega$, initial spacing $h_{\mathrm{init}}$, estimator $\in \{\texttt{Residual\_Jump}, \texttt{ZZ\_grad}\}$, D\"orfler fraction $\theta$, gradation limit $L_h$, floor $h_{\min}$, node budget $N_{\max}$, iteration cap $M_{\mathrm{it}}$.
+\State Initialize uniform spacing field $h^{(0)}(\mathbf{x}) \equiv h_{\mathrm{init}}$.
+\For{$m = 0, 1, \dots, M_{\mathrm{it}}-1$}
+    \State Generate cloud $(X^{(m)}, \mathbf{t}_{\mathrm{ref}}^{(m)}, \text{is\_bnd})$ via \texttt{PDS + Repulsion} using $h^{(m)}(\mathbf{x})$.
+    \State Assign interior directors $T^{(m)}$ via centroid-rooted \texttt{crossed\_4color}.
+    \State Build scale-consistent quadrature $\{(\mathbf{x}_g, w_g)\}$ and assemble $(\mathbf{K}_{\mathrm{curl}}, \mathbf{K}_{\mathrm{div}}, \mathbf{M})$.
+    \State Solve discrete VNMM system for scalar nodal DOFs $\mathbf{e}^{(m)}$ (normalizing eigenmodes if applicable).
+    \State Reconstruct $(\mathbf{E}_g^h, \nabla\mathbf{E}_g^h, \mathrm{curl}_g^h, \mathrm{div}_g^h, h_{\mathrm{node},g})$ and evaluate local indicators $\eta_g$.
+    \If{$m = M_{\mathrm{it}}-1$ \textbf{or} $|X^{(m)}| \ge N_{\max}$}
+        \State \textbf{break}
+    \EndIf
+    \State Project $\eta_g \mapsto \eta_i$ conservatively (Voronoi binning) and apply D\"orfler marking ($\theta$).
+    \State Update marked nodal targets via Eq.~\eqref{eq:h_update}, clipped to $[h_{\min}, h_{\mathrm{init}}]$.
+    \State Interpolate onto $72\times 72$ grid (IDW, $k=4$) and enforce Lipschitz bound $L_h$ to obtain $h^{(m+1)}(\mathbf{x})$.
+\EndFor
+\State \Return Final adapted cloud $(X^{(m)}, T^{(m)})$ and spacing field $h^{(m)}(\mathbf{x})$.
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Convergence Benchmarks: Adaptive vs.\ Uniform Refinement}
+\label{subsec:adaptive_benchmarks}
+
+We compare uniform \texttt{PDS + Repulsion} against adaptive refinement steered by \texttt{Residual\_Jump} and by \texttt{ZZ\_grad} on three benchmarks (total validation runtime $36.5\text{ s}$ via \texttt{2D/scripts/validate\_adaptive\_loop\_2d.py}):
+\begin{enumerate}
+    \item \textbf{L-shape ($\alpha = 4/3$, singular gradient):} $H^1$-regular harmonic field with $|\nabla\mathbf{E}| \sim r^{-2/3}$ at $(0,0)$. Fixed reference evaluation uses an exact-area quadtree finely resolved around the corner ($h_{\min}=0.025$).
+    \item \textbf{Eccentric coaxial cable (bipolar TEM eigenmode):} Multiply connected curved domain ($R_{\mathrm{out}}=1.0$, $R_{\mathrm{in}}=0.35$, offset $0.40$) solved with homogeneous PEC boundary conditions using a fixed high-resolution polar quadrature ($28\times 140 = 3920$ points).
+    \item \textbf{Non-harmonic MMS localized interior peak on $[0,1]^2$:} Divergence-free non-harmonic field $\mathbf{E} = [\partial_y \psi, -\partial_x \psi]^T$ from $\psi(x,y) = \exp(-((x-0.35)^2+(y-0.65)^2)/(2\sigma^2))$ with $\sigma = 0.09$, solving the SPD Maxwell problem $\curl\curl\mathbf{E} + \mathbf{E} = \mathbf{f}$ with weak-form RHS and tangential Dirichlet lifting. All analytical derivatives were verified by central finite differences (errors $1.09\times 10^{-8}$ to $2.04\times 10^{-7}$). Crucially, \emph{no geometric hint} of the peak location $(0.35, 0.65)$ is supplied.
+\end{enumerate}
+
+Table~\ref{tab:adaptive_summary} summarizes the final errors, empirical log--log convergence slopes with respect to $N$, and error-reduction factors at the largest common node count $N_{\mathrm{match}}$. Both adaptive estimators outperform uniform refinement on \emph{all three} benchmarks.
+
+\begin{table}[!htbp]
+\centering
+\caption{Adaptive vs.\ uniform \texttt{PDS + Repulsion} convergence summary (relative errors in \%; slopes fitted to $\log e$ vs.\ $\log N$, so equivalent spacing order is $-2\times\text{slope}$).}
+\label{tab:adaptive_summary}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l l r rrr cc l}
+\toprule
+\textbf{Benchmark} & \textbf{Strategy} & $N_{\mathrm{fin}}$ & $e_{L^2}$ & $e_{\mathrm{grad}}$ & $e_{\mathrm{loc}}$ & \textbf{Slope $L^2$} & \textbf{Slope grad} & \textbf{Gain at $N_{\mathrm{match}}$} \\
+\midrule
+\multirow{3}{*}{\shortstack[l]{L-shape\\($\alpha{=}4/3$)\\($e_{\mathrm{loc}}$: corner)}}
+ & Uniform PDS+Rep    & 580 & 7.37 & 47.41 & 23.46 & $-0.33$ & $-0.15$ & --- ($N_{\mathrm{match}}{=}163$) \\
+ & Adapt.\ \texttt{Residual\_Jump} & \textbf{163} & 4.80 & 36.83 & 11.34 & $-1.44$ & \textbf{$-0.76$} & \textbf{1.69$\times$} ($L^2$), \textbf{1.35$\times$} (grad) \\
+ & Adapt.\ \texttt{ZZ\_grad}       & \textbf{181} & \textbf{3.26} & \textbf{33.42} & \textbf{7.81} & \textbf{$-1.71$} & \textbf{$-0.76$} & \textbf{1.78$\times$} ($L^2$), \textbf{1.35$\times$} (grad) \\
+\midrule
+\multirow{3}{*}{\shortstack[l]{Ecc.\ Coax\\(TEM mode)\\($e_{\mathrm{loc}}$: gap)}}
+ & Uniform PDS+Rep    & 769 & 18.13 & 46.25 & 15.23 & $-0.82$ & $-0.44$ & --- ($N_{\mathrm{match}}{=}434$) \\
+ & Adapt.\ \texttt{Residual\_Jump} & 487 & 28.06 & \textbf{43.94} & 27.61 & \textbf{$-0.92$} & $-0.70$ & \textbf{1.45$\times$} ($L^2$), \textbf{1.35$\times$} (grad) \\
+ & Adapt.\ \texttt{ZZ\_grad}       & 434 & 32.04 & 46.81 & 31.43 & $-0.88$ & \textbf{$-0.71$} & \textbf{1.72$\times$} ($L^2$), \textbf{1.52$\times$} (grad) \\
+\midrule
+\multirow{3}{*}{\shortstack[l]{MMS Peak\\($\sigma{=}0.09$)\\($e_{\mathrm{loc}}$: peak)}}
+ & Uniform PDS+Rep    & 537 & 23.38 & 47.97 & 21.10 & $-0.68$ & $-0.33$ & --- ($N_{\mathrm{match}}{=}163$) \\
+ & Adapt.\ \texttt{Residual\_Jump} & 163 & 34.16 & 60.92 & 31.73 & \textbf{$-1.38$} & $-0.59$ & \textbf{1.50$\times$} ($L^2$), \textbf{1.15$\times$} (grad) \\
+ & Adapt.\ \texttt{ZZ\_grad}       & \textbf{254} & \textbf{21.16} & \textbf{39.99} & \textbf{18.95} & $-1.20$ & \textbf{$-0.72$} & \textbf{1.34$\times$} ($L^2$), \textbf{1.24$\times$} (grad) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Figures~\ref{fig:adapt_lshape}--\ref{fig:adapt_mms} display the convergence curves and final adapted node clouds colored by target spacing $h(x,y)$:
+\begin{itemize}
+    \item \textbf{L-shape $\alpha = 4/3$ (Fig.~\ref{fig:adapt_lshape}):} Uniform refinement stalls around $e_{L^2} \approx 6.4\%$--$7.4\%$ and $e_{\mathrm{grad}} \approx 43\%$--$47\%$ due to the corner gradient singularity. Both adaptive pipelines concentrate nodes smoothly around $(0,0)$ down to $h_{\min} = 0.025$--$0.026$ while keeping the far domain at $h = 0.220$. \texttt{ZZ\_grad} reaches $e_{L^2} = 3.26\%$, $e_{\mathrm{grad}} = 33.42\%$, and corner error $7.81\%$ using only $N = 181$ nodes---a $3.0\times$ corner-error reduction with $3.2\times$ fewer nodes than uniform refinement at $N = 580$. Its fitted slopes ($-1.71$ in $L^2$, $-0.76$ in gradient) are more than five times steeper than uniform refinement.
+    \item \textbf{Eccentric coaxial TEM (Fig.~\ref{fig:adapt_coax}):} Remarkably, both estimators refine not only inside the narrow geometric gap around $(0.875, 0)$, but \emph{around the entire inner conductor perimeter}---especially along its left side, where the inner bipolar image-charge pole induces the sharpest curvature in the exact TEM field. This illustrates a key advantage of \emph{a posteriori} refinement over hand-crafted geometric grading centered solely on the narrowest gap. At $N = 434$, \texttt{ZZ\_grad} reduces $L^2$ and gradient errors by $1.72\times$ and $1.52\times$ relative to uniform refinement, with gradient slope improving from $-0.44$ to $-0.71$.
+    \item \textbf{Non-harmonic MMS interior peak (Fig.~\ref{fig:adapt_mms}):} Starting from a uniform cloud ($h = 0.120$, $N = 83$) with no prior knowledge of the excitation, both estimators automatically detect the localized Gaussian peak at $(0.35, 0.65)$ and build smoothly graded radial Poisson-disk clouds down to $h_{\min} = 0.020$--$0.029$. With \texttt{ZZ\_grad}, $N = 254$ nodes already surpass the accuracy of $N = 537$ uniform nodes ($21.16\%$ vs.\ $23.38\%$ in $L^2$; $39.99\%$ vs.\ $47.97\%$ in gradient; $18.95\%$ vs.\ $21.10\%$ in the peak region).
+\end{itemize}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_adaptive_lshape_a43.png}
+\caption{Adaptive vs.\ uniform 2D VNMM ($\mathcal{P}^1$) convergence and final node clouds on the L-shaped domain ($\alpha = 4/3$). Both \texttt{Residual\_Jump} ($N = 163$) and \texttt{ZZ\_grad} ($N = 181$) outperform uniform refinement at $N = 580$ by smoothly focusing resolution at the re-entrant corner.}
+\label{fig:adapt_lshape}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_adaptive_coax_tem.png}
+\caption{Adaptive vs.\ uniform 2D VNMM ($\mathcal{P}^1$) convergence and final clouds on the eccentric coaxial cable (bipolar TEM eigenmode). Both estimators autonomously discover steep gradients around the entire inner conductor surface, including the opposite face nearest the bipolar image pole.}
+\label{fig:adapt_coax}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_adaptive_mms_peak.png}
+\caption{Adaptive vs.\ uniform 2D VNMM ($\mathcal{P}^1$) convergence and final clouds for the blind non-harmonic MMS localized Gaussian peak ($\sigma = 0.09$, center $(0.35, 0.65)$). Both estimators reconstruct smooth radial grading centered directly on the hidden excitation.}
+\label{fig:adapt_mms}
+\end{figure}
+
+\subsection{Local Incremental Node Insertion and Director Coloring}
+\label{subsec:incremental}
+
+In global regeneration (Algorithm~\ref{alg:adaptive_vnmm}), every adaptive step discards the previous point cloud $X^{(m)}$ and director field $T^{(m)}$, increasing preprocessing cost and breaking index correspondence needed for warm-starting iterative solvers. To avoid this overhead, we implement a local incremental refinement mode (\texttt{refinement\_mode="incremental"} in \nolinkurl{2D/src/adaptive_cloud_2d.py}) that strictly preserves every existing coordinate and unit director vector:
+\begin{enumerate}
+    \item \textbf{Incremental boundary refinement:} Candidate boundary nodes and exact unit tangents are sampled from \texttt{domain.boundary\_nodes} using $h^{(m+1)}(\mathbf{x})$. Candidates are accepted in shuffled deterministic order only if their distance to all existing and newly accepted boundary nodes exceeds $0.72 \min(h(\mathbf{p}), h(\mathbf{q}))$; old boundary nodes are never moved or deleted.
+    \item \textbf{Localized advancing-front PDS:} A spatial hash grid is seeded with all preserved nodes and newly inserted boundary nodes. The active front is initialized strictly from (i) newly added boundary nodes, (ii) D\"orfler-marked nodes, and (iii) existing transition-zone nodes whose nearest-neighbor distance satisfies $d_{\mathrm{nn}} > 1.25\,h^{(m+1)}(\mathbf{x}_i)$. Candidate interior points are accepted only inside the domain margin ($\mathrm{sdf}(\mathbf{c}) \le -0.45\,h(\mathbf{c})$) and separated by at least $0.90 \min(h(\mathbf{c}), h(\mathbf{q}))$.
+    \item \textbf{Frozen-seam local repulsion:} Lightweight repulsive smoothing ($8$ iterations, step $0.16$) acts \emph{exclusively} on newly inserted interior nodes while keeping all old interior and all boundary nodes frozen.
+    \item \textbf{Incremental 4-RoSy director coloring:} Using \nolinkurl{assign_directors_incremental} in \nolinkurl{2D/src/director_generators_2d.py}, the preferred 4-RoSy reference angle $\theta_{\mathrm{ref}}$ is computed from the existing boundary vectors so that new and old interior nodes share the exact same orientation frame. Only newly inserted interior nodes are colored, following a BFS order seeded at the coarse-to-fine seam and minimizing weighted nematic overlap against already-assigned neighbors.
+\end{enumerate}
+
+Table~\ref{tab:incremental_summary} compares uniform refinement, global regeneration, and local incremental insertion across the exact same three benchmarks (via \nolinkurl{2D/scripts/validate_adaptive_incremental_2d.py}, runtime $58.8\text{ s}$). Every incremental step preserved between $81.9\%$ and $88.1\%$ of existing nodes and directors exactly (verified to $< 10^{-14}$ in unit tests), maintained \emph{zero} stencil fallback events ($0.0\%$) with median conditioning only $+0.3$--$+0.4$ above global regeneration, and reduced cumulative cloud-and-director generation time by $2.6\times$--$3.1\times$ for \texttt{ZZ\_grad} (and $2.1\times$--$3.1\times$ for \texttt{Residual\_Jump}). Remarkably, \texttt{Incr.\ ZZ\_grad} outperformed \emph{global} regeneration at matched $N$ on all three benchmarks: $1.66\times/1.36\times$ ($L^2$/grad) on L-shape ($N = 152$), $1.69\times/1.46\times$ on the eccentric coaxial cable ($N = 402$), and $1.40\times/1.36\times$ on the blind MMS peak ($N = 163$). Figures~\ref{fig:incr_lshape}--\ref{fig:incr_mms} visualize the birth iteration $m$ of every node, confirming that the initial coarse lattice ($m = 0$) remains completely frozen in smooth regions while concentric refinement rings ($m = 1 \to 5$) grow autonomously around each high-error feature.
+
+\begin{table}[!htbp]
+\centering
+\caption{Comparison of uniform refinement, global adaptive regeneration, and local incremental insertion across all three benchmarks (errors in \%; $\bar{p}_{\mathrm{pres}}$ = mean preserved node fraction across refinement steps; $t_{\mathrm{gen}}$ = cumulative cloud + director generation time).}
+\label{tab:incremental_summary}
+\scriptsize
+\setlength{\tabcolsep}{3.2pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l l r rr cc cc r r l}
+\toprule
+\textbf{Benchmark} & \textbf{Strategy} & $N_{\mathrm{fin}}$ & $e_{L^2}$ & $e_{\mathrm{grad}}$ & \textbf{s}$_{L^2}$ & \textbf{s}$_{\mathrm{grad}}$ & $\kappa_{\mathrm{med}}$ & \textbf{fb\%} & $\bar{p}_{\mathrm{pres}}$ & $t_{\mathrm{gen}}$ & \textbf{Gain at $N_{\mathrm{match}}$} \\
+\midrule
+\multirow{5}{*}{\shortstack[l]{L-shape\\($\alpha{=}4/3$)\\$N_{\mathrm{match}}{=}152$}}
+ & Uniform PDS+Rep                 & 580 & 7.37 & 47.41 & $-0.33$ & $-0.15$ & 4.6 & 0.0 & ---    & 1.63\,s & --- \\
+ & Global \texttt{Residual\_Jump}  & 163 & 4.80 & 36.83 & $-1.44$ & $-0.76$ & 5.1 & 0.0 & 0.0\%  & 0.81\,s & 1.50$\times$ / 1.29$\times$ \\
+ & Global \texttt{ZZ\_grad}        & 181 & \textbf{3.26} & \textbf{33.42} & \textbf{$-1.71$} & \textbf{$-0.76$} & 5.1 & 0.0 & 0.0\%  & 0.86\,s & 1.48$\times$ / 1.29$\times$ \\
+ & Incr.\ \texttt{Residual\_Jump}  & 152 & 6.33 & 44.32 & $-1.13$ & $-0.51$ & 5.5 & 0.0 & \textbf{88.1\%} & \textbf{0.26\,s} & 1.33$\times$ / 1.15$\times$ \\
+ & Incr.\ \texttt{ZZ\_grad}        & 166 & 4.50 & 36.24 & $-1.48$ & \textbf{$-0.76$} & 5.4 & 0.0 & 86.5\% & 0.29\,s & \textbf{1.66$\times$} / \textbf{1.36$\times$} \\
+\midrule
+\multirow{5}{*}{\shortstack[l]{Ecc.\ Coax\\(TEM mode)\\$N_{\mathrm{match}}{=}402$}}
+ & Uniform PDS+Rep                 & 769 & \textbf{18.13} & 46.25 & $-0.82$ & $-0.44$ & 7.9 & 0.0 & ---    & 0.49\,s & --- \\
+ & Global \texttt{Residual\_Jump}  & 487 & 28.06 & \textbf{43.94} & $-0.92$ & $-0.70$ & 8.5 & 0.0 & 0.0\%  & 0.53\,s & 1.17$\times$ / 1.19$\times$ \\
+ & Global \texttt{ZZ\_grad}        & 434 & 32.04 & 46.81 & $-0.88$ & $-0.71$ & 8.2 & 0.0 & 0.0\%  & 0.49\,s & 1.33$\times$ / 1.29$\times$ \\
+ & Incr.\ \texttt{Residual\_Jump}  & 439 & 31.20 & 46.40 & $-0.84$ & $-0.66$ & 8.9 & 0.0 & 81.9\% & 0.18\,s & 1.25$\times$ / 1.22$\times$ \\
+ & Incr.\ \texttt{ZZ\_grad}        & 402 & 32.45 & 48.72 & \textbf{$-0.98$} & \textbf{$-0.75$} & 8.5 & 0.0 & \textbf{83.2\%} & \textbf{0.16\,s} & \textbf{1.69$\times$} / \textbf{1.46$\times$} \\
+\midrule
+\multirow{5}{*}{\shortstack[l]{MMS Peak\\($\sigma{=}0.09$)\\$N_{\mathrm{match}}{=}163$}}
+ & Uniform PDS+Rep                 & 537 & 23.38 & 47.97 & $-0.68$ & $-0.33$ & 4.4 & 0.0 & ---    & 0.26\,s & --- \\
+ & Global \texttt{Residual\_Jump}  & 163 & 34.16 & 60.92 & \textbf{$-1.38$} & $-0.59$ & 4.7 & 0.0 & 0.0\%  & 0.19\,s & \textbf{1.50$\times$} / 1.15$\times$ \\
+ & Global \texttt{ZZ\_grad}        & 254 & \textbf{21.16} & \textbf{39.99} & $-1.20$ & $-0.72$ & 4.9 & 0.0 & 0.0\%  & 0.26\,s & 1.34$\times$ / 1.24$\times$ \\
+ & Incr.\ \texttt{Residual\_Jump}  & 184 & 33.86 & 46.39 & $-1.19$ & \textbf{$-0.86$} & 5.2 & 0.0 & \textbf{85.7\%} & \textbf{0.09\,s} & 1.34$\times$ / \textbf{1.38$\times$} \\
+ & Incr.\ \texttt{ZZ\_grad}        & 213 & 27.70 & 44.90 & $-1.20$ & $-0.73$ & 5.3 & 0.0 & 83.2\% & 0.10\,s & 1.40$\times$ / 1.36$\times$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_incremental_lshape_a43.png}
+\caption{Incremental vs.\ global adaptive 2D VNMM ($\mathcal{P}^1$) convergence on the L-shaped domain ($\alpha = 4/3$). Panels (c)--(d) color each node by its birth iteration $m$, showing the frozen initial cloud ($N_0 = 80$, dark) and localized insertion rings around the re-entrant corner.}
+\label{fig:incr_lshape}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_incremental_coax_tem.png}
+\caption{Incremental vs.\ global adaptive 2D VNMM ($\mathcal{P}^1$) convergence on the eccentric coaxial cable (TEM eigenmode). \texttt{Incr.\ ZZ\_grad} preserves $N_0 = 160$ initial nodes and achieves $1.69\times$ ($L^2$) and $1.46\times$ (grad) error reduction over uniform refinement at $N = 402$.}
+\label{fig:incr_coax}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_incremental_mms_peak.png}
+\caption{Incremental vs.\ global adaptive 2D VNMM ($\mathcal{P}^1$) convergence for the blind non-harmonic MMS localized Gaussian peak. All far-field nodes remain frozen at $m = 0$ while successive insertion rings ($m = 1 \to 5$) cluster directly around $(0.35, 0.65)$.}
+\label{fig:incr_mms}
+\end{figure}
+
+\subsection{Extension to Adaptive Symmetric VNMM-MLPG}
+\label{subsec:adaptive_mlpg}
+
+The benchmarks above employ the background-quadrature VNMM (VNMM-Gauss). In the symmetric Meshless Local Petrov--Galerkin variant (\texttt{subdomain\_galerkin}), each node $I$ owns a local circular integration disk $\Omega_s^I$ of radius $r_s^I = \alpha_s h_I$ ($\alpha_s = 0.80$) over which its six-node $\mathcal{P}^1$ stencil defines strictly constant curl and divergence. Assembly sums symmetric positive-semidefinite (PSD) $6\times 6$ local blocks $\mathbf{K}_{\mathrm{loc}}^{(I)}$ and $\mathbf{M}_{\mathrm{loc}}^{(I)}$ computed from the six geometric moments $(S_0, S_x, S_y, S_{xx}, S_{yy}, S_{xy})$ of $\Omega_s^I \cap \Omega$. Because the resulting global operators are strictly symmetric, no background integration grid is required and standard symmetric Lanczos eigensolvers apply directly to waveguide eigenmodes.
+
+Adapting this symmetric formulation to strongly graded, non-rectangular clouds requires four targeted modifications (implemented in \nolinkurl{2D/src/mlpg_subdomains.py}, \nolinkurl{2D/src/mlpg_assembler_2d.py}, and \nolinkurl{2D/src/adaptive_mlpg_2d.py}):
+\begin{enumerate}
+    \item \textbf{Per-node determinant qualification:} A global threshold $|\det(\mathbf{A}_I)| \ge \widehat{\mathrm{Tol}}\,\bar{h}^4$ based on the mean spacing $\bar{h}$ breaks on graded clouds where $(h_{\min}/\bar{h})^4 \ll 1$, forcing fine nodes to grab overly wide stencils. Scaling locally by $|\det(\mathbf{A}_I)| \ge \widehat{\mathrm{Tol}}\,h_I^4$ ($\widehat{\mathrm{Tol}} = 0.80$) keeps stencil radii proportional to $h_I$ and median conditioning $\kappa(\widehat{\mathbf{A}}) \in [4.7, 8.2]$.
+    \item \textbf{Voronoi area-partition weighting:} Under unweighted overlap summation (\texttt{Raw disk}), coarse-to-fine transition zones double-count energy density where fine and coarse disks overlap. Scaling each unweighted $6\times 6$ block by $w_I = A_I^{\mathrm{Vor}} / S_{0,I}$ (where discrete Voronoi areas satisfy $\sum_I A_I^{\mathrm{Vor}} = |\Omega|$) removes overlap-density bias while preserving exact symmetry and positive semidefiniteness.
+    \item \textbf{General SDF boundary truncation:} For non-convex and curved domains, strictly interior disks satisfying $-\mathrm{sdf}(\mathbf{x}_I) \ge r_s^I + 10^{-12}$ fast-path to exact closed-form circular moments, while boundary-intersecting disks evaluate $(S_0, S_x, S_y, S_{xx}, S_{yy}, S_{xy})$ via vectorized polar Gauss--Legendre quadrature ($n_r = 16$, $n_\theta = 64$) clipped by $\mathrm{sdf}(\mathbf{x}) \le 10^{-13}$.
+    \item \textbf{Exact incremental $6\times 6$ block cache:} Storing unweighted local blocks $(\mathbf{k}_{\mathrm{loc}}^{(I)}, \mathbf{m}_{\mathrm{loc}}^{(I)}, \mathbf{f}_{\mathrm{loc}}^{(I)})$ in \texttt{MLPGIncrementalBlockCache} enables exact reuse for any preserved node whose local spacing $h_I$ is unchanged and whose candidate-search ball $r_{\mathrm{pool},I}$ contains no newly inserted node. Unit tests confirm matrix, right-hand-side, and solution equivalence below $10^{-12}$ against fresh assembly.
+\end{enumerate}
+Moreover, because $\mathbf{E}_h$, $\nabla\mathbf{E}_h$, $\mathrm{curl}_h$, and $\mathrm{div}_h$ are reconstructed directly at the $N$ cloud nodes, both \texttt{ZZ\_grad} and \texttt{Residual\_Jump} operate without Voronoi Gauss-to-node projection and naturally avoid single-stencil collapse. As harmonic solutions lie in the zero-curl, zero-divergence strain subspace, orthogonal energy stabilization is disabled ($\alpha_{\mathrm{stab}} = 0$, $s_{\mathrm{div}} = 1.0$) on all three benchmarks.
+
+Table~\ref{tab:mlpg_summary} summarizes the adaptive symmetric VNMM-MLPG experiments across all three benchmarks (total script runtimes: $11.2\text{ s}$ for MMS via \nolinkurl{2D/scripts/validate_adaptive_mlpg_mms_2d.py} and $34.9\text{ s}$ for L-shape and eccentric coax via \nolinkurl{2D/scripts/validate_adaptive_mlpg_domains_2d.py}), using the exact same reference evaluation grids, D\"orfler parameter ($\theta = 0.50$), and gradation bounds as Sections~\ref{subsec:adaptive_benchmarks}--\ref{subsec:incremental}. Figures~\ref{fig:mlpg_lshape}--\ref{fig:mlpg_mms} display the resulting convergence curves (overlaid with VNMM-Gauss references), final incremental clouds with representative SDF-truncated disks $\Omega_s^I$, and per-step node-preservation and block-reuse fractions.
+
+\begin{table}[!htbp]
+\centering
+\caption{Adaptive symmetric 2D VNMM-MLPG (\texttt{subdomain\_galerkin}) summary across all three benchmarks compared against uniform MLPG and VNMM-Gauss references (errors in \%; $\bar{p}_{\mathrm{pres}}$ = mean preserved node fraction; $\bar{p}_{\mathrm{reus}}$ = mean reused $6\times 6$ block fraction; $t_{\mathrm{asm}}$ = cumulative matrix assembly time).}
+\label{tab:mlpg_summary}
+\scriptsize
+\setlength{\tabcolsep}{3.0pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l l r rrr cc c rr l}
+\toprule
+\textbf{Benchmark} & \textbf{Strategy} & $N_{\mathrm{fin}}$ & $e_{L^2}$ & $e_{\mathrm{grad}}$ & $e_{\mathrm{loc}}$ & \textbf{s}$_{L^2}$ & \textbf{s}$_{\mathrm{grad}}$ & $\kappa_{\mathrm{med}}$ & $\bar{p}_{\mathrm{pres}}$ & $\bar{p}_{\mathrm{reus}}$ & \textbf{Gain / Note} \\
+\midrule
+\multirow{6}{*}{\shortstack[l]{L-shape\\($\alpha{=}4/3$)\\($e_{\mathrm{loc}}$: corner)\\$N_{\mathrm{match}}{=}147$}}
+ & MLPG Uniform (Voronoi)           & 580 & 6.00 & 60.81 & 19.00 & $-0.44$ & $-0.15$ & 5.1 & ---    & ---    & $t_{\mathrm{asm}}{=}0.45$\,s \\
+ & Global \texttt{ZZ\_grad} (Vor.)  & 181 & 4.40 & 45.16 & 11.57 & $-1.40$ & $-0.62$ & 5.5 & 0.0\%  & 0.0\%  & 1.82$\times$ / 1.69$\times$ \\
+ & Global \texttt{ZZ\_grad} (Raw)   & 178 & 6.39 & 51.73 & 17.80 & $-1.05$ & $-0.53$ & 5.3 & 0.0\%  & 0.0\%  & 1.63$\times$ / 1.47$\times$ \\
+ & Incr.\ \texttt{ZZ\_grad} (Vor.)  & \textbf{147} & \textbf{3.60} & \textbf{40.26} & \textbf{7.41} & \textbf{$-2.06$} & \textbf{$-0.94$} & 6.0 & \textbf{88.7\%} & 27.6\% & \textbf{3.19$\times$ / 2.12$\times$} \\
+ & Incr.\ \texttt{Res\_Jump} (Vor.) & 166 & 7.07 & 53.56 & 19.40 & $-1.22$ & $-0.45$ & 6.0 & 86.6\% & \textbf{28.6\%} & 2.94$\times$ / 2.00$\times$ \\
+ & \emph{Gauss Incr.\ ZZ (ref)}     & \emph{166} & \emph{4.50} & \emph{36.24} & \emph{---} & \emph{$-1.48$} & \emph{$-0.76$} & \emph{5.4} & \emph{86.5\%} & \emph{---} & \emph{ref (bg.\ quad.)} \\
+\midrule
+\multirow{6}{*}{\shortstack[l]{Ecc.\ Coax\\(TEM mode)\\($e_{\mathrm{loc}}$: gap)\\$N_{\mathrm{match}}{=}305$}}
+ & MLPG Uniform (Voronoi)           & 769 & 23.38 & 70.79 & 23.21 & $-0.87$ & $-0.35$ & 6.8 & ---    & ---    & $\lambda_{\mathrm{TEM}}{=}0.795$ \\
+ & Global \texttt{ZZ\_grad} (Vor.)  & 311 & 67.49 & 96.27 & 71.36 & $-0.34$ & $-0.45$ & 7.4 & 0.0\%  & 0.0\%  & 0.89$\times$ / 0.96$\times$ ($\lambda{=}1.532$) \\
+ & Global \texttt{ZZ\_grad} (Raw)   & 313 & 75.75 & 100.73 & 81.65 & $-0.35$ & $-0.32$ & 7.4 & 0.0\%  & 0.0\%  & 0.82$\times$ / 0.91$\times$ ($\lambda{=}1.420$) \\
+ & Incr.\ \texttt{ZZ\_grad} (Vor.)  & 305 & 73.08 & 89.77 & 79.60 & $-0.28$ & $-0.37$ & 8.2 & \textbf{88.1\%} & \textbf{35.2\%} & 0.84$\times$ / 1.02$\times$ ($\lambda{=}1.286$) \\
+ & Incr.\ \texttt{Res\_Jump} (Vor.) & \textbf{390} & \textbf{37.57} & \textbf{57.94} & \textbf{35.94} & \textbf{$-0.77$} & \textbf{$-0.61$} & 8.1 & 83.8\% & 20.5\% & $\lambda_{\mathrm{TEM}}{=}\mathbf{0.786}$ (0.83$\times$/0.99$\times$) \\
+ & \emph{Gauss Incr.\ ZZ (ref)}     & \emph{402} & \emph{32.45} & \emph{48.72} & \emph{---} & \emph{$-0.98$} & \emph{$-0.75$} & \emph{8.5} & \emph{83.2\%} & \emph{---} & \emph{$\lambda_{\mathrm{TEM}}{=}1.006$ (ref)} \\
+\midrule
+\multirow{6}{*}{\shortstack[l]{MMS Peak\\($\sigma{=}0.09$)\\($e_{\mathrm{loc}}$: peak)\\$N_{\mathrm{match}}{=}172$}}
+ & MLPG Uniform (Voronoi)           & 537 & 38.31 & 64.68 & 33.75 & $-0.36$ & $-0.16$ & 4.7 & ---    & ---    & $t_{\mathrm{asm}}{=}0.45$\,s \\
+ & Global \texttt{ZZ\_grad} (Vor.)  & 234 & 31.44 & 58.43 & 29.47 & \textbf{$-1.30$} & $-0.62$ & 5.2 & 0.0\%  & 0.0\%  & \textbf{1.87$\times$} / 1.22$\times$ \\
+ & Global \texttt{ZZ\_grad} (Raw)   & 172 & 41.81 & 66.94 & 40.84 & $-1.28$ & \textbf{$-0.67$} & 5.3 & 0.0\%  & 0.0\%  & 1.52$\times$ / 1.13$\times$ \\
+ & Incr.\ \texttt{ZZ\_grad} (Vor.)  & 243 & 30.68 & 55.06 & 27.65 & $-1.12$ & $-0.63$ & 5.3 & \textbf{81.4\%} & \textbf{34.4\%} & 1.62$\times$ / \textbf{1.23$\times$} \\
+ & Incr.\ \texttt{Res\_Jump} (Vor.) & \textbf{261} & \textbf{26.20} & \textbf{48.50} & \textbf{23.10} & $-1.27$ & $-0.66$ & 5.3 & 80.4\% & 34.3\% & 1.86$\times$ / 1.14$\times$ \\
+ & \emph{Gauss Incr.\ ZZ (ref)}     & \emph{213} & \emph{27.70} & \emph{44.90} & \emph{---} & \emph{$-1.20$} & \emph{$-0.73$} & \emph{5.3} & \emph{83.2\%} & \emph{---} & \emph{ref (bg.\ quad.)} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Four clear findings emerge from the symmetric MLPG tests:
+\begin{itemize}
+    \item \textbf{Voronoi normalization consistently beats raw disk weighting:} On all three benchmarks, \texttt{Global ZZ\_grad (Voronoi)} outperforms \texttt{Global ZZ\_grad (Raw disk)}---cutting corner error from $17.80\%$ to $11.57\%$ on L-shape, reducing $L^2$ error from $75.75\%$ to $67.49\%$ on eccentric coax, and boosting the matched-$N$ $L^2$ gain on the MMS peak from $1.52\times$ to $1.87\times$ ($+23\%$).
+    \item \textbf{Strong gains on L-shape ($\alpha = 4/3$, Fig.~\ref{fig:mlpg_lshape}) and blind MMS peak (Fig.~\ref{fig:mlpg_mms}):} On L-shape, \texttt{Incr.\ ZZ\_grad (Voronoi)} attains $e_{L^2} = 3.60\%$, $e_{\mathrm{grad}} = 40.26\%$, and corner error $7.41\%$ with just $N = 147$ nodes---beating uniform MLPG at $N = 580$ ($6.00\%$, $60.81\%$, $19.00\%$) with $3.95\times$ fewer nodes and delivering $3.19\times$ ($L^2$) and $2.12\times$ (grad) reductions at matched $N = 147$. On the blind MMS peak, \texttt{Incr.\ Residual\_Jump (Voronoi)} reaches $e_{L^2} = 26.20\%$, $e_{\mathrm{grad}} = 48.50\%$, and peak error $23.10\%$ at $N = 261$ ($2.1\times$ fewer nodes than uniform MLPG at $N = 537$).
+    \item \textbf{Eigenmode sensitivity on the eccentric coaxial cable (Fig.~\ref{fig:mlpg_coax}):} On uniform clouds, symmetric MLPG actually achieves a smaller spurious TEM shift than VNMM-Gauss ($\lambda_{\mathrm{TEM}} = 0.795$ vs.\ $1.366$ at $N = 769$), validating the SDF-truncated \texttt{subdomain\_galerkin} operator on curved multiply connected boundaries. However, when starting from a coarse initial cloud ($N_0 = 161$, $\lambda_{\mathrm{TEM}} = 2.652$), \texttt{ZZ\_grad} over-refines the left face of the inner conductor before resolving the narrow gap around $(0.875, 0)$, stalling near $N = 305$--$311$. By contrast, \texttt{Incr.\ Residual\_Jump (Voronoi)} accounts for divergence and inter-stencil jumps and breaks through at $N = 390$, achieving $\lambda_{\mathrm{TEM}} = 0.786$---matching uniform MLPG at $N = 769$ with nearly $2\times$ fewer nodes and lowering gradient error to $57.94\%$ (vs.\ $70.79\%$ uniform).
+    \item \textbf{Exact $6\times 6$ block reuse and Gauss trade-off:} Across all three incremental benchmarks, \texttt{MLPGIncrementalBlockCache} preserves $80.4\%$--$88.7\%$ of nodes and reuses $20.5\%$--$35.2\%$ of exact unweighted $6\times 6$ blocks on average (reaching $83.3\%$ on MMS step~1, $78.8\%$ for \texttt{Res\_Jump} MMS step~1, $69.8\%$ on coax step~1, and $64.3\%$ on L-shape step~1), completing cumulative matrix assembly across all six iterations in only $0.16$--$0.22\text{ s}$ (vs.\ $0.39$--$0.45\text{ s}$ for uniform sweeps). Compared to VNMM-Gauss, Gauss attains moderately lower absolute errors at matched $N$ because it integrates over denser multi-stencil background quadrature, whereas symmetric VNMM-MLPG eliminates the background mesh entirely and preserves exact global symmetry.
+\end{itemize}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_adaptive_mlpg_lshape_a43.png}
+\caption{Adaptive symmetric 2D VNMM-MLPG (\texttt{subdomain\_galerkin}) on the L-shaped domain ($\alpha = 4/3$). \texttt{Incr.\ ZZ\_grad (Voronoi)} achieves $3.19\times$ ($L^2$) and $2.12\times$ (grad) error reduction over uniform MLPG at matched $N = 147$, with representative SDF-truncated disks $\Omega_s^I$ shown in panel~(c).}
+\label{fig:mlpg_lshape}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_adaptive_mlpg_coax_tem.png}
+\caption{Adaptive symmetric 2D VNMM-MLPG on the eccentric coaxial cable (bipolar TEM eigenmode). While \texttt{ZZ\_grad} stalls near $N = 305$ by leaving the narrow gap at $(0.875, 0)$ under-resolved (panel~c), \texttt{Incr.\ Residual\_Jump (Voronoi)} breaks through at $N = 390$ with $\lambda_{\mathrm{TEM}} = 0.786$, matching uniform MLPG at $N = 769$.}
+\label{fig:mlpg_coax}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_adaptive_mlpg_mms_peak.png}
+\caption{Adaptive symmetric 2D VNMM-MLPG on the blind non-harmonic MMS localized Gaussian peak ($\sigma = 0.09$). Both incremental Voronoi-weighted strategies outperform uniform MLPG with $2.1\times$ fewer nodes while reusing up to $83.3\%$ of exact $6\times 6$ local blocks on step~1.}
+\label{fig:mlpg_mms}
+\end{figure}
+
+%% ============================================================================
+\section{Conclusions and Ongoing Work}
+\label{sec:conclusions}
+
+This paper documented the formulation, verification, and first complete closed-loop demonstration of \emph{a posteriori} error estimation and adaptive node-cloud generation for the two-dimensional complete linear ($\mathcal{P}^1$) Vector Nodal Meshless Method. Building on prior \emph{a priori} spatial--director preprocessing~\cite{mesquita2026nodecloud}, four local estimator families were tailored to single-DOF directional point clouds, verified to satisfy the affine patch test below $10^{-10}$, and coupled to a Lipschitz-graded variable-density PDS and centroid-rooted \texttt{crossed\_4color} pipeline.
+
+Four main conclusions emerge from the VNMM-Gauss results, complemented by a fifth on the symmetric VNMM-MLPG extension:
+\begin{enumerate}
+    \item \textbf{Physical patch scaling is essential for recovery in meshless quadrature:} Fixed-$k$ Gauss-point neighborhoods suffer from single-stencil collapse on dense integration grids, creating spurious zero-error holes inside critical regions. Scaling the ZZ/MLS recovery patch to a physical radius $R_g = 1.5\,h_{\mathrm{node},g}$ with domain-midpoint filtering completely resolves this artifact and raises density correlations to $\rho_S = 0.71$--$0.80$ ($r_{\log} = 0.66$--$0.79$) across regular, curved, and non-harmonic problems.
+    \item \textbf{Complementary strengths of explicit and recovery indicators:} \texttt{Residual\_Jump} incorporates exact divergence and inter-stencil switching discontinuities, reaching near-ideal calibration ($I_{\mathrm{eff}} = 1.043$, $\rho_S = 0.943$) on the graded eccentric coaxial cable and capturing $89.4\%$ of squared error within $2.3\%$ area on the singular L-shape mode. Nodal-radius \texttt{ZZ\_grad} avoids eigenvalue residual overestimation ($I_{\mathrm{eff}} = 0.778$ vs.\ $2.092$ on $\te{11}$) and delivers slightly steeper, smoother convergence in closed-loop adaptivity. By contrast, field-level $\mathcal{P}^2$--$\mathcal{P}^1$ $L^2$ indicators are unreliable on graded and non-harmonic problems; adaptivity should be driven by energy/gradient norms.
+    \item \textbf{Substantial efficiency gains without \emph{a priori} hints:} Coupled to conservative Voronoi nodal projection, D\"orfler marking ($\theta = 0.50$), fast-sweeping Lipschitz spacing fields, and exact-area quadtree quadrature, adaptive refinement outperforms uniform \texttt{PDS + Repulsion} on every benchmark---achieving $3\times$ lower corner error with $3.2\times$ fewer nodes on L-shape ($\alpha = 4/3$), discovering physically subtle grading around the entire inner conductor of the eccentric coaxial cable, and autonomously locating an unknown interior Gaussian excitation.
+    \item \textbf{Local incremental insertion rivals or surpasses global regeneration:} Preserving all existing nodal coordinates and 4-RoSy directors while inserting new nodes locally via advancing-front PDS, frozen-seam repulsion, and BFS director coloring retains $81.9\%$--$88.1\%$ of nodes per step with zero fallback events, accelerates cloud-and-director preprocessing by $2.6\times$--$3.1\times$, and enables \texttt{Incr.\ ZZ\_grad} to match or outperform global regeneration at matched $N$ across all three benchmarks.
+    \item \textbf{Symmetric VNMM-MLPG eliminates background quadrature with exact block reuse:} Combining per-node quartic determinant scaling, Voronoi area-partition weighting (consistently outperforming raw disk overlap), SDF boundary truncation, and direct nodal error estimation enables adaptive symmetric $6\times 6$ subdomain Galerkin refinement across rectilinear, non-convex, and curved multiply connected domains. The exact incremental block cache reuses $20.5\%$--$35.2\%$ of local $6\times 6$ blocks on average (up to $83.3\%$ on step~1, $<10^{-12}$ equivalence), yielding $3.19\times$/$2.12\times$ gains on L-shape ($N = 147$) and $2.1\times$ fewer nodes on the blind MMS peak, while \texttt{Residual\_Jump} proves markedly more robust than \texttt{ZZ\_grad} on the under-resolved eccentric coaxial TEM eigenmode ($\lambda_{\mathrm{TEM}} = 0.786$ at $N = 390$).
+\end{enumerate}
+
+\subsection*{Ongoing Work}
+Several extensions are planned to mature this adaptive framework into a general-purpose solver:
+\begin{itemize}
+    \item \textbf{Warm-start iterative solvers and Gauss-cell reuse:} Exploiting the exact index preservation map (\texttt{old\_to\_new\_indices}) produced by incremental refinement to warm-start iterative linear/eigenvalue solvers and extend the exact block-reuse cache demonstrated for MLPG to VNMM-Gauss integration cells whose six-node stencils remain unchanged.
+    \item \textbf{Non-$H^1$ singularities:} Investigating deeper refinement levels and weighted/mixed regularizations~\cite{costabel2002weighted} for strongly singular corner fields such as L-shape $\alpha = 2/3$ ($\mathbf{E} \notin H^1(\Omega)^2$).
+    \item \textbf{Multi-material interfaces and 3D extension:} Extending residual-jump terms to handle jumps in $\varepsilon_r$ and $\mu_r$ across dielectric/magnetic interfaces, and generalizing the nodal-radius ZZ, residual-jump, and incremental adaptive cloud pipeline to the 3D VNMM~\cite{goncalves2023vector}.
+\end{itemize}
+
+\section*{Data and Code Availability}
+All Python modules, automated unit tests, validation scripts, and generated JSON/figure outputs reside in the project repository on branch:\\
+\nolinkurl{feature/vnmm-adaptive-node-cloud-2d}.
+\begin{itemize}
+    \item Core modules: \nolinkurl{2D/src/error_estimators_2d.py}, \nolinkurl{2D/src/adaptive_cloud_2d.py}, \nolinkurl{2D/src/director_generators_2d.py} (providing \nolinkurl{assign_directors_incremental}), \nolinkurl{2D/src/mlpg_subdomains.py}, \nolinkurl{2D/src/mlpg_assembler_2d.py}, and \nolinkurl{2D/src/adaptive_mlpg_2d.py}.
+    \item Unit tests: \nolinkurl{2D/tests/test_error_estimators_2d.py}, \nolinkurl{2D/tests/test_adaptive_cloud_2d.py}, and \nolinkurl{2D/tests/test_adaptive_mlpg_2d.py}.
+    \item Validation scripts: \nolinkurl{2D/scripts/validate_error_estimators_2d.py}, \nolinkurl{2D/scripts/validate_adaptive_loop_2d.py}, \nolinkurl{2D/scripts/validate_adaptive_incremental_2d.py}, \nolinkurl{2D/scripts/validate_adaptive_mlpg_mms_2d.py}, and \nolinkurl{2D/scripts/validate_adaptive_mlpg_domains_2d.py}.
+\end{itemize}
+
+\section*{CRediT Authorship Contribution Statement}
+\textbf{Renato C. Mesquita:} Conceptualization, Methodology, Software, Validation, Writing -- original draft, Supervision. \textbf{B\'arbara M. F. Gon\c{c}alves:} Methodology, Formal analysis, Writing -- review \& editing. \textbf{Luilly A. G. Ortiz:} Methodology, Software review, Writing -- review \& editing.
+
+\section*{Declaration of Competing Interest}
+The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+
+\section*{Acknowledgements}
+This work was supported in part by the Brazilian research agencies CNPq, CAPES, and FAPEMIG.
+
+\bibliographystyle{elsarticle-num}
+\bibliography{references}
+
+\end{document}
